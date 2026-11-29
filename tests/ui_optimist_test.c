@@ -4299,6 +4299,7 @@ static void preset_engine_tests(void)
 #include "ui_optimist_stepsave.h"
 #include "ui_optimist_stepentry.h"                 /* 2026-11-01: STEP ENTRY, a synth track stopped with REC armed: the cursor, the keys toggle notes, PLAY arms */
 #include "ui_optimist_stepmode.h"                  /* 2026-11-03: the two modes of a synth track's STEP: ENTRY and MUTE, each track's own, the roll's edge and the off-screen triangles */
+#include "ui_optimist_lpflash.h"                    /* with FELUCCA_LAUNCHPAD: a Launchpad write never blacks the screen */
 #include "ui_optimist_shiftcycle.h"                  /* 2026-10-31: REC on = the keys play, the last note entered picked, SAVE with no note picked */
 #include "ui_optimist_drumph.h"                    /* the drum playhead column, fills only with SEQ held, the automation dot */
 #include "ui_optimist_seqfill.h"                    /* SEQ held on STEP: the fill view, FILL ONLY / NO FILL per synth track and drum lane */
@@ -4470,6 +4471,11 @@ int main(int argc, char **argv)
     layers_init();
     go_home();
     frames(3);
+#if FELUCCA_LAUNCHPAD
+    lpf_tests();                                      /* (ui_optimist_lpflash.h) */
+    go_home();
+    frames(3);
+#endif
     if (getenv("BUS_COST")) {                         /* (alone: ui_optimist_buscost.h) */
         bus_cost_bench();
         return 0;

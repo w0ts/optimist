@@ -154,7 +154,6 @@ static void lu_loop(uint32_t jt, uint32_t first, uint32_t last, uint32_t per_tra
     else
         for (k = 0; k < NTRK; k++)
             trk_loop_pages(&trk[k], first, last);
-    ui.force = 1;
 }
 enum { LU_CLEAR, LU_TRIG, LU_NOTE };              /* jank's jdl_step_op */
 /* a step of jank's track jt: LU_CLEAR (the drum track as a whole: the lane of `note`, every lane when it has none), LU_TRIG (note 60,
@@ -200,7 +199,6 @@ static void lu_step(uint32_t jt, uint32_t x, uint32_t op, uint32_t note, uint32_
         }
     }
     fm1_irq_on();
-    ui.force = 1;
 }
 
 /* ------------------------------------------------------------------ the mixer: jank's VOL PAN DEL REV CHR LEVEL --- */
@@ -245,7 +243,6 @@ static void lu_mix_set(uint32_t jt, uint32_t p, uint32_t v)
 #endif
     else if (s)
         *s = (int16_t)((int32_t)v - (p == 1u ? 64 : 0));
-    ui.force = 1;
 }
 static void lu_mixer(struct jdl_mixer *o)        /* every track's and lane's faders, the mute and solo masks over jank's tracks */
 {
@@ -275,7 +272,6 @@ static void lu_mute_set(uint32_t solo, uint32_t mask)   /* the whole new mask ov
         else
             dlm_set_mute(l, (int)(mask >> (LU_LANE0 + l) & 1u));
     }
-    ui.force = 1;
 }
 
 /* ------------------------------------------------------------------ transport, clips, scenes --- */
