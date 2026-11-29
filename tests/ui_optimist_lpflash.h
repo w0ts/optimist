@@ -121,6 +121,14 @@ static void lpf_tests(void)
     printf("lpflash: step: full-screen black fills %u (control 0), grid sig %s\n", full_fills - f0, ui.sig[2] != s0 ? "changed" : "same");
     check(full_fills == f0, "Launchpad flash: lu_step clears the screen to black 0 times");
     check(ui.sig[2] != s0, "Launchpad flash: ... the grid repainted (its signature changed)");
+    lpf_open();                                         /* the chord gesture's writes: a replace then an add */
+    f0 = full_fills, s0 = ui.sig[2];
+    TSEL->p[P_VOICE] = V_POLY;
+    lpf_act(JLAPP_ACT_STEP, 0, 60, 100, 9, JDL_STEP_ADD);
+    lpf_act(JLAPP_ACT_STEP, 0, 64, 100, 9, JDL_STEP_ADD);
+    frames(2);
+    check(TSEL->step[9].n == 2 && TSEL->step[9].note[0] == 60 && TSEL->step[9].note[1] == 64, "Launchpad flash: a chord replace + add write the step's two notes");
+    check(full_fills == f0, "Launchpad flash: the chord acts clear the screen to black 0 times");
     lpf_open();                                         /* the loop selector (page 1 only: the second page loops) */
     f0 = full_fills;
     lpf_act(JLAPP_ACT_LOOP, 0, 1, 1, 0, 1);

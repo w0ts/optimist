@@ -68,10 +68,16 @@ struct jdl_note {
  * u8 vel, u8 len`): op 0 clear, 1 set a trig (the track's default entry), 2 set a note (places the trig if none); vel 1..127 or 255 (the track's), len 0..127 or 255.
  * Status 2 (bad arguments, or not understood) and 5 (16 writes already waiting) refuse that one request and change nothing else. */
 #define JDL_PAGE_STEPS 16u
-enum jdl_step_op { JDL_STEP_CLEAR = 0, JDL_STEP_TRIG = 1, JDL_STEP_NOTE = 2 };
+/* JDL_STEP_ADD (3) and JDL_STEP_REMOVE (4), PROPOSED for the Digitone, not in its STEP yet (a build without them answers status 2 and jdl.chord_ok goes 0): add `note` to the step's chord
+ * (the trig placed if there is none; a note already in it is left; a full chord, 8 entries, is refused), and take `note` out of it (removing the last one is stock's trig removal; a note not
+ * in it: nothing). The FM-1 has both. */
+enum jdl_step_op { JDL_STEP_CLEAR = 0, JDL_STEP_TRIG = 1, JDL_STEP_NOTE = 2, JDL_STEP_ADD = 3, JDL_STEP_REMOVE = 4 };
+#define JDL_CHORD_NOTES 4u             /* the notes of a step's chord a page can list (jdl_step.chord): the FM-1's 4 */
 struct jdl_step {
     uint8_t trig, note, vel, len, notes;
     uint8_t muted;                     /* the step's notes are muted (the unit's own; the Digitone's page does not say: 0) */
+    uint8_t listed;                    /* the unit lists the step's notes: chord[0 .. min(notes, JDL_CHORD_NOTES)) (the FM-1); 0 (the Digitone's page: one note and a count): only `note` is known */
+    uint8_t chord[JDL_CHORD_NOTES];
 };
 struct jdl_page {
     uint8_t track, page, pages, length;
@@ -295,6 +301,8 @@ struct jdl {
     uint32_t scale_set_refused;        /* SCALE SET answered 2 by a build that has it (protocol >= 5): that write refused, the next may go */
     uint8_t mix_set_ok;                /* MIXER SET / MUTE SET have not been refused by a build without them: 1 until they are */
     uint32_t mix_set_refused;          /* ... answered 2 or 5 by a build that has them: that write refused */
+    uint8_t chord_ok;                  /* STEP op 3 (add a note to the chord) has not been refused (status 2: a build without it): 1 until it is */
+    uint16_t chord_seq;                /* the sequence number of the last op 3 sent: its refusal is the one that clears chord_ok */
     uint8_t loop_ok, length_ok;        /* LOOP (68) / LENGTH (69) have not been refused by a build without them (status 2): 1 until they are */
     uint8_t loop_fresh, loop_start, loop_len;   /* LOOP's last answer (the echo), until taken */
     uint8_t length_fresh, length_track, length_steps;   /* LENGTH's last answer, until taken */

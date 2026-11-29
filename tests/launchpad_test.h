@@ -328,6 +328,81 @@ static void lpt_delete_undo_tests(void)
     lpt_steps(1500);
 }
 
+/* The chord gesture (the User 2026-11-29: hold a step, the keys show its notes, a key toggles its note) */
+static uint32_t lpt_color(uint32_t row, uint32_t col);
+static uint8_t lpt_key_note(uint32_t row, uint32_t col)   /* the note of a key of the melodic keyboard (row 0 the bottom) */
+{
+    struct jln_pad p;
+    jln_key(&lp.app.n, lp.app.scale, row * 4u + col, &p);
+    return (uint8_t)p.note;
+}
+static void lpt_chord_tests(void)
+{
+    uint32_t k;
+    uint8_t n0 = lpt_key_note(0, 0), n1 = lpt_key_note(0, 1), n2 = lpt_key_note(0, 2), n3 = lpt_key_note(0, 3);   /* the notes of the keys in the bottom row (row 0, columns 0..3) */
+    lpt_loop_clip(16);
+    trk[0].p[P_VOICE] = V_POLY;
+    for (k = 0; k < NSTEP; k++)
+        memset(&trk[0].step[k], 0, sizeof trk[0].step[k]), trk[0].step[k].time = ST_REST;
+    trk[0].step[2] = (step_t){{n0, n2, n3}, 3, ST_NOTE, SF_ACCENT, 90, 0, 0, {0}};   /* step 3: a three-note chord, accented */
+    while (undo_can(0))
+        undo_apply(0);
+    lpt_steps(300);
+    lpt_pad(7, 2, 100);                          /* the step held */
+    lpt_steps(60);
+    check(lpt_color(0, 0) == JLST_COLOR_CHORD && lpt_color(0, 2) == JLST_COLOR_CHORD && lpt_color(0, 3) == JLST_COLOR_CHORD && lpt_color(0, 1) != JLST_COLOR_CHORD,
+          "launchpad chord: a held step lights its three notes (keys 0, 2, 3) PINK on the keys");
+    check(trk[0].step[2].n == 3u, "launchpad chord: holding writes nothing");
+    lpt_pad(0, 0, 100);                          /* a lit key: out */
+    lpt_pad(0, 0, 0);
+    lpt_pad(0, 1, 100);                          /* an unlit key: in */
+    lpt_pad(0, 1, 0);
+    lpt_steps(60);
+    check(trk[0].step[2].n == 3u && trk[0].step[2].note[0] == n2 && trk[0].step[2].note[1] == n3 && trk[0].step[2].note[2] == n1 && (trk[0].step[2].flags & SF_ACCENT), "launchpad chord: key 0 out, key 1 in; the rest of the step is as it was");
+    check(lpt_color(0, 0) != JLST_COLOR_CHORD && lpt_color(0, 1) == JLST_COLOR_CHORD, "launchpad chord: the lights follow what is stored");
+    lpt_pad(7, 2, 0);
+    lpt_steps(60);
+    check(lpt_color(0, 1) != JLST_COLOR_CHORD && lp.app.step.note == -1, "launchpad chord: let go: the lights are back, no picked key");
+    lpt_cc(89, 127);                             /* ONE undo for the whole hold */
+    lpt_cc(89, 0);
+    check(trk[0].step[2].n == 3u && trk[0].step[2].note[0] == n0 && trk[0].step[2].note[1] == n2 && trk[0].step[2].note[2] == n3, "launchpad chord: one Undo brings the step back as it was before the hold");
+    lpt_cc(79, 127);
+    lpt_cc(79, 0);
+    check(trk[0].step[2].note[0] == n2 && trk[0].step[2].note[2] == n1, "launchpad chord: Redo: the edit again");
+    trk[0].step[4] = (step_t){{n3}, 1, ST_NOTE, 0, 90, 0, 0, {0}};
+    lpt_steps(300);
+    lpt_pad(7, 4, 100);
+    lpt_pad(0, 3, 100);
+    lpt_pad(0, 3, 0);
+    lpt_pad(7, 4, 0);
+    lpt_steps(60);
+    check(trk[0].step[4].n == 0u && trk[0].step[4].time == ST_REST, "launchpad chord: the last note removed: the trig is gone");
+    lpt_pad(7, 6, 100);
+    for (k = 0; k < 5u; k++) {
+        lpt_pad(k % 4u, k / 4u, 100);
+        lpt_pad(k % 4u, k / 4u, 0);
+    }
+    lpt_pad(7, 6, 0);
+    lpt_steps(60);
+    check(trk[0].step[6].n == 4u && !strcmp(lpt_said, "CHORD FULL"), "launchpad chord: an empty step, five keys: four notes and CHORD FULL");
+    lpt_toggle(7, 5);
+    check(trk[0].step[5].n == 1u && trk[0].step[5].time == ST_NOTE, "launchpad chord: a step press with no key is the toggle, as it was");
+    lpt_toggle(7, 5);
+    check(trk[0].step[5].n == 0u, "launchpad chord: ... and off again");
+    trk[0].p[P_VOICE] = V_MONO;
+    lpt_pad(7, 7, 100);
+    lpt_pad(0, 0, 100);
+    lpt_pad(0, 0, 0);
+    lpt_pad(0, 2, 100);
+    lpt_pad(0, 2, 0);
+    lpt_pad(7, 7, 0);
+    check(trk[0].step[7].n == 1u && !strcmp(lpt_said, "NEEDS POLY"), "launchpad chord: a MONO track: the first key is the step's note, the second says NEEDS POLY");
+    trk[0].p[P_VOICE] = V_POLY;
+    for (k = 0; k < NSTEP; k++)
+        memset(&trk[0].step[k], 0, sizeof trk[0].step[k]), trk[0].step[k].time = ST_REST;
+    lpt_steps(300);
+}
+
 /* GRID SPEED (scene 3, CC 69), MUTE (scene 6, CC 39, held + a pad) and SOLO (scene 7, CC 29) on the FM-1 (the User 2026-11-29) */
 static uint32_t lpt_color(uint32_t row, uint32_t col)
 {
@@ -930,6 +1005,7 @@ static void lpt_tests(void)
     lpt_loop_tests();
     lpt_view_tests();
     lpt_delete_undo_tests();
+    lpt_chord_tests();
     lpt_grid_mute_solo_tests();
     lpt_rechold_tests();
     /* detach: what the pads held ends, nothing more goes out */

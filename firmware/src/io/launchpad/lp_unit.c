@@ -37,6 +37,10 @@ static uint32_t lu_len(uint32_t k)               /* a note's length as the DN2's
     uint32_t g = IS_DRUMK(k) ? 8u : (uint32_t)clamp(trk[k].p[P_SGATE], 0, 127) / 16u;
     return (g ? g : 1u) * 2u - 2u;               /* (eighths of a step e: code 2e - 2) */
 }
+static void lu_mark_same(const track_t *t)       /* the chord acts of a hold join the undo level its step press opened (one level a hold; undo.c: further marks of the same track and session cost nothing) */
+{
+    undo_mark(t, undo_sess | 3u);
+}
 static void lu_mark(const track_t *t)            /* an undo level of its own (the User 2026-11-29: Undo steps back one pad gesture): a step press, a clip lengthening; the panel's undo is the same history */
 {
     undo_mark(t, (undo_sess += 4u) | 3u);
@@ -143,6 +147,11 @@ static int lu_page(uint32_t jt, uint32_t page, struct jdl_page *o)   /* a page o
             s->note = (uint8_t)(st->n ? st->note[0] & 127u : 60u);
             s->vel = (uint8_t)(st->vel ? st->vel & 127u : 100u);
             s->notes = st->n;
+            if (s->trig) {                       /* the notes of the step, for the held-step view (the Digitone's page has only the main one) */
+                s->listed = 1;
+                for (uint32_t c = 0; c < st->n && c < JDL_CHORD_NOTES; c++)
+                    s->chord[c] = (uint8_t)(st->note[c] & 127u);
+            }
         }
     }
     return 1;
@@ -169,15 +178,86 @@ static void lu_loop(uint32_t jt, uint32_t start, uint32_t n, uint32_t ext, uint3
         for (k = 0; k < NTRK; k++)
             lu_loop_one(&trk[k], start, n, ext);
 }
-enum { LU_CLEAR, LU_TRIG, LU_NOTE };              /* jank's jdl_step_op */
+enum { LU_CLEAR, LU_TRIG, LU_NOTE, LU_ADD, LU_REMOVE };   /* jank's jdl_step_op */
 /* a step of jank's track jt: LU_CLEAR (the drum track as a whole: the lane of `note`, every lane when it has none), LU_TRIG (note 60,
- * velocity 100 when the step has none), LU_NOTE (note, vel; vel 0 / 255 keeps the step's, 100 when none) */
-static void lu_step(uint32_t jt, uint32_t x, uint32_t op, uint32_t note, uint32_t vel)
+ * velocity 100 when the step has none), LU_NOTE (note, vel; vel 0 / 255 keeps the step's, 100 when none).
+ * The chord gesture (the User 2026-11-29: hold a step, its notes light on the keys, a key toggles its note; jank_lpstep.h), synth tracks only; `first` (the act's len 1) opens
+ * the hold's one undo level, the rest join it:
+ * LU_ADD: `note` joins the step's notes (none twice; at most 4, then CHORD FULL; a track that is not POLY keeps one note a step, the panel's rule: NEEDS POLY; a step without a trig is fresh);
+ * LU_REMOVE: the note leaves (seq.c step_del: its level, ratchet and own end with it); the last one takes the trig away */
+static void lu_chord(track_t *t, uint32_t x, uint32_t op, uint32_t note, uint32_t vel, uint32_t first)
+{
+    step_t *s = &t->step[x];
+    uint32_t k;
+    note &= 127u;
+    if (IS_DRUMK(t - trk))
+        return;                                  /* (a drum hit is no chord: jank's core never asks) */
+    if (op == LU_ADD) {
+        if (s->time == ST_NOTE && s->n) {
+            if (!rec_poly(t)) {
+                ui_lpmsg("NEEDS POLY");          /* (a MONO track keeps one note a step: the first key stands) */
+                return;
+            }
+            for (k = 0; k < s->n && k < 4u && s->note[k] != note; k++)
+                ;
+            if (k < s->n && k < 4u)
+                return;                          /* (already in the chord) */
+            if (s->n >= 4u) {
+                ui_lpmsg("CHORD FULL");
+                return;
+            }
+        }
+    } else if (s->time != ST_NOTE || !s->n) {
+        return;                                  /* (nothing to remove from) */
+    }
+    if (first)
+        lu_mark(t);                              /* the hold's one undo level, opened by its first act */
+    else
+        lu_mark_same(t);
+    fm1_irq_off();
+    if (op == LU_REMOVE) {
+        step_del(s, note);                       /* the note, its level, ratchet and own end go */
+        if (!s->n) {
+            s->time = ST_REST;                   /* the last one: the trig goes (as lu_step's clear) */
+#if FELUCCA_AUTO
+            (void)step_mute_set(t, x, 0, 0);
+#endif
+        }
+        fm1_irq_on();
+        return;
+    }
+    if (s->time != ST_NOTE || !s->n) {
+        s->n = 0;                                /* a fresh step (seq.c step_add) */
+        s->flags = 0;
+        s->vel = 0;
+        s->lvl = 0;
+        s->rat = 0;
+        for (k = 0; k < 4u; k++)
+            s->ngate[k] = 0;
+    }
+    k = s->n++;
+    s->note[k] = (uint8_t)note;
+    s->ngate[k] = 0;
+    s->lvl = (uint8_t)(s->lvl & ~(3u << (2u * k)));   /* (LV_NORM, no ratchet) */
+    s->rat = (uint8_t)(s->rat & ~(3u << (2u * k)));
+    s->time = ST_NOTE;
+    if (vel && vel <= 127u)
+        s->vel = (uint8_t)vel;
+    else if (!s->vel)
+        s->vel = 100;
+    t->seq_active = 1;
+    fm1_irq_on();
+}
+static void lu_step(uint32_t jt, uint32_t x, uint32_t op, uint32_t note, uint32_t vel, uint32_t first)
 {
     uint32_t k = lu_trk(jt), l = lu_lane(jt);
     track_t *t = &trk[k];
-    if (jt >= LU_TRACKS || op > LU_NOTE || x >= trk_len(t) || x >= NSTEP)
+    if (jt >= LU_TRACKS || op > LU_REMOVE || x >= trk_len(t) || x >= NSTEP)
         return;
+    if (op >= LU_ADD) {
+        lu_chord(t, x, op, note, vel, first);
+        return;
+    }
     if (IS_DRUMK(k)) {
         if (l == LU_NONE)
             l = lane_of_note(note);              /* (DLANE_NONE: a clear takes every lane, a set nothing) */

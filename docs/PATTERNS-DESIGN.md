@@ -261,3 +261,14 @@ jank's core (docs/launchpad.md "Grid speed, Mute and Solo"); the FM-1's side is 
 - Tests: `launchpad_test.h` `lpt_grid_mute_solo_tests` (the division cycle, the undo, a lane's division, the track and lane mutes, a mute set at the panel kept, solo of a part, the drum track and a lane, the step
   mute with its light, undo, redo, clearing, a lane's hit), built twice (`launchpad_test` without and `launchpad_auto_test` with the automation store); `ui_optimist_lpflash.h` (no full-screen black fill for the grid act,
   a solo, a step mute).
+
+## 13. The Launchpad's chord gesture (2026-11-29, the User: "hold a step ... press some keys ... to record a chord", then "if I hold a step it should show me the notes on the bottom left quadrant and I can add/remove them")
+
+jank's core (docs/launchpad.md "The chord gesture", `JLAPP_CHORD_STEP` 1, `JLAPP_CHORD_MAX` 4 in `third_party/jank/jank_fm1.h`). **A step holds up to 4 notes** (`STEP_STORED note[4]`, `n`; per note `lvl`, `rat` and `ngate[]`),
+played together when the track is POLY (`seq.c rec_poly`; MONO / LEGATO / UNISON keep one note a step, as the panel's `step_add` and `se_add`). A melodic step pad held writes nothing; the keys light PINK (`JLST_COLOR_CHORD`, 53)
+for the notes the step holds: `lu_page` lists them (`jdl_step.listed`, `.chord[4]`), so the lights are what is stored. A key toggles its note:
+- **an unlit key** `JLAPP_ACT_STEP` op 3 -> `lp_unit.c lu_chord` `LU_ADD`: the note joins (a step with no trig starts fresh as `seq.c step_add` makes one: velocity 100; already there: nothing; a fifth: `CHORD FULL`; a non-POLY track with a note: `NEEDS POLY`).
+- **a lit key** op 4 -> `LU_REMOVE`: `step_del` (the note's level, ratchet and own end go with it); the last note makes the step a rest (the trig goes, its mute too).
+- **One undo level a hold**: the hold's first act has `len` 1 and calls `lu_mark`; the others `lu_mark_same` = `undo_mark(t, undo_sess | 3)`, the same session (undo.c: further marks of the same track and session cost nothing). IRQ off while the step is written, no `ui.force`.
+- A press with no key is the plain press, made at the release (`lu_step` ops 0 / 2 as before).
+- Tests: `launchpad_test.h lpt_chord_tests` (lit notes of a 3-note step, add, remove, the lights follow, one Undo / Redo, the last note clears the trig, CHORD FULL, no key, MONO), built in `launchpad_test` and `launchpad_auto_test`; `ui_optimist_lpflash.h` (chord adds: 0 full-screen black fills).
