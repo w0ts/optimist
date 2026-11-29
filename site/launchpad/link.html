@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Ableton Link and jank: a page of the Link + Launchpad pages (site/site_launchpad.py wraps it). -->
 <section>
-<p class="lead"><a href="https://w0ts.github.io/jank/">jank</a> is a small ESP32-S3 box that joins the Ableton Link session and brings its tempo and start / stop to gear as MIDI clock over USB. The FM-1 with Optimist joins the same session itself. How the boxes talk by radio: <a href="https://github.com/w0ts/jank/blob/main/docs/air.md">On the air</a>.</p>
+<p class="lead">The FM-1 with Optimist joins the Ableton Link session itself: no extra box. <a href="https://w0ts.github.io/jank/">jank</a> is optional: a small ESP32-S3 box that brings the same session to other gear as MIDI clock over USB. How the boxes talk by radio: <a href="https://github.com/w0ts/jank/blob/main/docs/air.md">On the air</a>.</p>
 <ul>
 <li><strong>On Wi-Fi:</strong> builder item <code>WIFI_LINK</code>. SYSTEM &gt; WI-FI joins a network; CLK IN gets <strong>LINK</strong> (AUTO ranks it first), and LINK OFS moves the session's beat. <a href="../manual/midi-usb.html#midi-clock">The MIDI and USB page</a> has the clock settings.</li>
-<li><strong>With no router:</strong> Wi-Fi MODE <strong>JANK</strong>, the FM-1s of a group on the air with jank boxes (no access point, no keys); or MODE AP, the FM-1 as the access point.</li>
+<li><strong>With no router:</strong> Wi-Fi MODE <strong>JANK</strong>, the FM-1s of a group on the air together, with jank boxes if any (no access point, no keys); or MODE AP, the FM-1 as the access point.</li>
 <li><strong>Over the cable:</strong> builder item <code>USB_NET</code>. The computer sees the FM-1 as a network adapter and Live joins the session with no Wi-Fi. In MODE JANK the computer joins the group too.</li>
 <li><strong>Start / stop:</strong> on the next bar line, in phase with the others.</li>
 </ul>
