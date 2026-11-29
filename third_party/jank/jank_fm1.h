@@ -15,6 +15,8 @@
 #define JLAPP_UNDO 1
 #define JLAPP_GRID 1                   /* scene 3: the current track's step division 1/4 1/8 1/16 1/32 (P_SDIV: lp_unit.c lu_grid_set) */
 #define JLAPP_STEP_MUTE (FELUCCA_AUTO) /* Mute held + a step pad: the step's mute event (the store's AUTO_SMUTE / AUTO_MUTE: lp_unit.c lu_step_mute); a build without the store has none */
+#define JLAPP_CHORD_STEP 1             /* hold a melodic step + keys = a chord on it (the User 2026-11-29): lp_unit.c lu_step ops 4 (replace) and 3 (add) */
+#define JLAPP_CHORD_MAX 4u             /* a step_t holds 4 notes (STEP_STORED note[4]) */
 #define JLAPP_RECHOLD_UNIT 1           /* Record held (the User 2026-11-29): the panel's own REC ring and clear run it (lp_unit.c lu_rec_ring / lu_rec_clear; jank's core asks JLAPP_ACT_REC_RING / REC_CLEAR) */
 #define JLAPP_MSG_MAX 32u              /* a Launchpad message: 31 characters, wrapped on the screen (op_state.c OP_LPMSG_MAX is the same) */
 #define JLAPP_TXT_DELETE "DELETE NOTE UNDER PLAYHEAD"   /* the Delete button's message (the Digitone's is shorter: 20 characters) */

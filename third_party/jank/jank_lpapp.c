@@ -41,6 +41,7 @@ void jlapp_init(struct jlapp *a, const struct jln_scale *scale)
     a->scale = scale;
     a->minor_idx = JLS_MINOR;
     a->play_ok = 1;
+    a->chord_add = 1;
     a->step_kind = JLST_MELODIC;
     jlst_init(&a->step, JLST_MELODIC);
     jlmx_init(&a->mix);
@@ -527,6 +528,7 @@ static struct jlst_ctx step_ctx(const struct jlapp *a, struct jln *n)
     c.lanes = a->lanes;
     c.recording = a->record_on;
     c.loop_ok = a->loop_ok;
+    c.chord_add = a->chord_add;
     c.loop_per_track = a->loop_per_track;
     c.loop_whole = a->loop_whole;
     c.loop_extend = a->loop_extend;
@@ -700,6 +702,12 @@ static size_t step_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
         return jlst_pad(&a->step, &c, ev->col, ev->row, ev->value, out, max);   /* (a step pad, or a loop pad; a step mute says nothing: the pad colour is the feedback, the User 2026-11-29) */
     }
     n = jlst_pad(&a->step, &c, ev->col, ev->row, ev->value, out, max);
+#if JLAPP_CHORD_STEP
+    if (a->step.say) {                 /* a chord key the step could not take */
+        jlapp_say(a, a->step.say == JLST_SAY_CHORD_FULL ? "CHORD FULL" : "ONE NOTE ONLY");
+        a->step.say = JLST_SAY_NONE;
+    }
+#endif
     if (a->n.track != before) {        /* a drum track pad chose the track */
         a->hold_on = 1;
         a->hold_ms = a->now_ms;
@@ -1330,6 +1338,8 @@ void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track, unsigned m
     a->loop_extend = extend != 0;
     a->loop_max = (uint8_t)(max_len > 128u ? 128u : max_len);
 }
+
+void jlapp_set_chord_add(struct jlapp *a, int ok) { a->chord_add = ok != 0; }
 
 void jlapp_set_loop_whole(struct jlapp *a, int whole) { a->loop_whole = whole != 0; }
 

@@ -328,6 +328,77 @@ static void lpt_delete_undo_tests(void)
     lpt_steps(1500);
 }
 
+/* The chord gesture (the User 2026-11-29: "hold a step on the top 4 rows, and press some keys on the bottom left quadrant to record a chord for the pressed step ... it replaces whatever is on that step") */
+static void lpt_chord_tests(void)
+{
+    uint32_t k;
+    const uint8_t *hn;
+    lpt_loop_clip(16);
+    trk[0].p[P_VOICE] = V_POLY;
+    for (k = 0; k < NSTEP; k++)
+        memset(&trk[0].step[k], 0, sizeof trk[0].step[k]), trk[0].step[k].time = ST_REST;
+    trk[0].step[2] = (step_t){{60, 64}, 2, ST_NOTE, SF_ACCENT, 90, 0, 0, {0}};      /* step 3 holds a two-note chord, accented */
+    while (undo_can(0))
+        undo_apply(0);
+    lpt_steps(300);
+    lpt_pad(7, 2, 100);                          /* the step held ... */
+    lpt_pad(0, 0, 100);                          /* ... three keys one after the other (each let go: the chord is what the hold pressed) */
+    lpt_pad(0, 0, 0);
+    lpt_pad(0, 2, 100);
+    lpt_pad(0, 2, 0);
+    lpt_pad(1, 0, 100);
+    lpt_pad(1, 0, 0);
+    hn = lp.app.step.hold_note;
+    check(lp.app.step.hold_on && lp.app.step.hold_n == 3u && lp.app.step.note == -1, "launchpad chord: a step held and three keys: three notes in the hold, no picked key");
+    lpt_pad(7, 2, 0);
+    lpt_steps(30);
+    check(trk[0].step[2].n == 3u && trk[0].step[2].note[0] == hn[0] && trk[0].step[2].note[1] == hn[1] && trk[0].step[2].note[2] == hn[2] && trk[0].step[2].time == ST_NOTE,
+          "launchpad chord: the step holds those three notes (the first key replaced the old 60 + 64, the others joined)");
+    check(trk[0].step[2].note[0] != 60u && trk[0].step[2].note[1] != 64u && !(trk[0].step[2].flags & SF_ACCENT) && trk[0].step[2].vel != 0u, "launchpad chord: replaced whole: a fresh step (no accent), with a velocity");
+    lpt_cc(89, 127);                             /* ONE undo for the whole hold */
+    lpt_cc(89, 0);
+    check(trk[0].step[2].n == 2u && trk[0].step[2].note[0] == 60u && trk[0].step[2].note[1] == 64u && (trk[0].step[2].flags & SF_ACCENT), "launchpad chord: one Undo brings the step back as it was before the hold");
+    lpt_cc(79, 127);
+    lpt_cc(79, 0);
+    check(trk[0].step[2].n == 3u, "launchpad chord: Redo: the chord again");
+    /* the same key twice is one note; a fifth is CHORD FULL, and still sounds */
+    lpt_pad(7, 4, 100);
+    for (k = 0; k < 2u; k++) {
+        lpt_pad(0, 1, 100);
+        lpt_pad(0, 1, 0);
+    }
+    check(trk[0].step[4].n == 1u, "launchpad chord: the same key twice is one note (it never toggles off)");
+    lpt_pad(0, 2, 100);
+    lpt_pad(0, 2, 0);
+    lpt_pad(0, 3, 100);
+    lpt_pad(0, 3, 0);
+    lpt_pad(1, 0, 100);
+    lpt_pad(1, 0, 0);
+    check(trk[0].step[4].n == 4u && lpt_said[0] != 'C', "launchpad chord: four notes: the step's capacity");
+    lpt_pad(1, 1, 100);                          /* the fifth */
+    check(trk[0].step[4].n == 4u && !strcmp(lpt_said, "CHORD FULL") && lu.nheld == 1u, "launchpad chord: a fifth key: CHORD FULL, not written, the key sounds");
+    lpt_pad(1, 1, 0);
+    lpt_pad(7, 4, 0);
+    /* no key: today's behaviour */
+    lpt_toggle(7, 5);
+    check(trk[0].step[5].n == 1u && trk[0].step[5].time == ST_NOTE, "launchpad chord: a step press with no key is the toggle, as it was");
+    lpt_toggle(7, 5);
+    check(trk[0].step[5].n == 0u, "launchpad chord: ... and off again");
+    /* a track that is not POLY keeps one note a step: the first key, then NEEDS POLY */
+    trk[0].p[P_VOICE] = V_MONO;
+    lpt_pad(7, 6, 100);
+    lpt_pad(0, 0, 100);
+    lpt_pad(0, 0, 0);
+    lpt_pad(0, 2, 100);
+    lpt_pad(0, 2, 0);
+    lpt_pad(7, 6, 0);
+    check(trk[0].step[6].n == 1u && !strcmp(lpt_said, "NEEDS POLY"), "launchpad chord: a MONO track: the first key is the step's note, the second says NEEDS POLY and adds nothing");
+    trk[0].p[P_VOICE] = V_POLY;
+    for (k = 0; k < NSTEP; k++)
+        memset(&trk[0].step[k], 0, sizeof trk[0].step[k]), trk[0].step[k].time = ST_REST;
+    lpt_steps(300);
+}
+
 /* GRID SPEED (scene 3, CC 69), MUTE (scene 6, CC 39, held + a pad) and SOLO (scene 7, CC 29) on the FM-1 (the User 2026-11-29) */
 static uint32_t lpt_color(uint32_t row, uint32_t col)
 {
@@ -930,6 +1001,7 @@ static void lpt_tests(void)
     lpt_loop_tests();
     lpt_view_tests();
     lpt_delete_undo_tests();
+    lpt_chord_tests();
     lpt_grid_mute_solo_tests();
     lpt_rechold_tests();
     /* detach: what the pads held ends, nothing more goes out */

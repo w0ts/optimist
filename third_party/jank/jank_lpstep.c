@@ -95,10 +95,60 @@ static size_t step_press(struct jlst *s, const struct jlst_ctx *c, unsigned k, s
     st->trig = op != JDL_STEP_CLEAR;   /* shown at once; the next read confirms it */
     if (op == JDL_STEP_NOTE)
         st->note = note;
+    st->notes = op == JDL_STEP_CLEAR ? 0u : (st->notes ? st->notes : 1u);   /* (a note set leaves the chord's others) */
     s->edit_on = 1;
     s->edit_ms = c->now_ms;
     return 1;
 }
+
+#if JLAPP_CHORD_STEP
+/* The step pad k (0..31) was just pressed and made its act (step_press): in the melodic mode it opens a chord gesture (the notes of the hold start empty). Any other step press ends the one before */
+static void chord_open(struct jlst *s, const struct jlst_ctx *c, unsigned k)
+{
+    s->hold_on = lst_kind(s, c) == JLST_MELODIC && !on_drum(c) && !c->deleting && !c->mute_held;
+    s->hold_k = (uint8_t)k;
+    s->hold_step = (uint8_t)(lst_view(s) + k);
+    s->hold_n = 0;
+}
+
+/* A key (a note) was pressed while the step is held: the first key replaces what the step held, the others add. Returns the acts made (0 or 1); the key's own sound is the caller's */
+static size_t chord_key(struct jlst *s, const struct jlst_ctx *c, uint8_t note, struct jlapp_act *out, size_t max)
+{
+    unsigned abs_page = s->hold_step / 16u;
+    uint8_t track = c->n->track, op;
+    struct jdl_step *st;
+    if (max < 1 || !is_of(s, abs_page, track) || abs_page >= s->pages_known)
+        return 0;                      /* (the track changed under the hold, or its page went: no step to write) */
+    for (unsigned i = 0; i < s->hold_n; i++)
+        if (s->hold_note[i] == note)
+            return 0;                  /* the same key again: it never toggles off */
+    st = &s->pg[abs_page % JLST_SLOTS].step[s->hold_step % 16u];
+    if (!s->hold_n) {
+        op = JDL_STEP_REPLACE;         /* what the step held goes, whatever it held (a fresh step with this note), in the undo level the press opened */
+        st->notes = 1;
+        st->note = note;
+    } else if (!c->chord_add) {
+        s->say = JLST_SAY_ONE_NOTE;
+        return 0;
+    } else if (s->hold_n >= JLAPP_CHORD_MAX) {
+        s->say = JLST_SAY_CHORD_FULL;
+        return 0;
+    } else {
+        op = JDL_STEP_ADD;
+        st->notes++;
+    }
+    s->hold_note[s->hold_n++] = note;
+    jlapp_act(out, JLAPP_ACT_STEP, track, note);
+    out->vel = VEL_OWN;
+    out->step = s->hold_step;
+    out->op = op;
+    out->len = LEN_OWN;
+    st->trig = 1;
+    s->edit_on = 1;
+    s->edit_ms = c->now_ms;
+    return 1;
+}
+#endif
 
 /* Mute held + a step pad (JLAPP_STEP_MUTE units): the step's notes stay and it does not play, or plays again. A step with nothing in it has nothing to mute; the drum track as a whole (no lane
  * chosen) has no hit to name. Shown at once; the next read confirms it */
@@ -202,6 +252,7 @@ static size_t key_pad(struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8
 {
     unsigned i = y * QUAD + x;
     struct jln_pad p;
+    size_t n;
     if (!value) {
         if (s->key_note[i] < 0 || max < 1)
             return 0;
@@ -214,14 +265,20 @@ static size_t key_pad(struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8
     jln_key(c->n, c->scale, i, &p);    /* 16 different notes: no pitch twice, unlike Note mode's overlapping layout */
     if (p.note < 0)
         return 0;
-    s->note = p.note;                  /* a step press places this note from now on */
-    if (!auditions(c) || max < 1)
-        return 0;
+    n = 0;
+#if JLAPP_CHORD_STEP
+    if (s->hold_on)                    /* a step is held: this key is a note of its chord, not the picked key (that rule is as it was) */
+        n = chord_key(s, c, (uint8_t)p.note, out, max);
+    else
+#endif
+        s->note = p.note;              /* a step press places this note from now on */
+    if (!auditions(c) || max < n + 1u)
+        return n;
     s->key_note[i] = p.note;
     s->key_track[i] = c->n->track;
-    jlapp_act(out, JLAPP_ACT_NOTE_ON, c->n->track, (uint8_t)p.note);
-    out->vel = value;
-    return 1;
+    jlapp_act(&out[n], JLAPP_ACT_NOTE_ON, c->n->track, (uint8_t)p.note);
+    out[n].vel = value;
+    return n + 1u;
 }
 
 /* ---- the right quadrant: the loop selector (Launchpad 95's LoopSelectorComponent), a pad = a block of JLST_BLOCK steps ---- */
@@ -436,9 +493,27 @@ size_t jlst_pad(struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8_t y, 
         return 0;
     s->paged = !c->loop_ok;            /* a unit that carries out no loop: page pads (the view is the page the pads name) */
     if (y >= STEP_ROWS_FROM) {
+        unsigned k = (7u - y) * 8u + x;
+        size_t n;
+#if JLAPP_CHORD_STEP
+        if (!value) {                  /* the held step let go: the chord gesture ends (what it wrote stays) */
+            if (s->hold_on && s->hold_k == k)
+                s->hold_on = 0;
+            return 0;
+        }
+        s->hold_on = 0;                /* another step pressed: the gesture before is over */
+#else
         if (!value)
             return 0;
-        return c->mute_held ? step_mute_press(s, c, (7u - y) * 8u + x, out, max) : step_press(s, c, (7u - y) * 8u + x, out, max);
+#endif
+        if (c->mute_held)
+            return step_mute_press(s, c, k, out, max);
+        n = step_press(s, c, k, out, max);
+#if JLAPP_CHORD_STEP
+        if (n)
+            chord_open(s, c, k);
+#endif
+        return n;
     }
     if (x < QUAD) {
         int tracks = quad_lanes(s, c);
@@ -592,6 +667,9 @@ size_t jlst_release(struct jlst *s, struct jlapp_act *out, size_t max)
     size_t n = 0;
     s->loop_down = 0;
     s->tap_pad = JLST_PAD_NONE;
+#if JLAPP_CHORD_STEP
+    s->hold_on = 0;
+#endif
     for (unsigned i = 0; i < JLST_KEYS && n < max; i++)
         if (s->key_note[i] >= 0) {
             n += jlapp_act(&out[n], JLAPP_ACT_NOTE_OFF, s->key_track[i], (uint8_t)s->key_note[i]);

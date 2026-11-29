@@ -180,6 +180,7 @@ struct jlapp {
     uint8_t live_state;                /* enum jdl_state, as the firmware last told (jlapp_set_live) */
     uint8_t push;                      /* live control is on: the lights come from its note push */
     uint8_t can_play;                  /* live control is on and PLAY is there: a press can play */
+    uint8_t chord_add;                 /* the unit takes JDL_STEP_ADD (jlapp_set_chord_add): 1 until it says it cannot (the Digitone's build without STEP op 3) */
     uint8_t loop_ok;                   /* the unit carries out JLAPP_ACT_LOOP (jlapp_set_loop_unit): else the step modes' loop pads only move the view */
     uint8_t loop_whole;                /* ... only a loop whose length in steps divides the pattern's length (jlapp_set_loop_whole) */
     uint8_t loop_extend, loop_max;     /* ... and lengthens the clip up to loop_max steps (jlapp_set_loop_unit) */
@@ -363,6 +364,8 @@ int jlapp_masks_wanted(const struct jlapp *a);
 /* a JLAPP_UNDO unit says, every pass, whether its undo / redo have a level (the buttons act only when they do) */
 void jlapp_set_undo(struct jlapp *a, int can_undo, int can_redo);
 void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track, unsigned max_len, int extend);
+/* The chord gesture (JLAPP_CHORD_STEP, jank_lpstep.h): whether the unit can add a note to a step's chord (STEP op 3; the FM-1 always, the Digitone: jdl.chord_ok). 0: a held step takes its first key as one note, the others say ONE NOTE ONLY */
+void jlapp_set_chord_add(struct jlapp *a, int ok);
 /* A unit that plays a loop right only when the loop's steps divide the pattern's length (after an extension) (the Digitone's page-set routine) declares it here (default 0: the loop is the unit's own and
  * contiguous, any range goes). A range that does not divide is refused: nothing is asked of the unit and the two pads pressed flash RED (jlst_loop_valid) */
 void jlapp_set_loop_whole(struct jlapp *a, int whole);

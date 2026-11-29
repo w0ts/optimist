@@ -38,6 +38,12 @@
 #ifndef JLAPP_STEP_MUTE
 #define JLAPP_STEP_MUTE 0              /* Mute held + a step pad of the melodic step mode (and a drum lane's) toggles that step's mute (JLAPP_ACT_STEP_MUTE; jdl_step.muted lights it); the Digitone has no such command: 0 */
 #endif
+#ifndef JLAPP_CHORD_STEP
+#define JLAPP_CHORD_STEP 1             /* the melodic step mode's chord gesture (the User 2026-11-29): a step pad held + keys of the quadrant pressed = a chord on that step (the first key replaces what the step held, each further one adds its note; JLAPP_STEP_ADD / JLAPP_STEP_REPLACE). 1 with the fallback below on the Digitone (its STEP has no add yet: the first key replaces with ONE note, the others are ignored, jlapp_set_chord_add), 1 on the FM-1; 0: compiled away */
+#endif
+#ifndef JLAPP_CHORD_MAX
+#define JLAPP_CHORD_MAX 8u             /* the notes a step's chord holds: the Digitone's chord list (8 entries), the FM-1's 4 (a step_t holds 4 notes); the core says CHORD FULL beyond it, the key still sounds */
+#endif
 #ifndef JLAPP_RECHOLD
 #define JLAPP_RECHOLD 1                /* scene 8 HELD clears the current track as the FM-1 panel's REC held does (the ring, then the clear; a tap still arms); 0: a tap only, compiled away */
 #endif

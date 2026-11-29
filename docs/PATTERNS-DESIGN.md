@@ -261,3 +261,17 @@ jank's core (docs/launchpad.md "Grid speed, Mute and Solo"); the FM-1's side is 
 - Tests: `launchpad_test.h` `lpt_grid_mute_solo_tests` (the division cycle, the undo, a lane's division, the track and lane mutes, a mute set at the panel kept, solo of a part, the drum track and a lane, the step
   mute with its light, undo, redo, clearing, a lane's hit), built twice (`launchpad_test` without and `launchpad_auto_test` with the automation store); `ui_optimist_lpflash.h` (no full-screen black fill for the grid act,
   a solo, a step mute).
+
+## 13. The Launchpad's chord gesture (2026-11-29, the User: "hold a step on the top 4 rows, and press some keys on the bottom left quadrant to record a chord for the pressed step ... it replaces whatever is on that step")
+
+jank's core (docs/launchpad.md "The chord gesture", `JLAPP_CHORD_STEP` 1, `JLAPP_CHORD_MAX` 4 in `third_party/jank/jank_fm1.h`). **A step holds up to 4 notes** (`STEP_STORED note[4]`, `n`; per note `lvl`, `rat` bits and `ngate[]`),
+played together when the track is POLY (`seq.c rec_poly`: POLY, or an arpeggiator; MONO / LEGATO / UNISON keep one note a step, the panel's `step_add` and `se_add`). The core's step press acts at once, as before; the keys pressed
+while it is held make two acts:
+- **the first key** `JLAPP_ACT_STEP` op 4 (`JDL_STEP_REPLACE`) -> `lp_unit.c lu_chord` `LU_REPLACE`: a fresh step as `seq.c step_add` makes one (`n` 0, `flags` 0, `vel` 0, `lvl`, `rat`, `ngate[]` cleared), then the note
+  (`time` ST_NOTE, velocity 100). What the step held is gone, accent and slide included; a long note's TIEs after it are left, as `LU_NOTE` leaves them.
+- **each further key** op 3 (`JDL_STEP_ADD`) -> `LU_ADD`: the note joins the step (the note already there: nothing; a fifth: `ui_lpmsg("CHORD FULL")`; a track that is not POLY: `NEEDS POLY`). The core also stops at
+  `JLAPP_CHORD_MAX` itself and says CHORD FULL. IRQ off while the step is written, no `ui.force`.
+- **One undo level a hold**: the step press made it (`lu_mark`); the chord acts call `lu_mark_same` = `undo_mark(t, undo_sess | 3)`, the same session, which costs nothing (undo.c: "further marks of the same track and session
+  cost nothing"). Undo returns the step as it was before the press; Redo the whole chord.
+- Tests: `launchpad_test.h lpt_chord_tests` (three keys = three notes, replaced whole with its accent gone, one Undo / Redo, the same key twice, CHORD FULL, no key = the toggle, MONO), built in `launchpad_test` and
+  `launchpad_auto_test`; `ui_optimist_lpflash.h` (a replace + an add: 0 full-screen black fills).

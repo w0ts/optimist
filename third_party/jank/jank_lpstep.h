@@ -21,7 +21,15 @@
  *
  * Melodic step press: with no key picked yet, as the drum one (the trig with the track's own note); with a key picked, a step with that note is cleared, any other step
  * gets the trig with that note (STEP op 2). Velocity and length stay on the Digitone. The pages come from the Digitone (STEPS), a press is shown at once (the next read
- * does not overwrite it for 300 ms). Pure; host-tested (tests/test_lpstep.c). */
+ * does not overwrite it for 300 ms).
+ *
+ * The chord gesture (JLAPP_CHORD_STEP, the User 2026-11-29: "hold a step on the top 4 rows, and press some keys on the bottom left quadrant to record a chord for the pressed step ... it replaces
+ * whatever is on that step"): a step pad pressed in the melodic mode acts as above AT ONCE (a press with no key is unchanged), and while it is held the keys pressed AFTER it build the chord: the
+ * FIRST key replaces what the step held (JDL_STEP_REPLACE: its notes go, a fresh step with this one), each further key ADDS its note (JDL_STEP_ADD); a key pressed twice in one hold
+ * is added once (it never toggles off); the step let go ends the gesture. The keys sound as they always do (while the transport is stopped), but a key pressed in a hold does NOT become the picked
+ * key (jlst.note stays: the picked-key rule is unchanged). A chord is JLAPP_CHORD_MAX notes at most (CHORD FULL, the key still sounds); a unit that cannot add (jlst_ctx.chord_add 0: the Digitone's
+ * build without op 3) keeps the first key's single note and ignores the rest (ONE NOTE ONLY). One undo level for the whole hold is the unit's: the acts of one hold are one gesture (lp_unit.c).
+ * Pure; host-tested (tests/test_lpstep.c). */
 #ifndef JANK_LPSTEP_H
 #define JANK_LPSTEP_H
 #include <stddef.h>
@@ -30,6 +38,7 @@
 #include "jank_lpact.h"
 #include "jank_lpnote.h"
 #include "jank_lpx.h"
+#include "jank_lpunit.h"
 
 #define JLST_VIEW_STEPS 32u            /* the steps the 4 top rows show */
 #define JLST_SLOTS 3u                  /* read pages kept: a 32 step window from a multiple of 8 spans up to 3 pages of 16 */
@@ -72,6 +81,7 @@
 #define JLST_PAD_NONE 255u            /* no loop pad (tap_pad); also: a quadrant pad that stands for no track */
 
 enum jlst_kind { JLST_MELODIC, JLST_DRUM };
+enum jlst_say { JLST_SAY_NONE, JLST_SAY_CHORD_FULL, JLST_SAY_ONE_NOTE };   /* what jlst.say asks the app to say: CHORD FULL, ONE NOTE ONLY */
 
 struct jlst {
     uint8_t kind;                      /* enum jlst_kind */
@@ -93,6 +103,13 @@ struct jlst {
     uint32_t refuse_ms;                /* a loop range was refused at refuse_ms (refuse_on): its two pads flash RED for JLST_REFUSE_MS */
     uint8_t refuse_on, refuse_a, refuse_b;
     uint32_t pages_ms;                 /* the last page accepted */
+#if JLAPP_CHORD_STEP
+    uint8_t hold_on;                   /* the chord gesture: a step pad of the melodic mode is held (hold_k: its pad, 0..31, hold_step: its step, absolute) */
+    uint8_t hold_k, hold_step;
+    uint8_t hold_n;                    /* the keys that made it into the chord this hold (hold_note: the notes, no pitch twice) */
+    uint8_t hold_note[JLAPP_CHORD_MAX];
+    uint8_t say;                       /* a message the app says and clears (enum jlst_say) */
+#endif
     uint32_t edit_ms;                  /* a press changed pg at edit_ms (edit_on) */
     uint8_t edit_on;
     int16_t key_note[JLST_KEYS];       /* melodic keyboard pads held: the note they play (-1: up) */
@@ -129,6 +146,7 @@ struct jlst_ctx {
     uint8_t recording;                 /* the unit's live record is armed or running (the Record button is lit): with the lanes layout the quadrant's pads play while the transport runs, to be recorded */
     uint8_t mute_held;                 /* the Mute scene button is held (jank_lpapp.h): a step pad press mutes that step (JLAPP_ACT_STEP_MUTE) instead of toggling its trig */
     uint32_t mute;                     /* bit t: jank's track t is muted: its pad shows JLST_COLOR_MUTED (the unit's masks, jlapp_set_masks / the Digitone's MIXER) */
+    uint8_t chord_add;                 /* the unit can add a note to a step's chord (JDL_STEP_ADD: the FM-1 always, the Digitone while jdl.chord_ok): else a hold's later keys are ignored */
     uint8_t deleting;                  /* the Delete scene button is held (owner 2026-11-24): a step pad press clears that step, whatever it held, and never sets one */
 };
 
