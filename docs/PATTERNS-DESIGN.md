@@ -230,6 +230,20 @@ FELUCCA_DRUMS). jank's tracks stay the 15 of lp_unit.c (0..2 the parts, 3 the dr
   runs when Record is lit (jank: `jlst_ctx.recording`), otherwise they only select, as the drum pads always did. Pages: Note, both step modes, the scale page, the colour chart; not the mixer, not the clips page.
 - Tests: `launchpad_test.h` (the pad positions, the part pads, the arrows, Record arming, its light, a recorded hit on step 1).
 
+**Record held = the panel's REC ring (2026-11-29, the User: "on FM1 holding REC for 5 sec with a circle filling up is super nice. we should have the same on fm1 and dn2 via launchpad").** What the panel's REC held does
+(`op_input.c rec_held`, `op_state.c`: `RH_ARM_MS` 700, `RH_CLEAR_MS` 1300; 2.0 s in all, no 5 s constant): after 0.7 s the plain press's arm is put back (`rh.prev_rec` / `prev_wait`) and the ring fills
+clockwise from the top in the track's colour (`op_draw.c draw_ring`, 36 px, 7 thick, "Clear T2", "Keep holding"); 1.3 s later `op_clear_track(trk)` (`op_screens.c`): the track's steps back to REST / no hit
+(`steps_clear`: `memset` of the steps, the step-only events: nudges, locks, conditions, chance; `auto_only_clear`), the latched arp chord, and the track's recorded motion (`motion_clear`); the track's sound, its LEN and DIV, the
+other tracks and the pattern slots stay; toast `T2 CLEARED`. With a drum lane picked, `op_clear_lane(l)`: that lane's hits, its steps' locks and motion, the other lanes stay (toast `SNARE CLEARED`). One `undo_level` (`undo_mark`) = one
+level of the panel's history, the one SAVE then HOME (`op_input.c op_undo` -> `undo_apply`) and the Launchpad's scene-1 UNDO (`lu_undo`) step back; let go before the end, nothing is done.
+The Launchpad's scene 8 asks the same: jank's core (docs/launchpad.md "Record HELD") times it from the press (a tap arms at once, as before) and sends `JLAPP_ACT_REC_RING` vel 1 at 0.7 s (`lp_unit.c lu_rec_ring`: the arm put
+back from `lu_rec_prev_*`, the Launchpad's track chosen as `lu_erase` does, `rh.lp = 1` and `rh_ring_go()`: the ring is the panel's, painted in place with no `ui.force`, and `lpm_blocked` keeps a message off it),
+`JLAPP_ACT_REC_RING` vel 0 when the button is let go early (`rh.lp = rh.ring = 0`, `ui.force = 1` as the panel's early release) and `JLAPP_ACT_REC_CLEAR` at 2.0 s (`lu_rec_clear`: `op_clear_lane` for a lane track, else `op_clear_track`, with
+`ui.toast_next`). `rec_held` leaves a ring with `rh.lp` set alone (and drops one that lost its end after `RH_CLEAR_MS` + 1 s). A free take has no ring. A track change while the ring fills cancels it (the core).
+- Tests: `launchpad_test.h lpt_rechold_tests` (the timing, the early release, a lane, a free take), `ui_optimist_lpflash.h lpf_rechold_tests` (LAUNCHPAD=1: 0 full-screen black fills while the ring fills, no message over it, the pattern
+  left is the panel's step for step, one undo level), `ui_optimist_lpmsg.h` (the Delete text wraps).
+- **Delete's message** is `DELETE NOTE UNDER PLAYHEAD` (`jank_fm1.h JLAPP_TXT_DELETE`, 26 characters; the message buffer is 32: `JLAPP_MSG_MAX`, `OP_LPMSG_MAX`; the Digitone's is `DEL NOTE UNDER HEAD`).
+
 ## 12. Grid speed, Mute and Solo on the Launchpad (scenes 3, 6 and 7, 2026-11-29, the User)
 
 jank's core (docs/launchpad.md "Grid speed, Mute and Solo"); the FM-1's side is `lp_unit.c` and `launchpad.c`, built with `JLAPP_GRID 1` and `JLAPP_STEP_MUTE (FELUCCA_AUTO)` (`third_party/jank/jank_fm1.h`).

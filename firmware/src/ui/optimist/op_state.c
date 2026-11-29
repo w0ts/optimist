@@ -140,6 +140,7 @@ static struct {
     uint8_t knob;                       /* a knob turned while REC is down: the press undone, no ring until REC is up */
     uint8_t scn;                        /* SONG's scenes: the scene the ring clears, plus 1 (0: none; REC's press did nothing there) */
     uint8_t motion;                     /* SHIFT + REC: the ring clears the motion and locks, the notes stay */
+    uint8_t lp;                         /* the ring is the Launchpad's Record held (io/launchpad/lp_unit.c lu_rec_ring): its core times it and asks the clear, rec_held leaves it alone */
     uint8_t kdone;                      /* the knobs whose parameter this hold cleared (bit k: once a knob a hold) */
     uint32_t t0, t1;                    /* the press, the ring's start */
 } rh;
@@ -309,7 +310,7 @@ static void ui_message(const char *s) { ui_say(s, ""); }
  * a hold ring, a Bluetooth code, the Link count or a screen that owns the panel (lpm_blocked, op_draw.c) */
 #define OP_LPMSG_FRAMES 60u           /* ~1 s at the UI's 60 frames a second */
 #define OP_LPMSG_GAP 9u              /* ~150 ms between two different texts */
-#define OP_LPMSG_MAX 21u             /* jank's JLAPP_MSG_MAX: 20 characters and the NUL */
+#define OP_LPMSG_MAX 32u             /* jank's JLAPP_MSG_MAX (third_party/jank/jank_fm1.h: 31 characters and the NUL; DELETE NOTE UNDER PLAYHEAD wraps in two lines) */
 static char lpm_txt[OP_LPMSG_MAX], lpm_pend[OP_LPMSG_MAX];   /* the text showing; the newest one waiting for the gap */
 static uint8_t lpm_t, lpm_gap, lpm_has;                 /* frames left to show; frames until another text may replace it; a text waits */
 static int lpm_blocked(void);                           /* (op_draw.c) */

@@ -98,6 +98,12 @@ static void lp_act(const struct jlapp_act *a)
     case JLAPP_ACT_RECORD:                       /* the Record button: vel 1 arm, 0 off */
         lu_rec(a->vel);
         return;
+    case JLAPP_ACT_REC_RING:                     /* Record held: the panel's ring starts (vel 1) or goes (vel 0) */
+        lu_rec_ring(jt, a->vel);
+        return;
+    case JLAPP_ACT_REC_CLEAR:                    /* ... and its end: the panel's clear */
+        lu_rec_clear();
+        return;
     case JLAPP_ACT_ERASE:                        /* the Delete button, held: vel 1 on, 0 off (the sequencer wipes the track's steps as it plays them) */
         lu_erase(jt, a->vel);
         return;
@@ -185,6 +191,9 @@ static void lp_news(uint32_t now)
     lp.sel_seen = (uint8_t)sel;
     lp_clips_news();
 }
+#ifdef OP_LPMSG_MAX
+_Static_assert(JLAPP_MSG_MAX <= OP_LPMSG_MAX, "the UI's Launchpad message buffer (op_state.c) holds jank's longest message");
+#endif
 static void lp_messages(void)
 {
     static char m[JLAPP_MSG_MAX];

@@ -547,6 +547,13 @@ static void rec_held(uint32_t held)
     if (crec_frame(held))
         return;
 #endif
+    if (rh.lp) {                                        /* the Launchpad's Record held: its ring, drawn and ended by lu_rec_ring / lu_rec_clear (the core's timing); lost its end, it goes */
+        if (fm1_ms - rh.t1 > RH_CLEAR_MS + 1000u) {
+            rh.lp = rh.ring = 0;
+            ui.force = 1;
+        }
+        return;
+    }
     if (!(held & (1u << panel.btn[B_REC]))) {
         if (rh.on && !rh.ring && !rh.knob && op_btn_span(panel.btn[B_REC], rh.t0) >= RH_ARM_MS) {
             song.rec = rh.prev_rec;                     /* (held past the ring's start, a slow frame between: a hold, the */
