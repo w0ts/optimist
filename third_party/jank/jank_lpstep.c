@@ -98,15 +98,14 @@ static int on_drum(const struct jlst_ctx *c) { return c->lanes && c->n->track >=
 /* the pads of the left quadrant are the tracks: always in drum mode, and with the lanes layout in melodic mode too while the current track is a drum one */
 static int quad_lanes(const struct jlst *s, const struct jlst_ctx *c) { return s->kind == JLST_DRUM || on_drum(c); }
 
-/* the track of the quadrant pad (x, y), JLST_PAD_NONE for a pad that stands for none. Reading order, track 1 top left of the quadrant; with the lanes layout the top row is the parts
- * (the 4th pad spare) and the rows below the lanes, the lowest lane (the kick) at the bottom left, reading left to right and then upward */
+/* the track of the quadrant pad (x, y), JLST_PAD_NONE for a pad that stands for none. Reading order, track 1 top left of the quadrant; with the lanes layout (the User 2026-11-29: "only the
+ * yellow pads, all the rest dark") the quadrant is the drum track's lanes alone: the lowest lane (the kick) at the bottom left, reading left to right and then upward, the top row and the
+ * pads past the last lane dark and doing nothing (a part is chosen with the arrows) */
 uint8_t jlst_lanes_track(uint8_t x, uint8_t y)
 {
     unsigned i;
-    if (x >= QUAD || y >= QUAD)
+    if (x >= QUAD || y >= QUAD - 1u)
         return JLST_PAD_NONE;
-    if (y == QUAD - 1u)
-        return x < JLN_PARTS ? x : JLST_PAD_NONE;
     i = y * QUAD + x;
     return i < JLN_LANES ? (uint8_t)(JLN_LANE0 + i) : JLST_PAD_NONE;
 }
@@ -132,7 +131,7 @@ static size_t drum_pad(struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint
     if (t == JLST_PAD_NONE)
         return 0;
     bitv = (uint16_t)(1u << t);
-    play = auditions(c) && !(c->lanes && t < JLN_PARTS);   /* (a part pad only selects) */
+    play = auditions(c);
     if (!value) {
         if (!(s->track_held & bitv) || max < 1)
             return 0;
@@ -555,8 +554,6 @@ static uint8_t quadrant_colour(const struct jlst *s, const struct jlst_ctx *c, u
         uint8_t t = quad_track(c, x, y);
         if (t == JLST_PAD_NONE)
             return 0;
-        if (c->lanes && t < JLN_PARTS)   /* a part: LIGHT_BLUE, the selected one bright, the others a third */
-            return t == c->n->track ? JLST_COLOR_PART : JLST_COLOR_PART_DIM;
         if ((s->track_held & (1u << t)) || played_lately(c, t, -1))   /* a pad that is down, or a track that plays: RED, as Launchpad 95's playing note */
             return JLST_COLOR_TRACK_PLAYING;
         return t == c->n->track ? JLST_COLOR_TRACK_CURRENT : JLST_COLOR_TRACK_IDLE;
@@ -571,8 +568,8 @@ static uint8_t quadrant_colour(const struct jlst *s, const struct jlst_ctx *c, u
     }
 }
 
-/* a loop pad: the block with the playhead PURPLE, a block in the view GREEN, a block inside the loop GREEN_THIRD (every block when there is no loop), outside it dark; a block beyond
- * the clip that can exist dim (JLST_COLOR_BLOCK_NEW) */
+/* a loop pad (the User 2026-11-29: the lit pads are what plays): a block outside the loop is dark, whether it is in the view or not; inside it (every block of the clip when there is no loop)
+ * the block with the playhead PURPLE, a block in the view GREEN, the others GREEN_THIRD; a block beyond the clip that can exist dim (JLST_COLOR_BLOCK_NEW) */
 static uint8_t loop_colour(const struct jlst *s, const struct jlst_ctx *c, unsigned i)
 {
     int ph;
@@ -583,14 +580,14 @@ static uint8_t loop_colour(const struct jlst *s, const struct jlst_ctx *c, unsig
         return JLST_COLOR_TRACK_PLAYING;   /* a refused range: its two pads flash RED */
     if (i >= clip_blocks(s))
         return JLST_COLOR_BLOCK_NEW;
+    len = pattern_len(s);
+    lo = loop_range(s, len, &n);
+    if (loop_is_set(s, len) && !(first < lo + n && first + JLST_BLOCK > lo))
+        return 0;                      /* outside the loop: it does not play */
     ph = playhead(s, c->now_ms);
     if (ph >= 0 && (unsigned)ph / JLST_BLOCK == i)
         return JLST_COLOR_PAGE_PLAY;
-    if (i / 2u == s->first_page || i / 2u == s->first_page + 1u)
-        return JLST_COLOR_PAGE_ON;
-    len = pattern_len(s);
-    lo = loop_range(s, len, &n);
-    return !loop_is_set(s, len) || (first < lo + n && first + JLST_BLOCK > lo) ? JLST_COLOR_PAGE_LOOP : 0;
+    return i / 2u == s->first_page || i / 2u == s->first_page + 1u ? JLST_COLOR_PAGE_ON : JLST_COLOR_PAGE_LOOP;
 }
 
 void jlst_frame(const struct jlst *s, const struct jlst_ctx *c, struct jlx_frame *f)

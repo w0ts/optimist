@@ -16,8 +16,8 @@
  *                        lies past the clip EXTENDS it to that block's end (JLAPP_ACT_LOOP.len) and loops the range; the new steps are empty. Pads past the unit's longest pattern are
  *                        dark and ignore presses. The loop is asked of the unit (JLAPP_ACT_LOOP) and shown from what the unit says (jlst_set_loop).
  *
- * The parts and lanes layout (the FM-1, jlapp_set_lane_layout, default off: the above as it is): the quadrant's top row is the 3 parts (LIGHT_BLUE), under it the drum track's lanes (YELLOW, the
- * kick at the bottom left); the melodic mode shows it too while the current track is the drum track (docs/launchpad.md, "The parts and lanes layout").
+ * The parts and lanes layout (the FM-1, jlapp_set_lane_layout, default off: the above as it is): the quadrant is the drum track's 10 lanes alone (YELLOW, the kick at the bottom left,
+ * rows 1-3; the top row and the spare pads dark, no part pads: the arrows choose a part); the melodic mode shows it too while the current track is the drum track (docs/launchpad.md, "The parts and lanes layout").
  *
  * Melodic step press: with no key picked yet, as the drum one (the trig with the track's own note); with a key picked, a step with that note is cleared, any other step
  * gets the trig with that note (STEP op 2). Velocity and length stay on the Digitone. The pages come from the Digitone (STEPS), a press is shown at once (the next read
@@ -57,11 +57,11 @@
 #define JLST_TICKS_PER_STEP 6u         /* MIDI clock: 24 a beat, a step is a sixteenth */
 #define JLST_COLOR_PLAYHEAD 45u       /* BLUE: the playhead on a step without a trig; RED (5) on a step that plays */
 #define JLST_COLOR_PLAYHEAD_NOTE 5u
-#define JLST_COLOR_PAGE_ON 21u        /* the loop selector: a block in the view GREEN; a block inside the loop GREEN_THIRD; a block outside the loop dark (0) */
+#define JLST_COLOR_PAGE_ON 21u        /* the loop selector: a block of the loop in the view GREEN; a block of the loop out of the view GREEN_THIRD; a block outside the loop dark (0), in the view or not */
 #define JLST_COLOR_PAGE_LOOP 23u
 #define JLST_COLOR_PAGE_PLAY 48u      /* the block with the playhead: Launchpad 95's PURPLE (SkinMK2.py LoopSelector.SelectedPlaying = Rgb.PURPLE, ColorsMK2.py Color(48)) */
 #define JLST_COLOR_BLOCK_NEW 1u       /* a block beyond the clip that can exist (the clip can be lengthened to it): DARK_GREY, dim but lit (JLST_COLOR_OFF's colour) */
-#define JLST_TAP_MS 250u              /* the same loop pad pressed twice within this: that block alone is the loop (Launchpad 95: 0.25 s) */
+#define JLST_TAP_MS 400u              /* the same loop pad pressed twice within this (press to press): that block alone is the loop (Launchpad 95: 0.25 s; a hand taps slower, and the FM-1 sees the events once a main-loop pass) */
 #define JLST_LOOP_HOLD_MS 600u        /* a loop just asked for is not overwritten by a read of the old one for this long (the unit's write is queued) */
 #define JLST_REFUSE_MS 400u           /* a refused loop range: the two pads pressed flash RED (5) this long */
 #define JLST_PAD_NONE 255u            /* no loop pad (tap_pad); also: a quadrant pad that stands for no track */

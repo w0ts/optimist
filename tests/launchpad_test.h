@@ -48,6 +48,130 @@ static void lpt_cc(uint32_t cc, uint32_t val)      /* a top button (CC 91..98: u
     lp_in(0x1Bu | 0xB0u << 8 | cc << 16 | val << 24);   /* (cable 1, CIN B) */
 }
 
+
+/* The loop selector on the FM-1 (the User 2026-11-29: "the loop selector in lower right quadrant is bugged. double tap on pad one should loop on the 1st 8 steps. pressing pad one and 2 should loop on
+ * two rows"): the exact presses of a hand, with the delivery the FM-1 has: the Launchpad's events wait in the USB ring and lp_in handles them all at the next main-loop pass (opt_lp_poll), stamped with
+ * fm1_ms of that pass. `pass` is the ms between two passes (16: a frame; 60 and 120: a long one: the SD, a redraw, the radio). */
+struct lpt_ev { uint32_t at; uint8_t pad; uint8_t vel; };
+static void lpt_play(const struct lpt_ev *e, uint32_t n, uint32_t pass)
+{
+    uint32_t t0 = fm1_ms, i = 0, end = e[n - 1u].at + pass;
+    for (uint32_t t = 0; t <= end; t += pass) {
+        while (i < n && e[i].at <= t) {          /* what came in during this pass is handled in its next pass */
+            lpt_pad(3u - e[i].pad / 4u, 4u + e[i].pad % 4u, e[i].vel);
+            i++;
+        }
+        fm1_ms = t0 + t;
+        lp_step(fm1_ms);
+        v14_blocks(1);
+    }
+}
+static uint32_t lpt_loop_col(uint32_t i)
+{
+    struct jlx_frame f;
+    jlapp_frame(&lp.app, &f);
+    return f.led[JLX_PAD0 + (3u - i / 4u) * 8u + 4u + i % 4u].color;
+}
+static void lpt_loop_map(char m[9])                /* blocks 0..7: '.' dark, 'G' bright, 't' third, 'n' dim (can be made), '?' other */
+{
+    for (uint32_t i = 0; i < 8u; i++) {
+        uint32_t c = lpt_loop_col(i);
+        m[i] = c == 0u ? '.' : c == JLST_COLOR_PAGE_ON ? 'G' : c == JLST_COLOR_PAGE_LOOP ? 't' : c == JLST_COLOR_BLOCK_NEW ? 'n' : '?';
+    }
+    m[8] = 0;
+}
+static void lpt_loop_clip(uint32_t len)            /* T1 is the track shown, a clip of len steps, no loop, in the step mode */
+{
+    char m[9];
+    trk[0].p[P_SLEN] = (int16_t)len;
+    trk[0].lp_len = 0;
+    trk[0].lp_start = 0;
+    lp.app.n.track = 0;
+    song.sel = 0;
+    if (lp.app.mode != JLAPP_MODE_STEP) {
+        lpt_cc(97, 127);
+        lpt_cc(97, 0);
+    }
+    lpt_steps(1500);                                 /* (the pages are read, the view is page 0, the settle is over) */
+    lpt_loop_map(m);
+}
+static void lpt_loop_expect(const char *what, uint32_t start, uint32_t len, const char *map)
+{
+    char m[9];
+    char msg[160];
+    lpt_steps(1200);                                 /* (the unit's read replaces what the gesture showed: the lights are the unit's) */
+    lpt_loop_map(m);
+    snprintf(msg, sizeof msg, "launchpad loop: %s: the track loops %u+%u (got %u+%u), the pads read %s (got %s)", what, (unsigned)start, (unsigned)len, (unsigned)trk[0].lp_start, (unsigned)trk[0].lp_len, map, m);
+    check((len == 0u || trk[0].lp_start == start) && trk[0].lp_len == len && !strcmp(m, map), msg);   /* (no loop: lp_start is not looked at) */
+}
+static void lpt_loop_tests(void)
+{
+    static const uint32_t passes[] = {16u, 60u, 120u};
+    static const uint32_t lens[] = {16u, 48u, 64u};
+    uint32_t p, l, k;
+    for (p = 0; p < 3u; p++)
+        for (l = 0; l < 3u; l++) {
+            uint32_t pass = passes[p], len = lens[l];
+            const char *dt = len == 16u ? "GGnnnnnn" : len == 48u ? "GGGGttnn" : "GGGGtttt";   /* (no loop) */
+            const char *d8 = len == 16u ? "G.nnnnnn" : len == 48u ? "G.....nn" : "G.......";    /* steps 1-8 */
+            char what[64];
+            lpt_loop_clip(len);
+            {   char m[9]; lpt_loop_map(m); check(!strcmp(m, dt), "launchpad loop: a clip with no loop: its blocks lit, the view bright, the rest of what can be made dim"); }
+            /* double tap on pad 1, 300 ms press to press (a hand), the first press 80 ms long */
+            {   struct lpt_ev e[] = {{0, 0, 100}, {80, 0, 0}, {300, 0, 100}, {380, 0, 0}};
+                lpt_play(e, 4, pass);
+                snprintf(what, sizeof what, "%u steps, pass %u: double tap pad 1", (unsigned)len, (unsigned)pass);
+                lpt_loop_expect(what, 0, 8, d8);
+            }
+            /* pad 1 and pad 2 together, either order, either release first */
+            for (k = 0; k < 4u; k++) {
+                uint32_t a = k & 1u, b = 1u - a;
+                lpt_loop_clip(len);
+                {   struct lpt_ev e[] = {{0, (uint8_t)a, 100}, {40, (uint8_t)b, 100}, {200, (uint8_t)(k & 2u ? a : b), 0}, {230, (uint8_t)(k & 2u ? b : a), 0}};
+                    lpt_play(e, 4, pass);
+                    snprintf(what, sizeof what, "%u steps, pass %u: pads 1+2 (order %u)", (unsigned)len, (unsigned)pass, (unsigned)k);
+                    lpt_loop_expect(what, 0, len == 16u ? 0u : 16u, len == 16u ? dt : len == 48u ? "GG....nn" : "GG......");
+                }
+            }
+            /* pad 1 and pad 3: three rows */
+            lpt_loop_clip(len);
+            {   struct lpt_ev e[] = {{0, 0, 100}, {50, 2, 100}, {250, 2, 0}, {280, 0, 0}};
+                lpt_play(e, 4, pass);
+                snprintf(what, sizeof what, "%u steps, pass %u: pads 1+3", (unsigned)len, (unsigned)pass);
+                if (len == 16u)                      /* pad 3 is past the clip: it becomes 24 steps (the whole of it: no loop) */
+                    lpt_loop_expect(what, 0, 0, "GGGnnnnn"), check(trk[0].p[P_SLEN] == 24, "launchpad loop: pads 1+3 on a 16-step clip lengthen it to 24 steps");
+                else
+                    lpt_loop_expect(what, 0, 24, len == 48u ? "GGG...nn" : "GGG.....");
+            }
+            /* pad 2 alone, then a double tap on pad 2: steps 9-16 */
+            lpt_loop_clip(len);
+            {   struct lpt_ev e[] = {{0, 1, 100}, {70, 1, 0}, {1000, 1, 100}, {1080, 1, 0}, {1300, 1, 100}, {1380, 1, 0}};
+                lpt_play(e, 6, pass);
+                snprintf(what, sizeof what, "%u steps, pass %u: pad 2 alone, then a double tap on it", (unsigned)len, (unsigned)pass);
+                lpt_loop_expect(what, 8, 8, len == 16u ? ".Gnnnnnn" : len == 48u ? ".G....nn" : ".G......");
+            }
+        }
+    /* an extension past the end: a 16-step clip, pads 3 + 4 (steps 17-32), then a double tap on pad 6 (steps 41-48) */
+    lpt_loop_clip(16);
+    {   struct lpt_ev e[] = {{0, 2, 100}, {40, 3, 100}, {200, 3, 0}, {240, 2, 0}};
+        lpt_play(e, 4, 16);
+        lpt_loop_expect("16 steps, pads 3+4: the clip becomes 32 and loops 17-32", 16, 16, "..GGnnnn");
+        check(trk[0].p[P_SLEN] == 32, "launchpad loop: the clip is 32 steps now");
+    }
+    {   struct lpt_ev e[] = {{0, 5, 100}, {70, 5, 0}, {250, 5, 100}, {320, 5, 0}};
+        lpt_play(e, 4, 16);
+        lpt_loop_expect("a double tap on pad 6 past the end: the clip becomes 48, loops 41-48", 40, 8, ".....Gnn");
+        check(trk[0].p[P_SLEN] == 48, "launchpad loop: the clip is 48 steps now");
+    }
+    /* the whole clip clears the loop; the DN2-style flag off is jank's tests' */
+    {   struct lpt_ev e[] = {{0, 0, 100}, {40, 5, 100}, {200, 5, 0}, {240, 0, 0}};
+        lpt_play(e, 4, 16);
+        lpt_loop_expect("pads 1+6 on a 48-step clip: all of it: no loop", 0, 0, "GGGGttnn");
+    }
+    trk[0].lp_len = 0;
+    trk[0].p[P_SLEN] = 16;
+}
+
 static void lpt_tests(void)
 {
     uint32_t i;
@@ -102,8 +226,11 @@ static void lpt_tests(void)
 
     /* a lane track: a pad is that lane's hit whatever its pitch */
     lp.app.n.track = LU_LANE0 + 2u;
-    lpt_pad(1, 5, 90);   /* (outside the 4x4 of the drum quadrant, which Note mode shows on the drum track) */
+    lpt_pad(0, 2, 90);   /* (lane 3's pad of the drum quadrant, which Note mode shows on the drum track: only the lanes are pads there) */
     check(lu.nheld == 1u && lu.held[0].trk == TRK_DRUM && lu.held[0].note == 2u, "launchpad: on jank track 6 (lane 2) a pad hits the drum track's lane 2");
+    lpt_pad(0, 2, 0);
+    lpt_pad(1, 5, 90);   /* (any other pad of Note mode on the drum track is dark and silent: the User 2026-11-29, only the yellow pads) */
+    check(lu.nheld == 0u, "launchpad: Note mode on the drum track: a pad outside the lanes plays nothing");
     lpt_pad(1, 5, 0);
     lp.app.n.track = TRK_DRUM;                       /* the drum track as a whole: a note plays the lane whose instrument it is */
     lp_act(&(struct jlapp_act){JLAPP_ACT_NOTE_ON, TRK_DRUM, (uint8_t)LANE_NOTE_OF(1), 100, 0, 0, 0});
@@ -204,9 +331,9 @@ static void lpt_tests(void)
         lpt_cc(97, 0);
         check(lp.app.mode == JLAPP_MODE_STEP && lp.app.step_kind == JLST_DRUM, "launchpad: Custom twice is the drum step mode");
         lpt_steps(30);
-        lpt_pad(3, 1, 100);                          /* P2 (the quadrant's top row, 2nd pad) */
+        lpt_pad(3, 1, 100);                          /* (the quadrant's top row: no part pads, the User 2026-11-29) */
         lpt_pad(3, 1, 0);
-        check(lp.app.n.track == 1u && song.sel == 1u && lu.nheld == 0u, "launchpad: a part pad selects that part (the FM-1's T2) and plays nothing");
+        check(lp.app.n.track == 0u && song.sel == 0u && lu.nheld == 0u, "launchpad: the drum step quadrant's top row has no part pads: a press there does nothing");
         for (k = 0; k < DRUM_LANES; k++) {           /* lane k: x k % 4, y k / 4 (the kick bottom left) */
             lpt_pad(k / 4u, k % 4u, 100);
             v14_blocks(2);
@@ -234,8 +361,15 @@ static void lpt_tests(void)
         /* Note mode on the drum track (the User 2026-11-29): the lower-left 4x4 is the drum step mode's quadrant: a lane pad hits the lane without selecting it, a part pad selects the part, a spare pad nothing */
         check(lp.app.mode == JLAPP_MODE_NOTE && lp.app.n.track == TRK_DRUM, "launchpad: Note mode on the drum track");
         jlapp_frame(&lp.app, &f);
-        check(f.led[JLX_PAD0 + 3u * 8u].color == JLST_COLOR_PART_DIM && f.led[JLX_PAD0].color == JLST_COLOR_TRACK_IDLE && f.led[JLX_PAD0 + 2u * 8u + 2u].color == 0,
-              "launchpad: Note mode's lower-left 4x4 on the drum track: the parts light blue on its top row, the lanes yellow, the spare pads dark");
+        {
+            uint32_t lit = 0, yellow = 0;
+            for (k = 0; k < 64u; k++) {
+                lit += f.led[JLX_PAD0 + k].color != 0;
+                yellow += f.led[JLX_PAD0 + k].color == JLST_COLOR_TRACK_IDLE;
+            }
+            check(f.led[JLX_PAD0 + 3u * 8u].color == 0 && f.led[JLX_PAD0].color == JLST_COLOR_TRACK_IDLE && f.led[JLX_PAD0 + 2u * 8u + 2u].color == 0 && lit == 10u && yellow == 10u,
+                  "launchpad: Note mode on the drum track: only the 10 yellow lanes are lit, every other pad of the 64 dark");
+        }
         lpt_pad(1, 2, 100);                          /* lane 7 (x 2, y 1) */
         v14_blocks(2);
         check(lp.app.n.track == TRK_DRUM && song.sel == TRK_DRUM && lu.nheld == 1u && lu.held[0].trk == TRK_DRUM && lu.held[0].note == 6u, "launchpad: Note mode: a lane pad hits the lane (not selected)");
@@ -245,9 +379,14 @@ static void lpt_tests(void)
         lpt_pad(2, 3, 100);                          /* a spare pad */
         lpt_pad(2, 3, 0);
         check(lu.nheld == 0u && lp.app.n.track == TRK_DRUM, "launchpad: Note mode: a spare pad of the 4x4 does nothing");
-        lpt_pad(3, 0, 100);                          /* P1 */
+        lpt_pad(3, 0, 100);                          /* (no part pad) */
         lpt_pad(3, 0, 0);
-        check(lp.app.n.track == 0u && song.sel == 0u && lu.nheld == 0u, "launchpad: Note mode: a part pad selects the part, no sound");
+        check(lp.app.n.track == TRK_DRUM && song.sel == TRK_DRUM && lu.nheld == 0u, "launchpad: Note mode: the dark pad where P1 was does nothing");
+        for (k = 0; k < 3u; k++) {                   /* left, three times: the parts' way from the drum track: P3, P2, P1 */
+            lpt_cc(93, 127);
+            lpt_cc(93, 0);
+        }
+        check(lp.app.n.track == 0u && song.sel == 0u, "launchpad: Note mode: left three times chooses P1 (the way to a part)");
         lpt_cc(94, 127);                             /* right: P2, P3, the drum track again */
         lpt_cc(94, 0);
         lpt_cc(94, 127);
@@ -333,6 +472,7 @@ static void lpt_tests(void)
         lpt_steps(1100);
     }
 
+    lpt_loop_tests();
     /* detach: what the pads held ends, nothing more goes out */
     lpt_pad(2, 2, 100);
     lp_detach();

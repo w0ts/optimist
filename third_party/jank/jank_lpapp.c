@@ -254,22 +254,19 @@ static size_t track_pad_event(struct jlapp *a, const struct jlx_ev *ev, struct j
 }
 
 /* The parts and lanes layout's Note mode (the User, 2026-11-29: "just show the drum mode notes in the note mode in the lower left quadrant, same position as in step seq"): on the drum track (a lane
- * counts as it) the lower-left 4x4 is the drum step mode's quadrant, the parts P1..P3 on its top row and the lanes under it. The other pads of Note mode are as they were. */
+ * counts as it) the lower-left 4x4 is the drum step mode's quadrant, the 10 lanes (yellow). Then ONLY those pads are lit (the User, 2026-11-29: "only display the yellow pads, all the rest should be
+ * dark"): the keyboard, the track pads and the select overlay are dark and do nothing; the arrows choose the part. */
 static int note_lanes_quadrant(const struct jlapp *a) { return a->lanes && a->mode == JLAPP_MODE_NOTE && !a->page && a->n.track >= JLN_DRUM_TRACK; }
 static uint8_t note_quadrant_track(const struct jlx_ev *ev) { return jlst_lanes_track(ev->col, ev->row); }
 
-/* a press: a part pad selects the part (no sound), a lane pad plays the lane (TRACK_ON; with Record lit the unit records the hit), a spare pad nothing. The Note mode pads under it do not sound */
+/* a press: a lane pad plays the lane (TRACK_ON; with Record lit the unit records the hit), a spare pad nothing. The pads of Note mode under and around it are dark and do nothing */
 static size_t note_quadrant_press(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
 {
-    uint8_t t = note_quadrant_track(ev), before = a->n.track;
+    uint8_t t = note_quadrant_track(ev);
     uint16_t bitv;
     a->note_used = 1;
     if (t == JLST_PAD_NONE)
         return 0;
-    if (t < JLN_PARTS) {
-        a->n.track = t;
-        return chose_track(a, before, 1, out, max);
-    }
     bitv = (uint16_t)(1u << t);
     if ((a->track_held & bitv) || max < 1)
         return 0;
@@ -861,8 +858,11 @@ static size_t lpx_acts(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
             if (n)
                 return n;
         }
-        if (ev->value && note_lanes_quadrant(a) && ev->row < QUADRANT && ev->col < QUADRANT && a->held[ev->row * 8u + ev->col].note < 0)
-            return note_quadrant_press(a, ev, out, max);
+        if (ev->value && note_lanes_quadrant(a)) {   /* the drum track's Note mode: a lane pad plays, every other pad is dark and does nothing */
+            if (ev->row < QUADRANT && ev->col < QUADRANT && a->held[ev->row * 8u + ev->col].note < 0)
+                return note_quadrant_press(a, ev, out, max);
+            return 0;
+        }
         if (a->mode == JLAPP_MODE_PALETTE && ev->value) {   /* the colour chart: a pad says its palette index */
             jlapp_say(a, "COLOUR %u", (unsigned)palette_index(a, ev->col, ev->row));
             return 0;
@@ -1038,14 +1038,12 @@ void jlapp_set_dn2(struct jlapp *a, int present) { a->dn2_present = present != 0
 /* an arrow: green, dim at the end of what it does (Launchpad 95's Note.Octave); left and right amber while FOLLOW is on */
 static uint8_t arrow(int can, int follow) { return follow ? on_off(can, JLAPP_COLOR_FOLLOW_ON, JLAPP_COLOR_FOLLOW_OFF) : on_off(can, JLAPP_COLOR_ARROW_ON, JLAPP_COLOR_ARROW_OFF); }
 
-/* Note mode's drum quadrant (jank_lpstep.h jlst_lanes_track): the parts LIGHT_BLUE (a third: the drum track is the chosen one), the lanes YELLOW, RED while down or sounding, the spare pads dark */
+/* Note mode's drum quadrant (jank_lpstep.h jlst_lanes_track): the lanes YELLOW, RED while down or sounding, every other pad of the quadrant dark */
 static uint8_t note_quadrant_colour(const struct jlapp *a, uint8_t x, uint8_t y)
 {
     uint8_t t = jlst_lanes_track(x, y);
     if (t == JLST_PAD_NONE)
         return 0;
-    if (t < JLN_PARTS)
-        return JLST_COLOR_PART_DIM;
     if (((a->track_held >> t) & 1u) || pushed(a, t, -1))
         return JLST_COLOR_TRACK_PLAYING;
     return JLST_COLOR_TRACK_IDLE;
@@ -1056,7 +1054,9 @@ static void pads_frame(const struct jlapp *a, struct jlx_frame *f)
 {
     uint8_t own[16], shift = note_shift(a);
     int quad = note_lanes_quadrant(a);
-    int track_rows = shift || (a->select_on && (uint32_t)(a->now_ms - a->select_ms) < JLAPP_SELECT_MS);   /* the track pads, or the track just chosen */
+    /* the track pads, or the track just chosen. Not with the parts and lanes layout (the User, 2026-11-29: "the bottom 2 rows are strange and then fix themselves"): its 4 tracks are chosen with the
+     * arrows and said in the message, so a track change does not paint the keyboard's bottom rows for a second (only the track pads, when they are switched on, take them) */
+    int track_rows = shift || (!a->lanes && a->select_on && (uint32_t)(a->now_ms - a->select_ms) < JLAPP_SELECT_MS);
     memset(own, 0, sizeof own);
     for (uint32_t i = 0; i < JLAPP_PADS; i++) {
         const struct jlapp_held *h = &a->held[i];
@@ -1070,8 +1070,8 @@ static void pads_frame(const struct jlapp *a, struct jlx_frame *f)
             c = page_pad((struct jlapp *)a, x, y, 0);   /* (no press: nothing is written) */
         } else if (a->mode == JLAPP_MODE_PALETTE) {   /* the colour chart: the palette index is the colour */
             c = palette_index(a, x, y);
-        } else if (quad && x < QUADRANT && y < QUADRANT) {   /* the drum quadrant (the parts and lanes layout): over the track pads and keys */
-            c = note_quadrant_colour(a, x, y);
+        } else if (quad) {             /* the drum track's Note mode (the parts and lanes layout): the lanes, and nothing else lit */
+            c = x < QUADRANT && y < QUADRANT ? note_quadrant_colour(a, x, y) : 0;
         } else if (y < JLAPP_TRACK_ROWS && track_rows) {
             c = track_colour(a, track_of_pad(y, x), a->track_pads == JLAPP_TRACKS_TRIGGER);   /* (SELECT, or the overlay with the pads off: as the track rows) */
         } else {
