@@ -245,9 +245,9 @@ int jlapp_mixer_wanted(const struct jlapp *a);
 void jlapp_on_mixer(struct jlapp *a, const struct jdl_mixer *m);
 void jlapp_set_mixer_writes(struct jlapp *a, int ok);
 /* The parts and lanes layout (the FM-1; the User, 2026-11-29): default OFF, then everything is as the Digitone's. On: the unit's tracks are JLN_PARTS parts, the drum track and its lanes (jank_lpunit.h:
- * tracks 0..2, 3 and 4..13). The drum step mode's left quadrant is the parts on its top row (LIGHT_BLUE, the selected one bright, the others a third) and the lanes under it (YELLOW, GREEN the one
+ * tracks 0..2, 3 and 4..13). The drum step mode's left quadrant is the lanes alone (the top row dark, no part pads: the arrows choose a part; YELLOW, GREEN the one
  * shown, RED one that sounds; the lowest lane bottom left, reading left to right then upward; 10 lanes, 2 pads spare): a lane pad selects the lane track (the steps then show and edit that lane) and plays
- * it as the drum pads did, a part pad selects the part. The melodic step mode shows the same quadrant instead of its keyboard while the current track is the drum track or a lane. Track switching
+ * it as the drum pads did. Note mode on the drum track lights only those lanes (everything else dark, inert), and a track change paints no select overlay. The melodic step mode shows the same quadrant instead of its keyboard while the current track is the drum track or a lane. Track switching
  * (left / right, Note mode's track pads, the scale page's track rows) is limited to the 4 tracks (JLAPP_NOTE_TRACKS): 3 parts LIGHT_BLUE, the drum track YELLOW (the one chosen bright, the others a third).
  * The quadrant's pads also play while the transport runs when the Record button is lit (the notes are recorded by the unit). */
 void jlapp_set_lane_layout(struct jlapp *a, int on);
