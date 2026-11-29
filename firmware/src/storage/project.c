@@ -1464,6 +1464,8 @@ static void project_apply(const project_t *p, const dlrec_t *d)
     panic_req = (1u << NTRK) - 1u;
     fm1_irq_off();                                      /* the audio ISR must not see half a project */
     proj_apply(p, d, 1);
+    for (k = 0; k < NTRK; k++)
+        trk_loop_drop(&trk[k]);                         /* (a project plays whole) */
     song.sel = (uint8_t)(p->sel < NTRK ? p->sel : 0u);
     fm1_irq_on();
     for (k = 0; k < NPART; k++)                         /* a format 1 project: the default sounds of tracks 2, 3 */

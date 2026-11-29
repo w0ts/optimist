@@ -13,7 +13,7 @@
  * (micro >= 0), or how far before its step (micro < 0, as a negative number) */
 static FASTI(seqev) int32_t micro_units(const track_t *t, uint32_t abs, uint32_t slen)
 {
-    int32_t m = auto_nudge[trk_index(t) % NTRK][TRK_IDX(t, abs, trk_len(t)) % NSTEP];
+    int32_t m = auto_nudge[trk_index(t) % NTRK][trk_idx(t, abs) % NSTEP];
     return (int32_t)(slen / 64u) * m;                    /* |m| <= 32: fits */
 }
 #endif

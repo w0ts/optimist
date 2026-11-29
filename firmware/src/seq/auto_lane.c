@@ -175,9 +175,9 @@ static int lane_knob(uint32_t l, uint32_t v, int32_t x)
         return 0;
     }
     abs = trk_grid(t, &into, &slen);
-    idx = TRK_IDX(t, abs, trk_len(t));
+    idx = trk_idx(t, abs);
     if (into > slen / 2u)
-        idx = (idx + 1u) % trk_len(t);
+        idx = trk_next(t, idx);
     undo_mark(t, (t->pass << 2) | 1u);                       /* (undo.c UNDO_REC: the list is in the pass's level) */
     fm1_irq_off();
     if (auto_put(AL(t), idx % NSTEP, AUTO_LANE(l, v), x) < 0) {

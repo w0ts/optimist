@@ -150,10 +150,10 @@ static void lfx_tick(track_t *t, const dstep_t *s, uint32_t into, uint32_t slen)
         }
     }
 }
-/* each block, the step playing (idx of len, into units of slen in): the next step's sounds due before its grid */
-static void lfx_ahead(track_t *t, uint32_t idx, uint32_t len, uint32_t into, uint32_t slen)
+/* each block, the step playing (idx, into units of slen in): the next step's sounds due before its grid */
+static void lfx_ahead(track_t *t, uint32_t idx, uint32_t into, uint32_t slen)
 {
-    uint32_t l, wrap = (idx + 1u) % len == 0u;
+    uint32_t l, nx = trk_next(t, idx), wrap = nx == trk_top(t);
     const dstep_t *n;
 #if FELUCCA_PATTERNS
     if ((pat_staged >> trk_index(t)) & 1u)
@@ -163,7 +163,7 @@ static void lfx_ahead(track_t *t, uint32_t idx, uint32_t len, uint32_t into, uin
         lfx_early = lfx_eout = 0, lfx_eabs = t->seq_abs + 1u;
         memset(lfx_pre, 0, sizeof lfx_pre);
     }
-    n = &t->dstep[(idx + 1u) % len % NSTEP];
+    n = &t->dstep[nx % NSTEP];
     for (l = 0; l < LFX_LANES; l++) {
         uint32_t b = 1u << l, e;
         int32_t at;
