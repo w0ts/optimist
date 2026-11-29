@@ -697,10 +697,7 @@ static size_t step_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
         n = step_mute_pad(a, ev, out, max, &taken);
         if (taken)
             return n;
-        n = jlst_pad(&a->step, &c, ev->col, ev->row, ev->value, out, max);   /* (a step pad, or a loop pad) */
-        if (n && out[0].kind == JLAPP_ACT_STEP_MUTE)
-            jlapp_say(a, out[0].op ? "MUTE STEP %u" : "UNMUTE STEP %u", (unsigned)out[0].step + 1u);
-        return n;
+        return jlst_pad(&a->step, &c, ev->col, ev->row, ev->value, out, max);   /* (a step pad, or a loop pad; a step mute says nothing: the pad colour is the feedback, the User 2026-11-29) */
     }
     n = jlst_pad(&a->step, &c, ev->col, ev->row, ev->value, out, max);
     if (a->n.track != before) {        /* a drum track pad chose the track */

@@ -488,10 +488,11 @@ static void lpt_grid_mute_solo_tests(void)
     lpt_steps(300);
     check(lpt_color(7, 0) == JLST_COLOR_ON, "launchpad: step mute: the note's step is green");
     lpt_cc(39, 127);
+    lpt_said[0] = 0;
     lpt_pad(7, 0, 100);
     lpt_pad(7, 0, 0);
     lpt_cc(39, 0);
-    check(step_muted(&trk[1], 0, 0) && trk[1].step[0].n == 1u && trk[1].step[0].time == ST_NOTE && !strcmp(lpt_said, "MUTE STEP 1"), "launchpad: Mute + a step pad: the step's mute set, its note kept, MUTE STEP 1 said");
+    check(step_muted(&trk[1], 0, 0) && trk[1].step[0].n == 1u && trk[1].step[0].time == ST_NOTE && !lpt_said[0], "launchpad: Mute + a step pad: the step's mute set, its note kept, nothing said (the pad colour is the feedback)");
     lpt_steps(300);
     check(lpt_color(7, 0) == JLST_COLOR_MUTED, "launchpad: the muted step is dim red");
     lpt_cc(89, 127);
@@ -504,10 +505,11 @@ static void lpt_grid_mute_solo_tests(void)
     lpt_pad(7, 1, 100);                          /* an empty step: nothing to mute, and Mute never sets a note */
     lpt_pad(7, 1, 0);
     check(trk[1].step[1].n == 0u && !step_muted(&trk[1], 1, 0), "launchpad: Mute + an empty step: nothing");
+    lpt_said[0] = 0;
     lpt_pad(7, 0, 100);
     lpt_pad(7, 0, 0);
     lpt_cc(39, 0);
-    check(!step_muted(&trk[1], 0, 0) && trk[1].step[0].n == 1u && !strcmp(lpt_said, "UNMUTE STEP 1"), "launchpad: the pad again: the step plays again");
+    check(!step_muted(&trk[1], 0, 0) && trk[1].step[0].n == 1u && !lpt_said[0], "launchpad: the pad again: the step plays again, nothing said");
     lpt_cc(39, 127);
     lpt_pad(7, 0, 100);
     lpt_pad(7, 0, 0);
