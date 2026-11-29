@@ -124,7 +124,7 @@ static void lpf_tests(void)
     lpf_open();                                         /* the chord gesture's writes: a replace then an add */
     f0 = full_fills, s0 = ui.sig[2];
     TSEL->p[P_VOICE] = V_POLY;
-    lpf_act(JLAPP_ACT_STEP, 0, 60, 100, 9, JDL_STEP_REPLACE);
+    lpf_act(JLAPP_ACT_STEP, 0, 60, 100, 9, JDL_STEP_ADD);
     lpf_act(JLAPP_ACT_STEP, 0, 64, 100, 9, JDL_STEP_ADD);
     frames(2);
     check(TSEL->step[9].n == 2 && TSEL->step[9].note[0] == 60 && TSEL->step[9].note[1] == 64, "Launchpad flash: a chord replace + add write the step's two notes");

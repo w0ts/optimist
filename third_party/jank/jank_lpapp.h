@@ -364,7 +364,7 @@ int jlapp_masks_wanted(const struct jlapp *a);
 /* a JLAPP_UNDO unit says, every pass, whether its undo / redo have a level (the buttons act only when they do) */
 void jlapp_set_undo(struct jlapp *a, int can_undo, int can_redo);
 void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track, unsigned max_len, int extend);
-/* The chord gesture (JLAPP_CHORD_STEP, jank_lpstep.h): whether the unit can add a note to a step's chord (STEP op 3; the FM-1 always, the Digitone: jdl.chord_ok). 0: a held step takes its first key as one note, the others say ONE NOTE ONLY */
+/* The chord gesture (JLAPP_CHORD_STEP, jank_lpstep.h): whether the unit can add a note to a step's chord (STEP op 3; the FM-1 always, the Digitone: jdl.chord_ok). 0: a held step's key sets or clears the one note the page shows, a step with a chord says NO CHORD EDIT */
 void jlapp_set_chord_add(struct jlapp *a, int ok);
 /* A unit that plays a loop right only when the loop's steps divide the pattern's length (after an extension) (the Digitone's page-set routine) declares it here (default 0: the loop is the unit's own and
  * contiguous, any range goes). A range that does not divide is refused: nothing is asked of the unit and the two pads pressed flash RED (jlst_loop_valid) */

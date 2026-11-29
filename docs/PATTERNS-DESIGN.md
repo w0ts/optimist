@@ -262,16 +262,13 @@ jank's core (docs/launchpad.md "Grid speed, Mute and Solo"); the FM-1's side is 
   mute with its light, undo, redo, clearing, a lane's hit), built twice (`launchpad_test` without and `launchpad_auto_test` with the automation store); `ui_optimist_lpflash.h` (no full-screen black fill for the grid act,
   a solo, a step mute).
 
-## 13. The Launchpad's chord gesture (2026-11-29, the User: "hold a step on the top 4 rows, and press some keys on the bottom left quadrant to record a chord for the pressed step ... it replaces whatever is on that step")
+## 13. The Launchpad's chord gesture (2026-11-29, the User: "hold a step ... press some keys ... to record a chord", then "if I hold a step it should show me the notes on the bottom left quadrant and I can add/remove them")
 
-jank's core (docs/launchpad.md "The chord gesture", `JLAPP_CHORD_STEP` 1, `JLAPP_CHORD_MAX` 4 in `third_party/jank/jank_fm1.h`). **A step holds up to 4 notes** (`STEP_STORED note[4]`, `n`; per note `lvl`, `rat` bits and `ngate[]`),
-played together when the track is POLY (`seq.c rec_poly`: POLY, or an arpeggiator; MONO / LEGATO / UNISON keep one note a step, the panel's `step_add` and `se_add`). The core's step press acts at once, as before; the keys pressed
-while it is held make two acts:
-- **the first key** `JLAPP_ACT_STEP` op 4 (`JDL_STEP_REPLACE`) -> `lp_unit.c lu_chord` `LU_REPLACE`: a fresh step as `seq.c step_add` makes one (`n` 0, `flags` 0, `vel` 0, `lvl`, `rat`, `ngate[]` cleared), then the note
-  (`time` ST_NOTE, velocity 100). What the step held is gone, accent and slide included; a long note's TIEs after it are left, as `LU_NOTE` leaves them.
-- **each further key** op 3 (`JDL_STEP_ADD`) -> `LU_ADD`: the note joins the step (the note already there: nothing; a fifth: `ui_lpmsg("CHORD FULL")`; a track that is not POLY: `NEEDS POLY`). The core also stops at
-  `JLAPP_CHORD_MAX` itself and says CHORD FULL. IRQ off while the step is written, no `ui.force`.
-- **One undo level a hold**: the step press made it (`lu_mark`); the chord acts call `lu_mark_same` = `undo_mark(t, undo_sess | 3)`, the same session, which costs nothing (undo.c: "further marks of the same track and session
-  cost nothing"). Undo returns the step as it was before the press; Redo the whole chord.
-- Tests: `launchpad_test.h lpt_chord_tests` (three keys = three notes, replaced whole with its accent gone, one Undo / Redo, the same key twice, CHORD FULL, no key = the toggle, MONO), built in `launchpad_test` and
-  `launchpad_auto_test`; `ui_optimist_lpflash.h` (a replace + an add: 0 full-screen black fills).
+jank's core (docs/launchpad.md "The chord gesture", `JLAPP_CHORD_STEP` 1, `JLAPP_CHORD_MAX` 4 in `third_party/jank/jank_fm1.h`). **A step holds up to 4 notes** (`STEP_STORED note[4]`, `n`; per note `lvl`, `rat` and `ngate[]`),
+played together when the track is POLY (`seq.c rec_poly`; MONO / LEGATO / UNISON keep one note a step, as the panel's `step_add` and `se_add`). A melodic step pad held writes nothing; the keys light PINK (`JLST_COLOR_CHORD`, 53)
+for the notes the step holds: `lu_page` lists them (`jdl_step.listed`, `.chord[4]`), so the lights are what is stored. A key toggles its note:
+- **an unlit key** `JLAPP_ACT_STEP` op 3 -> `lp_unit.c lu_chord` `LU_ADD`: the note joins (a step with no trig starts fresh as `seq.c step_add` makes one: velocity 100; already there: nothing; a fifth: `CHORD FULL`; a non-POLY track with a note: `NEEDS POLY`).
+- **a lit key** op 4 -> `LU_REMOVE`: `step_del` (the note's level, ratchet and own end go with it); the last note makes the step a rest (the trig goes, its mute too).
+- **One undo level a hold**: the hold's first act has `len` 1 and calls `lu_mark`; the others `lu_mark_same` = `undo_mark(t, undo_sess | 3)`, the same session (undo.c: further marks of the same track and session cost nothing). IRQ off while the step is written, no `ui.force`.
+- A press with no key is the plain press, made at the release (`lu_step` ops 0 / 2 as before).
+- Tests: `launchpad_test.h lpt_chord_tests` (lit notes of a 3-note step, add, remove, the lights follow, one Undo / Redo, the last note clears the trig, CHORD FULL, no key, MONO), built in `launchpad_test` and `launchpad_auto_test`; `ui_optimist_lpflash.h` (chord adds: 0 full-screen black fills).

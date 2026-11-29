@@ -68,13 +68,16 @@ struct jdl_note {
  * u8 vel, u8 len`): op 0 clear, 1 set a trig (the track's default entry), 2 set a note (places the trig if none); vel 1..127 or 255 (the track's), len 0..127 or 255.
  * Status 2 (bad arguments, or not understood) and 5 (16 writes already waiting) refuse that one request and change nothing else. */
 #define JDL_PAGE_STEPS 16u
-/* JDL_STEP_ADD (3, PROPOSED for the Digitone, not in its STEP yet: a build without it answers status 2 and jdl.chord_ok goes 0): add `note` to the step's chord (the trig placed if there is none; a note
- * already in it is left; a full chord, 8 entries, is refused). JDL_STEP_REPLACE (4) is never sent: it is the core's "the step's whole chord goes, then this note" (the first key of a chord gesture), which the Digitone's adapter
- * makes of op 0 (stock's trig removal frees the chord's entries) followed by op 2 (two queued writes); the FM-1 does it in one write */
-enum jdl_step_op { JDL_STEP_CLEAR = 0, JDL_STEP_TRIG = 1, JDL_STEP_NOTE = 2, JDL_STEP_ADD = 3, JDL_STEP_REPLACE = 4 };
+/* JDL_STEP_ADD (3) and JDL_STEP_REMOVE (4), PROPOSED for the Digitone, not in its STEP yet (a build without them answers status 2 and jdl.chord_ok goes 0): add `note` to the step's chord
+ * (the trig placed if there is none; a note already in it is left; a full chord, 8 entries, is refused), and take `note` out of it (removing the last one is stock's trig removal; a note not
+ * in it: nothing). The FM-1 has both. */
+enum jdl_step_op { JDL_STEP_CLEAR = 0, JDL_STEP_TRIG = 1, JDL_STEP_NOTE = 2, JDL_STEP_ADD = 3, JDL_STEP_REMOVE = 4 };
+#define JDL_CHORD_NOTES 4u             /* the notes of a step's chord a page can list (jdl_step.chord): the FM-1's 4 */
 struct jdl_step {
     uint8_t trig, note, vel, len, notes;
     uint8_t muted;                     /* the step's notes are muted (the unit's own; the Digitone's page does not say: 0) */
+    uint8_t listed;                    /* the unit lists the step's notes: chord[0 .. min(notes, JDL_CHORD_NOTES)) (the FM-1); 0 (the Digitone's page: one note and a count): only `note` is known */
+    uint8_t chord[JDL_CHORD_NOTES];
 };
 struct jdl_page {
     uint8_t track, page, pages, length;

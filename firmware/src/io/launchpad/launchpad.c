@@ -77,7 +77,7 @@ static void lp_act(const struct jlapp_act *a)
             track_select(lu_trk(jt));
         return;
     case JLAPP_ACT_STEP:
-        lu_step(jt, a->step, a->op, a->note, a->vel);
+        lu_step(jt, a->step, a->op, a->note, a->vel, a->op >= JDL_STEP_ADD ? a->len : 0u);
         return;
     case JLAPP_ACT_LOOP:
         lu_loop(jt, a->note, a->vel, a->len, a->op);

@@ -23,12 +23,13 @@
  * gets the trig with that note (STEP op 2). Velocity and length stay on the Digitone. The pages come from the Digitone (STEPS), a press is shown at once (the next read
  * does not overwrite it for 300 ms).
  *
- * The chord gesture (JLAPP_CHORD_STEP, the User 2026-11-29: "hold a step on the top 4 rows, and press some keys on the bottom left quadrant to record a chord for the pressed step ... it replaces
- * whatever is on that step"): a step pad pressed in the melodic mode acts as above AT ONCE (a press with no key is unchanged), and while it is held the keys pressed AFTER it build the chord: the
- * FIRST key replaces what the step held (JDL_STEP_REPLACE: its notes go, a fresh step with this one), each further key ADDS its note (JDL_STEP_ADD); a key pressed twice in one hold
- * is added once (it never toggles off); the step let go ends the gesture. The keys sound as they always do (while the transport is stopped), but a key pressed in a hold does NOT become the picked
- * key (jlst.note stays: the picked-key rule is unchanged). A chord is JLAPP_CHORD_MAX notes at most (CHORD FULL, the key still sounds); a unit that cannot add (jlst_ctx.chord_add 0: the Digitone's
- * build without op 3) keeps the first key's single note and ignores the rest (ONE NOTE ONLY). One undo level for the whole hold is the unit's: the acts of one hold are one gesture (lp_unit.c).
+ * The chord gesture (JLAPP_CHORD_STEP, the User 2026-11-29: "hold a step on the top 4 rows, and press some keys on the bottom left quadrant to record a chord for the pressed step", then "if I hold
+ * a step it should show me the notes on the bottom left quadrant and I can add/remove them"): in the melodic mode a step pad pressed is HELD with nothing written. While it is held the keys of the
+ * quadrant that carry a note the step holds are lit PINK (JLST_COLOR_CHORD, from the unit's page: jdl_step.chord, the Digitone's page lists its main note only) and a key TOGGLES its note: a lit one
+ * leaves the chord (JDL_STEP_REMOVE; the last one takes the trig away), an unlit one joins it (JDL_STEP_ADD; the trig is placed when there was none), up to JLAPP_CHORD_MAX notes (CHORD FULL, the
+ * key still sounds). The step let go ends the gesture; with no key pressed in the hold it was a plain press and acts as it always did (the toggle, or the picked key's note), now at the release.
+ * The keys sound as they do outside a hold and do not become the picked key. The first act of a hold has len 1 (the unit's undo level for the whole hold). A unit that cannot add or remove
+ * (jlst_ctx.chord_add 0: the Digitone's STEP today) sets or clears the one note it shows, and says NO CHORD EDIT on a step with a chord.
  * Pure; host-tested (tests/test_lpstep.c). */
 #ifndef JANK_LPSTEP_H
 #define JANK_LPSTEP_H
@@ -81,7 +82,8 @@
 #define JLST_PAD_NONE 255u            /* no loop pad (tap_pad); also: a quadrant pad that stands for no track */
 
 enum jlst_kind { JLST_MELODIC, JLST_DRUM };
-enum jlst_say { JLST_SAY_NONE, JLST_SAY_CHORD_FULL, JLST_SAY_ONE_NOTE };   /* what jlst.say asks the app to say: CHORD FULL, ONE NOTE ONLY */
+enum jlst_say { JLST_SAY_NONE, JLST_SAY_CHORD_FULL, JLST_SAY_NO_CHORD_EDIT };   /* what jlst.say asks the app to say: CHORD FULL, NO CHORD EDIT */
+#define JLST_COLOR_CHORD 53u           /* PINK: a key whose note the held step holds */
 
 struct jlst {
     uint8_t kind;                      /* enum jlst_kind */
@@ -106,8 +108,7 @@ struct jlst {
 #if JLAPP_CHORD_STEP
     uint8_t hold_on;                   /* the chord gesture: a step pad of the melodic mode is held (hold_k: its pad, 0..31, hold_step: its step, absolute) */
     uint8_t hold_k, hold_step;
-    uint8_t hold_n;                    /* the keys that made it into the chord this hold (hold_note: the notes, no pitch twice) */
-    uint8_t hold_note[JLAPP_CHORD_MAX];
+    uint8_t hold_keys;                 /* the keys that edited the step this hold (0: a let go step is a plain press) */
     uint8_t say;                       /* a message the app says and clears (enum jlst_say) */
 #endif
     uint32_t edit_ms;                  /* a press changed pg at edit_ms (edit_on) */

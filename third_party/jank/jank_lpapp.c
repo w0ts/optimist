@@ -704,7 +704,7 @@ static size_t step_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
     n = jlst_pad(&a->step, &c, ev->col, ev->row, ev->value, out, max);
 #if JLAPP_CHORD_STEP
     if (a->step.say) {                 /* a chord key the step could not take */
-        jlapp_say(a, a->step.say == JLST_SAY_CHORD_FULL ? "CHORD FULL" : "ONE NOTE ONLY");
+        jlapp_say(a, a->step.say == JLST_SAY_CHORD_FULL ? "CHORD FULL" : "NO CHORD EDIT");
         a->step.say = JLST_SAY_NONE;
     }
 #endif
