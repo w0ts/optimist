@@ -370,13 +370,15 @@ static void lu_undo(uint32_t redo)
 }
 
 /* ------------------------------------------------------------------ record --- */
-/* The Record button (scene 8) is the REC key's own arm, the one op_input.c op_rec makes (without its hold ring: a hold there clears the
- * take): playing, record now on the selected track (rec_begin: song.rec); stopped, armed: the first note played on the selected track
+/* The Record button (scene 8) is the REC key's own arm, the one op_input.c op_rec makes (held, it is the panel's REC ring: lu_rec_ring below): playing, record now on the selected track (rec_begin: song.rec); stopped, armed: the first note played on the selected track
  * starts the take (rec_wait). The pads' notes come through input_on / drum_input, so they are recorded as the panel's and MIDI keys' are
  * (seq.c rec_note, rec_hit); a pad that selects a track moves the arm there (rec_follow). A free take (ft_on) is closed by the REC key
  * only: the button does not touch it (it shows it, lit). */
+static uint8_t lu_rec_prev_rec, lu_rec_prev_wait;   /* the arm before the last press (the panel's rh.prev_rec / prev_wait): Record held puts it back */
 static void lu_rec(uint32_t on)
 {
+    lu_rec_prev_rec = song.rec;
+    lu_rec_prev_wait = rec_wait;
     if (ft_on)
         return;
     if (!on) {
@@ -393,6 +395,46 @@ static void lu_rec(uint32_t on)
         else
             rec_wait = 1;
     }
+}
+/* Record HELD (the User 2026-11-29: "on FM1 holding REC for 5 sec with a circle filling up is super nice. we should have the same on fm1 and dn2 via launchpad"): the panel's REC held, run from the Launchpad's button. Jank's core times it (the panel's own
+ * numbers, op_state.c RH_ARM_MS 700 and RH_CLEAR_MS 1300) and asks: JLAPP_ACT_REC_RING vel 1 when the ring starts (the tap's arm is undone, the ring is the panel's: the same state (rh), the same drawing (op_draw.c draw_ring: painted in place, no black fill, a
+ * message does not cover it: lpm_blocked), on the Launchpad's track or lane), vel 0 when it is let go of early (the ring goes: nothing is cleared), then JLAPP_ACT_REC_CLEAR at its end: what the panel's ring clears (the track's pattern and motion: op_clear_track;
+ * a lane's steps, locks and motion: op_clear_lane), one undo level (SAVE then HOME = the Launchpad's UNDO), toast "T2 CLEARED". rec_held (op_input.c) leaves a ring with rh.lp set to this. A free take (ft_on) has no ring, as on the panel */
+static void lu_rec_ring(uint32_t jt, uint32_t on)
+{
+    uint32_t k = lu_trk(jt), l = lu_lane(jt);
+    if (!on) {
+        if (rh.lp) {
+            rh.lp = rh.ring = 0;
+            ui.force = 1;                                   /* (as the panel's: let go before the end, the ring is wiped) */
+        }
+        return;
+    }
+    if (ft_on || jt >= LU_TRACKS || (l != LU_NONE && l >= DRUM_LANES))
+        return;
+    song.rec = lu_rec_prev_rec;                             /* the press undone, as rec_held does */
+    rec_wait = lu_rec_prev_wait;
+    ui.msg_t = 0;
+    if (song.sel != k)
+        track_select(k);
+    rh.on = rh.knob = rh.kdone = rh.motion = rh.scn = 0;
+    rh_ring_go();
+    rh.lp = 1;
+    rh.trk = (uint8_t)k;
+    rh.lane = (int8_t)(l != LU_NONE ? (int32_t)l : -1);
+}
+static void lu_rec_clear(void)
+{
+    if (!rh.lp || !rh.ring)
+        return;
+    rh.lp = 0;
+    ui.toast_next = 1;                                      /* (what it says: a toast, as the panel's confirmed clear) */
+    if (rh.lane >= 0)
+        op_clear_lane((uint32_t)rh.lane);
+    else
+        op_clear_track(rh.trk);
+    ui.toast_next = 0;
+    rh.ring = 0;
 }
 static uint8_t lu_rec_bits(void)                 /* jank's JDL_REC_*: armed (waits for a note), recording (a take, or the free take) */
 {

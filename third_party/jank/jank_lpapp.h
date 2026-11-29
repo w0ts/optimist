@@ -72,7 +72,7 @@
 #define JLAPP_SELECT_MS 1000u                        /* the bottom 16 pads show the chosen track this long after left / right */
 #define JLAPP_FOLLOW_MS 250u                         /* FOLLOW asks the Digitone for its active track this often */
 #define JLAPP_FOLLOW_HOLD_MS 500u                    /* ... and does not trust an answer this long after the Launchpad chose a track (the Digitone takes a select at its next UI pass) */
-#define JLAPP_MSG_MAX 21u                            /* a message, with its NUL: 20 characters (the Digitone's MESSAGE command takes that many) */
+/* (JLAPP_MSG_MAX, the message's size with its NUL: jank_lpunit.h) */
 /* The track pads (the 16 bottom pads while the track is shown, and the track pads mode), owner 2026-11-24: not blue (it reads as the scale's root) and not green or purple (the
  * Digitone's own mute modes): every track WHITE, the selected one AMBER, a track that is playing (or held) RED. */
 #define JLAPP_COLOR_TRACK_IDLE 3u                    /* WHITE */
@@ -109,6 +109,7 @@ struct jlapp_held {
 /* Modes (owner 2026-11-24): the Note button (a tap, shorter than JLAPP_TAP_MS) is Note mode; Custom goes to the step modes and cycles melodic <-> drum
  * (jank_lpstep.h); held, the Note button is the scale page in every mode. Scene button 5 (side index 4) starts / stops the transport, as Launchpad 95's Note mode (the Digitone's or Jank's session: jank_lptrans.h).
  * Up / down are the octave in Note mode and in melodic step, nothing in drum step. */
+enum jlapp_rh { JLAPP_RH_NONE, JLAPP_RH_DOWN, JLAPP_RH_RING, JLAPP_RH_CLEARING, JLAPP_RH_DONE };   /* Record: up; down (a tap or the start of a hold); the ring fills; the Digitone's clear runs; held on, nothing more */
 enum jlapp_mode { JLAPP_MODE_NOTE, JLAPP_MODE_STEP, JLAPP_MODE_MIXER, JLAPP_MODE_PALETTE, JLAPP_MODE_SESSION };
 /* The Session button (owner 2026-11-25): a short press (let go within JLAPP_SESSION_HOLD_MS) is the Session page (jank_lpsess.h: the Digitone's patterns; again: back to the
  * mode it came from); HELD for JLAPP_SESSION_HOLD_MS it opens the colour chart (owner 2026-11-24: "put all the colors in there, it will help us to pick colors"), at once
@@ -136,6 +137,18 @@ enum jlapp_mode { JLAPP_MODE_NOTE, JLAPP_MODE_STEP, JLAPP_MODE_MIXER, JLAPP_MODE
                                              * Scene 8 will be Record, lit once the Digitone has a record command (dn2-wishes stage 7) */
 #define JLAPP_SIDE_RECORD 7u                /* scene 8 (owner 2026-11-24, red): the Digitone's own live record, RECORD 58 (dn2-wishes stage 7); Note and step modes. RED when armed or recording, RED_THIRD
                                              * when not, dark on a Digitone that has no RECORD. It does not start the sequencer: it arms, and recording runs while the sequencer plays */
+/* Record HELD (the User 2026-11-29: "on FM1 holding REC for 5 sec with a circle filling up is super nice. we should have the same on fm1 and dn2 via launchpad"): what the FM-1 panel's REC held does (op_input.c rec_held,
+ * op_state.c RH_ARM_MS / RH_CLEAR_MS: read as 0.7 s + 1.3 s, 2.0 s in all, not 5). A tap arms as ever, at the press. Held JLAPP_RECHOLD_ARM_MS the tap's arm is undone (the state before the press is put back) and the ring starts;
+ * JLAPP_RECHOLD_CLEAR_MS later the current track is cleared (the track the ring began on; a track change while it fills cancels it), one undo level; let go before, nothing is done and the ring is gone.
+ * JLAPP_RECHOLD_UNIT 1 (the FM-1): the unit's panel ring (JLAPP_ACT_REC_RING) and clear (JLAPP_ACT_REC_CLEAR). 0 (the Digitone): the ring is a MESSAGE bar of JLAPP_RECHOLD_BARS steps ("CLEAR T3 ###....."), and at the
+ * end the core clears every step of that track that holds a trig with STEP clears (the trigs were read in during the ring: STEPS), JLAPP_RECHOLD_CHUNK a pass, one JLAPP_RECHOLD_GAP_MS apart, the last ones again when the
+ * Digitone says its write queue is full (jlapp_set_step_busy); locks, conditions and motion are not touched by a STEP clear. Both are driven by jlapp_pump_acts (call it often, after jlapp_tick). */
+#define JLAPP_RECHOLD_ARM_MS 700u
+#define JLAPP_RECHOLD_CLEAR_MS 1300u
+#define JLAPP_RECHOLD_BARS 8u
+#define JLAPP_RECHOLD_CHUNK 6u
+#define JLAPP_RECHOLD_GAP_MS 40u
+#define JLAPP_RECHOLD_SCAN_MS 2000u         /* the clear waits this long for the steps' pages, then clears what it has read */
 #define JLAPP_RECORD_HOLD_MS 1000u          /* after a press the Digitone's older LIVE STATUS is not allowed to put the light back */
 /* scene 3 GRID SPEED, 6 MUTE, 7 SOLO (the User 2026-11-29; Note and the step modes; the mixer's scenes are views, the Session page keeps them dark). The unit's switches: jank_lpunit.h JLAPP_GRID, JLAPP_MUTE, JLAPP_SOLO, JLAPP_STEP_MUTE.
  * GRID: each press takes the current track's step division on to the next of 1/4 1/8 1/16 1/32 (and back to 1/4) (JLAPP_ACT_GRID; the unit says the track's own with jlapp_set_grid; a division that is none of them goes to 1/16), says GRID 1/16; PURPLE_THIRD lit,
@@ -220,6 +233,19 @@ struct jlapp {
     uint32_t note_down_ms;
     uint32_t tick16;                   /* the session's beat, in sixteenth notes */
     uint32_t record_ms;
+#if JLAPP_RECHOLD
+    uint8_t rh_state;                  /* Record held (JLAPP_RECHOLD): enum jlapp_rh */
+    uint8_t rh_prev;                   /* record_on before the press */
+    uint8_t rh_track, rh_bar;          /* the track the ring began on; the bar's steps shown last */
+    uint32_t rh_ms, rh_t1;             /* the press; the ring's start (or the clear's start) */
+#if !JLAPP_RECHOLD_UNIT
+    uint8_t rh_pages, rh_seen;         /* the pages the track has; the pages read in (bit p) */
+    uint8_t rh_cursor, rh_sent;        /* the next step to clear; how many clears have gone */
+    uint8_t rh_busy_seen;              /* the Digitone's count of STEP refusals taken into account (low 8 bits) */
+    uint32_t rh_chunk_ms;
+    uint8_t rh_trig[JLST_PAGES * 2u];  /* a bit for each step of the track that holds a trig, as its pages said */
+#endif
+#endif
     uint32_t record_busy_seen;         /* the Digitone's count of "GRID / STEP RECORDING is on" refusals already said */
     char msg[JLAPP_MSG_MAX];
 #if JLAPP_CLIPS
@@ -320,7 +346,7 @@ void jlapp_on_chain(struct jlapp *a, const struct jdl_chain *c);
 const uint8_t *jlapp_chain_list(const struct jlapp *a, size_t *n);
 int jlapp_dn2_leads(const struct jlapp *a);
 #endif
-/* the step modes: the pages of the current track to read now (pages[0..n), 0 outside the step modes), and a page the Digitone answered (jdl_take_page) */
+/* the step modes: the pages of the current track to read now (and, while a Record hold fills its ring on the Digitone, every page of the track the clear needs) (pages[0..n), 0 outside the step modes), and a page the Digitone answered (jdl_take_page) */
 size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[JLST_WANT_MAX]);
 void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg);
 /* 1 while a step mode lacks the pages it shows (the track or the page was just switched): the firmware reads at once instead of at its next tick */
@@ -345,6 +371,11 @@ int jlapp_step_urgent(const struct jlapp *a);
 
 /* an end for every pad that is down (the Launchpad went away): acts, at most max; returns how many */
 size_t jlapp_release_acts(struct jlapp *a, struct jlapp_act *out, size_t max);
+
+/* a unit says every pass how often the Digitone has answered STEP with "queue full" (jdl.step_busy): a Record hold's clears in flight are sent again (JLAPP_RECHOLD) */
+#if JLAPP_RECHOLD && !JLAPP_RECHOLD_UNIT
+void jlapp_set_step_busy(struct jlapp *a, uint32_t busy);
+#endif
 
 /* the message to show now, copied to out (cap bytes, NUL-terminated); returns its length, 0 if none. Takes it: the next call gives the next one */
 size_t jlapp_take_message(struct jlapp *a, char *out, size_t cap);

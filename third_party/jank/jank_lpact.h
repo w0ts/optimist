@@ -32,6 +32,8 @@ enum jlapp_act_kind {
                                         * pattern FIRST, the new steps are empty, then sets the loop), op = 1 the loop (and the length) is this `track`'s (drum mode, a unit with a loop for
                                         * each track), 0 the whole pattern's (the Digitone: always) */
     JLAPP_ACT_STEP_MUTE,               /* Mute held + a step pad (JLAPP_STEP_MUTE units only: the FM-1): track, step (0..127): toggle that step's mute (its notes stay, it does not play; a drum lane's hit, the lane being `track`) */
+    JLAPP_ACT_REC_RING,                /* Record HELD (JLAPP_RECHOLD_UNIT units only: the FM-1): vel = 1 the ring starts (the unit undoes the tap's arm and draws the panel's ring for `track`), 0 it is cancelled (let go before its end) */
+    JLAPP_ACT_REC_CLEAR,               /* ... held to the ring's end: the unit clears what the panel's REC ring clears for `track` (one undo level) */
     JLAPP_ACT_GRID                     /* scene 3 (JLAPP_GRID units only: the FM-1): track = the current track, note = the step division the track gets (enum jlapp_grid: 0 1/4, 1 1/8, 2 1/16, 3 1/32); the drum track's lanes share the drum track's */
 };
 

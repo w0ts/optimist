@@ -137,5 +137,24 @@ static void lpm_tests(void)
     song.playing = 0;
     arrangement_enabled = 0;
     frames(OP_LPMSG_FRAMES + 4u);
+    /* the Delete button's message (the User 2026-11-29): 26 characters, longer than jank's 20: the FM-1's own text, kept whole and wrapped on the screen */
+    lpm_open();
+    txlog_reset();
+    check(strlen(JLAPP_TXT_DELETE) > 20u && JLAPP_MSG_MAX <= OP_LPMSG_MAX, "Launchpad message: the Delete text is the FM-1's long one and its buffer holds it");
+    lp.app.live_state = JDL_LIVE;
+    lp.app.n.track = 1;
+    {
+        struct jlx_ev ev = {JLX_SIDE, 0, 0, JLAPP_SIDE_DELETE, 127};
+        struct jlapp_act o[2];
+        (void)jlapp_on_lpx_acts(&lp.app, &ev, o, 2);
+        ev.value = 0;
+        (void)jlapp_on_lpx_acts(&lp.app, &ev, o, 2);
+    }
+    lp_messages();
+    frames(2);
+    check(ui.overlay == 7u && !strcmp(lpm_txt, "DELETE NOTE UNDER PLAYHEAD") && lpm.n >= 2u && lpm.n <= 3u && lpm_drawn_big("Delete note") && lpm_drawn_big("under playhead"), "Launchpad message: DELETE NOTE UNDER PLAYHEAD shows whole, wrapped in the large face");
+    for (uint32_t k = 0; k < lpm.n; k++)
+        check(text_w(font_big(), lpm.l[k]) <= 232, "Launchpad message: ... each line fits the screen");
+    frames(OP_LPMSG_FRAMES + 4u);
 #endif
 }

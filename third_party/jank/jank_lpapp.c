@@ -839,10 +839,142 @@ static size_t mixer_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_a
     return mix_act(out, &w);
 }
 
+#if JLAPP_RECHOLD
+/* ---- Record held (jank_lpapp.h): the ring, then the clear; the timing is jlapp_pump_acts's ---- */
+static size_t lapp_rec_release(struct jlapp *a, struct jlapp_act *out, size_t max)
+{
+    size_t n = 0;
+    if (a->rh_state == JLAPP_RH_CLEARING)
+        return 0;                      /* (held to the end: the clear runs on) */
+    if (JLAPP_RECHOLD_UNIT && a->rh_state == JLAPP_RH_RING && max >= 1)
+        n = jlapp_act(out, JLAPP_ACT_REC_RING, a->rh_track, 0);   /* let go before the end: the ring goes, nothing is done (vel 0) */
+    a->rh_state = JLAPP_RH_NONE;
+    return n;
+}
+#if !JLAPP_RECHOLD_UNIT
+static void lapp_rh_bar(struct jlapp *a, unsigned steps)    /* "CLEAR T3 ###....." */
+{
+    char bar[JLAPP_RECHOLD_BARS + 1u];
+    unsigned i;
+    for (i = 0; i < JLAPP_RECHOLD_BARS; i++)
+        bar[i] = i < steps ? '#' : '.';
+    bar[JLAPP_RECHOLD_BARS] = 0;
+    a->rh_bar = (uint8_t)steps;
+    jlapp_say(a, "CLEAR T%u %s", (unsigned)a->rh_track + 1u, bar);
+}
+static int lapp_rh_trig(const struct jlapp *a, unsigned step) { return (a->rh_trig[step >> 3] >> (step & 7u)) & 1u; }
+static int lapp_rh_scanned(const struct jlapp *a) { return a->rh_pages && a->rh_seen == (uint8_t)((1u << a->rh_pages) - 1u); }
+/* the clear: every step that holds a trig, a few a pass, JLAPP_RECHOLD_GAP_MS apart; waits for the pages the ring asked for */
+static size_t lapp_rh_clear(struct jlapp *a, struct jlapp_act *out, size_t max)
+{
+    size_t n = 0;
+    unsigned lim = JLST_PAGES * 16u;
+    if (!lapp_rh_scanned(a) && (uint32_t)(a->now_ms - a->rh_t1) < JLAPP_RECHOLD_SCAN_MS)
+        return 0;
+    if ((uint32_t)(a->now_ms - a->rh_chunk_ms) < JLAPP_RECHOLD_GAP_MS)
+        return 0;
+    while (a->rh_cursor < lim && n < max && n < JLAPP_RECHOLD_CHUNK) {
+        if (lapp_rh_trig(a, a->rh_cursor)) {
+            jlapp_act(&out[n++], JLAPP_ACT_STEP, a->rh_track, 0);
+            out[n - 1u].vel = 255u;
+            out[n - 1u].step = a->rh_cursor;
+            out[n - 1u].op = JDL_STEP_CLEAR;
+            out[n - 1u].len = 255u;
+        }
+        a->rh_cursor++;
+    }
+    if (n)
+        a->rh_chunk_ms = a->now_ms;
+    if (a->rh_cursor >= lim && (uint32_t)(a->now_ms - a->rh_chunk_ms) >= 3u * JLAPP_RECHOLD_GAP_MS)
+        a->rh_state = JLAPP_RH_DONE;   /* (the last chunk had time to be refused: a refusal rewinds, jlapp_set_step_busy) */
+    return n;
+}
+void jlapp_set_step_busy(struct jlapp *a, uint32_t busy)
+{
+    uint8_t d = (uint8_t)(busy - a->rh_busy_seen);
+    a->rh_busy_seen = (uint8_t)busy;
+    while (d && a->rh_state == JLAPP_RH_CLEARING && a->rh_cursor) {   /* a write the Digitone refused (queue full): the last ones again */
+        a->rh_cursor--;
+        if (lapp_rh_trig(a, a->rh_cursor))
+            d--;
+    }
+}
+#endif
+static size_t lapp_rh_pump(struct jlapp *a, struct jlapp_act *out, size_t max)
+{
+    uint32_t el;
+    if (a->rh_state == JLAPP_RH_NONE || a->rh_state == JLAPP_RH_DONE || max < 1)
+        return 0;
+    if (a->live_state != JDL_LIVE) {
+        a->rh_state = JLAPP_RH_NONE;
+        return 0;
+    }
+#if !JLAPP_RECHOLD_UNIT
+    if (a->rh_state == JLAPP_RH_CLEARING)
+        return lapp_rh_clear(a, out, max);
+#endif
+    if (a->rh_state == JLAPP_RH_DOWN) {
+        if ((uint32_t)(a->now_ms - a->rh_ms) < JLAPP_RECHOLD_ARM_MS)
+            return 0;
+        a->rh_state = JLAPP_RH_RING;   /* a hold: the tap's arm is undone, the ring starts */
+        a->rh_t1 = a->now_ms;
+        a->rh_track = a->n.track;
+        a->record_on = a->rh_prev;
+        a->record_hold = 1;
+        a->record_ms = a->now_ms;
+#if JLAPP_RECHOLD_UNIT
+        jlapp_act(out, JLAPP_ACT_REC_RING, a->rh_track, 0);
+        out->vel = 1u;
+        return 1;
+#else
+        memset(a->rh_trig, 0, sizeof a->rh_trig);
+        a->rh_pages = a->rh_seen = 0;
+        lapp_rh_bar(a, 0);
+        jlapp_act(out, JLAPP_ACT_RECORD, a->rh_track, 0);
+        out->vel = a->rh_prev;
+        return 1;
+#endif
+    }
+    el = a->now_ms - a->rh_t1;         /* the ring fills */
+    if (a->n.track != a->rh_track) {   /* another track chosen meanwhile: the ring goes, nothing is cleared */
+        a->rh_state = JLAPP_RH_DONE;
+#if JLAPP_RECHOLD_UNIT
+        jlapp_act(out, JLAPP_ACT_REC_RING, a->rh_track, 0);
+        return 1;
+#else
+        return 0;
+#endif
+    }
+    if (el >= JLAPP_RECHOLD_CLEAR_MS) {
+#if JLAPP_RECHOLD_UNIT
+        a->rh_state = JLAPP_RH_DONE;
+        jlapp_act(out, JLAPP_ACT_REC_CLEAR, a->rh_track, 0);
+        return 1;
+#else
+        a->rh_state = JLAPP_RH_CLEARING;
+        a->rh_t1 = a->now_ms;
+        a->rh_cursor = 0;
+        a->rh_chunk_ms = a->now_ms - JLAPP_RECHOLD_GAP_MS;
+        jlapp_say(a, "T%u CLEARED", (unsigned)a->rh_track + 1u);
+        return lapp_rh_clear(a, out, max);
+#endif
+    }
+#if !JLAPP_RECHOLD_UNIT
+    if (el * JLAPP_RECHOLD_BARS / JLAPP_RECHOLD_CLEAR_MS != a->rh_bar)
+        lapp_rh_bar(a, el * JLAPP_RECHOLD_BARS / JLAPP_RECHOLD_CLEAR_MS);
+#endif
+    return 0;
+}
+#endif
+
 size_t jlapp_pump_acts(struct jlapp *a, struct jlapp_act *out, size_t max)
 {
     struct jlmx_write w[JLMX_SLIDES];
     size_t n;
+#if JLAPP_RECHOLD
+    if ((n = lapp_rh_pump(a, out, max)) != 0)
+        return n;
+#endif
     if (a->live_state != JDL_LIVE || !a->mix_writes) {
         jlmx_stop_slides(&a->mix);     /* nothing could be written: a slide does not wait to jump later */
         return 0;
@@ -871,7 +1003,7 @@ static size_t delete_button(struct jlapp *a, const struct jlx_ev *ev, struct jla
     }
     a->erase_on = 1;
     a->erase_track = a->n.track;
-    jlapp_say(a, "DELETE TRACK %u", (unsigned)a->n.track + 1u);
+    jlapp_say(a, "%s", JLAPP_TXT_DELETE);
     jlapp_act(out, JLAPP_ACT_ERASE, a->erase_track, 0);
     out->vel = 1;
     return 1;
@@ -890,6 +1022,13 @@ static size_t record_button(struct jlapp *a, struct jlapp_act *out, size_t max)
         jlapp_say_why_not(a);
         return 0;
     }
+#if JLAPP_RECHOLD
+    if (a->rh_state != JLAPP_RH_CLEARING) {     /* (a clear still running owns the state: this press only arms) */
+        a->rh_state = JLAPP_RH_DOWN;
+        a->rh_prev = a->record_on;
+        a->rh_ms = a->now_ms;
+    }
+#endif
     a->record_on = a->record_on ? 0u : 1u;
     a->record_hold = 1;
     a->record_ms = a->now_ms;
@@ -973,6 +1112,10 @@ static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
         a->mute_on = 0;
         return 0;
     }
+#if JLAPP_RECHOLD && JLAPP_RECORD
+    if (ev->idx == JLAPP_SIDE_RECORD && !ev->value)   /* Record let go, in whatever mode it is by now */
+        return lapp_rec_release(a, out, max);
+#endif
     if (JLAPP_ERASE && ev->idx == JLAPP_SIDE_DELETE && (!own_scene || (!ev->value && a->erase_on)))
         return delete_button(a, ev, out, max);
     if (a->mode == JLAPP_MODE_MIXER) {
@@ -1153,12 +1296,34 @@ void jlapp_set_beat(struct jlapp *a, int known, uint32_t tick16)
 
 size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[JLST_WANT_MAX])
 {
+#if JLAPP_RECHOLD && !JLAPP_RECHOLD_UNIT
+    if ((a->rh_state == JLAPP_RH_RING || a->rh_state == JLAPP_RH_CLEARING) && a->live_state == JDL_LIVE && !lapp_rh_scanned(a)) {
+        size_t n = 0;                  /* a Record hold's clear needs every page of its track (which steps hold a trig) */
+        for (unsigned p = 0; p < (a->rh_pages ? a->rh_pages : 1u) && n < JLST_WANT_MAX; p++)
+            if (!((a->rh_seen >> p) & 1u))
+                pages[n++] = (uint8_t)p;
+        return n;
+    }
+#endif
     if (a->mode != JLAPP_MODE_STEP || a->live_state != JDL_LIVE)
         return 0;
     return jlst_wanted(&a->step, pages);
 }
 
-void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg) { jlst_on_page(&a->step, a->n.track, pg, a->now_ms); }
+void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg)
+{
+#if JLAPP_RECHOLD && !JLAPP_RECHOLD_UNIT
+    if ((a->rh_state == JLAPP_RH_RING || a->rh_state == JLAPP_RH_CLEARING) && pg->track == a->rh_track && pg->pages && pg->pages <= JLST_PAGES && pg->page < pg->pages) {
+        uint8_t *t = &a->rh_trig[pg->page * 2u];
+        t[0] = t[1] = 0;
+        for (unsigned i = 0; i < JDL_PAGE_STEPS; i++)
+            t[i >> 3] |= (uint8_t)((pg->step[i].trig != 0) << (i & 7u));
+        a->rh_pages = pg->pages;
+        a->rh_seen |= (uint8_t)(1u << pg->page);
+    }
+#endif
+    jlst_on_page(&a->step, a->n.track, pg, a->now_ms);
+}
 
 void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track, unsigned max_len, int extend)
 {
@@ -1189,6 +1354,11 @@ size_t jlapp_release_acts(struct jlapp *a, struct jlapp_act *out, size_t max)
     }
     n += jlapp_tracks_off(&a->track_held, out + n, max - n);
     a->mute_on = 0;
+#if JLAPP_RECHOLD
+    if (JLAPP_RECHOLD_UNIT && a->rh_state == JLAPP_RH_RING && n < max)   /* the Launchpad went away with the ring filling: it is cancelled */
+        n += jlapp_act(&out[n], JLAPP_ACT_REC_RING, a->rh_track, 0);
+    a->rh_state = JLAPP_RH_NONE;
+#endif
     if (JLAPP_ERASE && a->erase_on && n < max) {   /* the Delete button was held: the Digitone stops erasing */
         a->erase_on = 0;
         n += jlapp_act(&out[n], JLAPP_ACT_ERASE, a->erase_track, 0);

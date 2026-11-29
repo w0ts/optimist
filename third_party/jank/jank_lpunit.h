@@ -38,6 +38,18 @@
 #ifndef JLAPP_STEP_MUTE
 #define JLAPP_STEP_MUTE 0              /* Mute held + a step pad of the melodic step mode (and a drum lane's) toggles that step's mute (JLAPP_ACT_STEP_MUTE; jdl_step.muted lights it); the Digitone has no such command: 0 */
 #endif
+#ifndef JLAPP_RECHOLD
+#define JLAPP_RECHOLD 1                /* scene 8 HELD clears the current track as the FM-1 panel's REC held does (the ring, then the clear; a tap still arms); 0: a tap only, compiled away */
+#endif
+#ifndef JLAPP_RECHOLD_UNIT
+#define JLAPP_RECHOLD_UNIT 0           /* 1: the unit draws the ring and does the clear itself (JLAPP_ACT_REC_RING, JLAPP_ACT_REC_CLEAR: the FM-1's panel ring, op_input.c); 0: Jank's own, for the Digitone: the progress is a MESSAGE bar and the clear is STEP clears, jank_lpapp.h */
+#endif
+#ifndef JLAPP_MSG_MAX
+#define JLAPP_MSG_MAX 21u              /* a message, with its NUL: 20 characters (the Digitone's MESSAGE command takes that many); a unit with a screen of its own can allow longer ones */
+#endif
+#ifndef JLAPP_TXT_DELETE
+#define JLAPP_TXT_DELETE "DEL NOTE UNDER HEAD"   /* the Delete button's message (19 characters: fits the Digitone's 20) */
+#endif
 #ifndef JLX_ONLY_X
 #define JLX_ONLY_X 0                   /* 1: the Launchpad X alone (the FM-1): the other models' table, SysEx and code paths (jank_lpx.h) are compiled away */
 #endif

@@ -7,6 +7,11 @@ static uint8_t lpt_sel_calls;
 static void track_select(uint32_t i) { song.sel = (uint8_t)i; lpt_sel_calls++; }   /* (op_input.c's: what it does to the model) */
 static char lpt_said[32];
 static void ui_lpmsg(const char *m) { str_cpy(lpt_said, m, sizeof lpt_said); }   /* (the UI's full-screen Launchpad message: ui/optimist/op_state.c) */
+static struct { uint8_t on, ring, trk, knob, kdone, motion, scn, lp; int8_t lane; uint32_t t1; } rh;   /* (the UI's REC hold state: ui/optimist/op_state.c) */
+static void rh_ring_go(void) { rh.ring = 1; rh.t1 = fm1_ms; rh.trk = song.sel; rh.lane = -1; }
+static uint32_t lpt_clears, lpt_clear_k, lpt_clear_lane_n, lpt_clear_lane;   /* what the panel's clears were asked: op_clear_track, op_clear_lane (op_screens.c) */
+static void op_clear_track(uint32_t i) { lpt_clears++; lpt_clear_k = i; }
+static void op_clear_lane(uint32_t l) { lpt_clear_lane_n++; lpt_clear_lane = l; }
 #include "../firmware/src/io/launchpad/launchpad.c"
 
 static uint32_t lpt_sysex, lpt_lights, lpt_other;  /* what the app sent since lpt_take's last reset */
@@ -248,6 +253,7 @@ static void lpt_delete_undo_tests(void)
     check(lpt_side(JLAPP_SIDE_DELETE) == JLAPP_PINK_THIRD && lpt_side(JLAPP_SIDE_UNDO) == JLAPP_COLOR_UNDO_DIM && lpt_side(JLAPP_SIDE_REDO) == JLAPP_COLOR_REDO_DIM && lpt_side(2) == JLAPP_COLOR_GRID_DIM && lpt_side(5) == JLAPP_COLOR_MUTE_DIM && lpt_side(6) == JLAPP_COLOR_SOLO_DIM,
           "launchpad: scene 4 Delete dim pink, scenes 1 and 2 Undo and Redo dim, 3 grid speed, 6 Mute and 7 Solo dim");
     lpt_cc(59, 127);                             /* Delete held on a part: the sequencer wipes that track (seq.c seq_wipe_ext), all its notes */
+    check(!strcmp(lpt_said, "DELETE NOTE UNDER PLAYHEAD"), "launchpad: Delete held says DELETE NOTE UNDER PLAYHEAD (the FM-1's text, 26 characters: its message buffer is 32)");
     check(lp.app.erase_on && wipe_ext_on == 1u && wipe_ext_trk == 1u && wipe_ext_lanes == ~0u && lpt_side(JLAPP_SIDE_DELETE) == JLAPP_PINK, "launchpad: Delete held on part 2: the wipe is asked for that track, the button is bright pink");
     lpt_cc(59, 0);
     check(!lp.app.erase_on && wipe_ext_on == 0u && lpt_side(JLAPP_SIDE_DELETE) == JLAPP_PINK_THIRD, "launchpad: Delete let go: the wipe is not asked any more");
@@ -545,6 +551,68 @@ static void lpt_grid_mute_solo_tests(void)
     for (k = 0; k < NSTEP; k++)
         trk[1].step[k].n = 0, trk[1].step[k].time = ST_REST;
     lpt_steps(1500);
+}
+
+/* Record HELD from the Launchpad's scene 8 (the User 2026-11-29): the panel's REC ring and clear, jank's core timing them (0.7 s, then 1.3 s): a tap arms as ever; held 0.7 s the arm is put back and the ring (rh) starts on the Launchpad's
+ * track; 1.3 s later the panel's clear is asked (op_clear_track, a lane's op_clear_lane); let go before, nothing; a free take has no ring. The ring's drawing and the clear's effect are tests/ui_optimist_rechold.h's. */
+static void lpt_rechold_tests(void)
+{
+    uint32_t c0, l0;
+    lp.app.n.track = 1;
+    song.sel = 1;
+    song.rec = 0;
+    rec_wait = 0;
+    lpt_steps(1200);
+    c0 = lpt_clears;
+    lpt_cc(19, 127);
+    lpt_steps(200);
+    lpt_cc(19, 0);
+    lpt_steps(2500);
+    check(rec_wait == 1u && !rh.ring && !rh.lp && lpt_clears == c0, "launchpad: Record tapped: armed, no ring, nothing cleared");
+    lpt_cc(19, 127);
+    lpt_steps(200);
+    lpt_cc(19, 0);
+    check(rec_wait == 0u, "launchpad: Record tapped again: disarmed");
+    lpt_steps(1200);
+    lpt_cc(19, 127);                             /* held */
+    lpt_steps(500);
+    check(rec_wait == 1u && !rh.ring, "launchpad: Record held 0.5 s: still the press (armed), no ring yet");
+    lpt_steps(300);
+    check(rec_wait == 0u && song.rec == 0u && rh.ring && rh.lp && rh.trk == 1u && rh.lane == -1, "launchpad: held past 0.7 s: the press undone, the panel's ring on T2");
+    lpt_steps(600);
+    check(rh.ring && lpt_clears == c0, "launchpad: the ring half way: nothing cleared");
+    lpt_steps(1000);
+    check(!rh.ring && !rh.lp && lpt_clears == c0 + 1u && lpt_clear_k == 1u && rec_wait == 0u, "launchpad: held to the end (0.7 + 1.3 s): the panel's clear of T2, not armed");
+    lpt_steps(2000);
+    lpt_cc(19, 0);
+    check(lpt_clears == c0 + 1u && !rh.ring, "launchpad: let go after: nothing more");
+    lpt_steps(1200);
+    lpt_cc(19, 127);                             /* let go early, in the ring */
+    lpt_steps(1500);
+    check(rh.ring && rh.lp, "launchpad: the ring fills again");
+    ui.force = 0;
+    lpt_cc(19, 0);
+    check(!rh.ring && !rh.lp && ui.force == 1u && lpt_clears == c0 + 1u && rec_wait == 0u, "launchpad: let go at 1.5 s: the ring gone, the screen repainted, nothing cleared");
+    lpt_steps(3000);
+    check(lpt_clears == c0 + 1u, "launchpad: ... and nothing later");
+    lp.app.n.track = LU_LANE0 + 2u;              /* a lane: the lane's steps only */
+    lpt_steps(1200);
+    l0 = lpt_clear_lane_n;
+    lpt_cc(19, 127);
+    lpt_steps(2100);
+    check(!rh.ring && lpt_clear_lane_n == l0 + 1u && lpt_clear_lane == 2u && lpt_clears == c0 + 1u && song.sel == TRK_DRUM, "launchpad: Record held on lane 3: that lane's clear (op_clear_lane 2), the drum track chosen");
+    lpt_cc(19, 0);
+    lp.app.n.track = 1;
+    song.sel = 1;
+    lpt_steps(1200);
+    ft_on = 1;                                   /* a free take: closed by the REC key only: no ring */
+    lpt_cc(19, 127);
+    lpt_steps(2100);
+    check(!rh.ring && lpt_clears == c0 + 1u, "launchpad: a free take: Record held makes no ring and clears nothing");
+    lpt_cc(19, 0);
+    ft_on = 0;
+    song.rec = 0;
+    rec_wait = 0;
 }
 
 static void lpt_tests(void)
@@ -861,6 +929,7 @@ static void lpt_tests(void)
     lpt_view_tests();
     lpt_delete_undo_tests();
     lpt_grid_mute_solo_tests();
+    lpt_rechold_tests();
     /* detach: what the pads held ends, nothing more goes out */
     lpt_pad(2, 2, 100);
     lp_detach();
