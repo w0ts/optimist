@@ -428,7 +428,6 @@ enum { SI_NONE, SI_TUNE, SI_RECQ, SI_PUNCH, SI_OUT, SI_SYNC, SI_CH1, SI_CH2,
        SI_SMRATE, SI_SMSTRM, SI_SMBUF, SI_SMDRY,        /* SYSTEM > SD STREAM (op_sdmon.c): READ, STREAMS, BUFFER, DRY */
        SI_WFMODE, SI_WFNET, SI_WFSIG, SI_WFST,           /* SYSTEM > WI-FI (op_wifi.c): MODE, NETWORK, SIGNAL, STATE */
        SI_RAM,                                          /* INFO: the SRAM free at link, the stacks' least room left (stackmark.h) */
-       SI_UHMODE, SI_UHDEV,                             /* SYSTEM > USB (USB_HOST, the release): MODE DEVICE / HOST, DEVICE */
        SI_DUALT,                                        /* SYSTEM > CPU TIMES: the dual render's times (SYS_DEBUG, the second core) */
        SI_BTSTAT,                                       /* SYSTEM > BT STATS: the Bluetooth audio stream's counters (SYS_DEBUG) */
        SI_TOP,                                          /* SYSTEM > TOP: what takes the CPU and the RAM (SYS_TOP: op_top.c) */
@@ -530,12 +529,9 @@ static const struct { const char *name; uint8_t it[4]; } SYS[] = {
 #if WIFI_UI
     {"WI-FI", {SI_WFMODE, SI_WFNET, SI_WFSIG, SI_WFST}},   /* the same pattern as the Bluetooth pages (the user, 2026-10-27: "it should be very similar") */
 #endif
-#if USBH_UI || UNET_UI
-    {"USB", {USBH_UI ? SI_UHMODE : SI_UNET, USBH_UI ? SI_UHDEV : SI_UNST, SI_IF(USBH_UI && UNET_UI, SI_UNET),
-             SI_IF(USBH_UI && UNET_UI, SI_UNST)}},       /* the port as a MIDI host or the computer's device (USB_HOST: the trial's
-                                                         * ui/opt_usbh.h on fm1-base's): with the connections, after WI-FI (the
-                                                         * user, 2026-11-09; after METERS 2026-11-03 .. 11-09); the network
-                                                         * adapter's rows after them (USB_NET: ui/opt_unet.h, 2026-11-25) */
+#if UNET_UI
+    {"USB", {SI_UNET, SI_UNST}},                        /* the network adapter's rows (USB_NET: ui/opt_unet.h, 2026-11-25); the port's mode
+                                                         * has none: it is automatic (USB_HOST: ui/opt_usbh.h, 2026-11-29) */
 #endif
 #if FELUCCA_SD_UI
     {"SD CARD", {SI_SDCARD, SI_SDINDEX, SI_SDCLOCK, SI_IF(FELUCCA_SD_STREAM, SI_SDRING)}},   /* (the card's state, the sample index again, the clock the
@@ -864,24 +860,6 @@ static void sys_it_cell(uint32_t it, cell_t *c)     /* the cell of setting it */
     case SI_WFST:
         wf_cell(it, c);
         break;
-#endif
-#if USBH_UI
-    case SI_UHMODE:                                     /* the port: the computer's device, or the host of a USB-MIDI device:
-                                                         * then nothing for the computer (no USB MIDI, audio, editor) */
-        c->label = "MODE";
-        cell_val(c, usbh_mode() ? "HOST" : "DEVICE");   /* (the user, 2026-11-09: "just say MODE: DEVICE / HOST") */
-        c->big = 1;
-        c->col = 0;
-        break;
-    case SI_UHDEV: {                                    /* what is plugged in: its name, CONNECTED, NONE, NO MIDI, LOW SPEED */
-        uint32_t ok;
-        c->kind = CK_RO;
-        c->label = "DEVICE";
-        cell_val(c, usbh_device(&ok));
-        c->big = str_len(c->val) <= 9u;
-        c->col = ok ? C_OK : str_eq(c->val, "NO MIDI") || str_eq(c->val, "LOW SPEED") ? C_WARN : 0;
-        break;
-    }
 #endif
 #if UNET_UI
     case SI_UNET:                                       /* the network adapter on the computer: a choice only where it takes the
@@ -1659,12 +1637,6 @@ static void info_cell(uint32_t pg, uint32_t i, cell_t *c)
 static void sys_set(uint32_t it, int32_t s)
 {
     switch (it) {
-#if USBH_UI
-    case SI_UHMODE:                                     /* DEVICE / HOST, a detent each, YES round; never kept (every boot is
-                                                         * DEVICE): no settings to save */
-        usbh_set((uint32_t)sys_step((int32_t)usbh_mode(), s, 1));
-        return;
-#endif
 #if UNET_UI
     case SI_UNET:                                       /* OFF / ON, YES round; kept in the settings word (bit 31, settings_word.c):
                                                          * the FM-1 leaves USB and comes back with the other function */
@@ -1738,11 +1710,6 @@ static void sys_set(uint32_t it, int32_t s)
 static int sys_factory(uint32_t it)
 {
     switch (it) {
-#if USBH_UI
-    case SI_UHMODE:
-        usbh_set(0);                                    /* (DEVICE: the computer again) */
-        return 1;
-#endif
 #if UNET_UI
     case SI_UNET:
         if (unet_shared() && unet_keep) {
@@ -1866,12 +1833,6 @@ static int sys_yes(uint32_t r, uint32_t k, uint32_t ok)
         return 1;
     }
 #endif
-#endif
-#if USBH_UI
-    if (it == SI_UHMODE) {                              /* MODE: DEVICE / HOST round */
-        sys_set(it, 0);
-        return 1;
-    }
 #endif
 #if UNET_UI
     if (it == SI_UNET && unet_shared()) {               /* NETWORK: OFF / ON round */

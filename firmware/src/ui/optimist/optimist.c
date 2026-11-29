@@ -46,12 +46,6 @@
 #else
 #define WIFI_UI 0
 #endif
-#if defined(FELUCCA_USB_HOST) && FELUCCA_USB_HOST && defined(OPT_HAS_USBH)   /* (the release: fm1-base's USB host, the trial's
-                                         * ui/opt_usbh.h defines OPT_HAS_USBH; Optimist's own firmware has none) */
-#define USBH_UI 1                       /* SYSTEM > USB: MODE DEVICE / HOST, the DEVICE line (op_project.c, usbh_*) */
-#else
-#define USBH_UI 0
-#endif
 #if defined(FELUCCA_USB_NET) && FELUCCA_USB_NET && defined(OPT_HAS_UNET)   /* (the release: fm1-base's USB network, the
                                          * trial's ui/opt_unet.h defines OPT_HAS_UNET; Optimist's own firmware has none) */
 #define UNET_UI 1                       /* SYSTEM > USB: NETWORK (where it shares endpoints), STATE (op_project.c, unet_*) */
