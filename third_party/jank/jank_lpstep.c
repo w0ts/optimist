@@ -100,6 +100,29 @@ static size_t step_press(struct jlst *s, const struct jlst_ctx *c, unsigned k, s
     return 1;
 }
 
+/* Mute held + a step pad (JLAPP_STEP_MUTE units): the step's notes stay and it does not play, or plays again. A step with nothing in it has nothing to mute; the drum track as a whole (no lane
+ * chosen) has no hit to name. Shown at once; the next read confirms it */
+static size_t step_mute_press(struct jlst *s, const struct jlst_ctx *c, unsigned k, struct jlapp_act *out, size_t max)
+{
+    unsigned step = lst_view(s) + k, abs_page = step / 16u;
+    uint8_t track = c->n->track;
+    struct jdl_step *st;
+    if (!JLAPP_STEP_MUTE || !lst_shown(s, step) || max < 1 || !is_of(s, abs_page, track) || abs_page >= s->pages_known)
+        return 0;
+    if (on_drum(c) && track < JLN_LANE0)
+        return 0;
+    st = &s->pg[abs_page % JLST_SLOTS].step[step % 16u];
+    if (!st->trig)
+        return 0;
+    st->muted = (uint8_t)!st->muted;
+    s->edit_on = 1;
+    s->edit_ms = c->now_ms;
+    jlapp_act(out, JLAPP_ACT_STEP_MUTE, track, 0);
+    out->step = (uint8_t)step;
+    out->op = st->muted;
+    return 1;
+}
+
 /* ---- the left quadrant: tracks (drums) or a keyboard (melodic) ---- */
 
 /* the parts and lanes layout (jank_lpunit.h) is on and the current track is the drum track or one of its lanes */
@@ -402,13 +425,21 @@ static size_t loop_pad(struct jlst *s, const struct jlst_ctx *c, unsigned i, uin
     return 0;
 }
 
+uint8_t jlst_pad_track(const struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8_t y)
+{
+    return x < QUAD && y < QUAD && quad_lanes(s, c) ? quad_track(c, x, y) : JLST_PAD_NONE;
+}
+
 size_t jlst_pad(struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8_t y, uint8_t value, struct jlapp_act *out, size_t max)
 {
     if (x > 7u || y > 7u)
         return 0;
     s->paged = !c->loop_ok;            /* a unit that carries out no loop: page pads (the view is the page the pads name) */
-    if (y >= STEP_ROWS_FROM)
-        return value ? step_press(s, c, (7u - y) * 8u + x, out, max) : 0;
+    if (y >= STEP_ROWS_FROM) {
+        if (!value)
+            return 0;
+        return c->mute_held ? step_mute_press(s, c, (7u - y) * 8u + x, out, max) : step_press(s, c, (7u - y) * 8u + x, out, max);
+    }
     if (x < QUAD) {
         int tracks = quad_lanes(s, c);
         if (!value && tracks && s->key_note[y * QUAD + x] >= 0)
@@ -598,12 +629,12 @@ static uint8_t step_colour(const struct jlst *s, const struct jlst_ctx *c, unsig
         int ph = playhead(s, c->now_ms);
         if (ph >= 0) {                 /* the playhead: where the clock says the sequencer is, on every step, whether it plays a note or not */
             if (abs_step == (unsigned)ph)
-                return st->trig ? JLST_COLOR_PLAYHEAD_NOTE : JLST_COLOR_PLAYHEAD;
+                return st->trig && !st->muted ? JLST_COLOR_PLAYHEAD_NOTE : JLST_COLOR_PLAYHEAD;   /* (a muted step plays nothing) */
         } else if (s->head_on && s->head_track == c->n->track && s->head_step == abs_step && (uint32_t)(c->now_ms - s->head_ms) < JLST_HEAD_MS) {
             return JLST_COLOR_HEAD;    /* no clock to go by: only the step that just played a note */
         }
     }
-    return st->trig ? JLST_COLOR_ON : JLST_COLOR_OFF;
+    return st->trig ? (st->muted ? JLST_COLOR_MUTED : JLST_COLOR_ON) : JLST_COLOR_OFF;
 }
 
 /* a note of this track (and this pitch, unless note < 0) that the Digitone played in the last JLST_HEAD_MS */
@@ -616,6 +647,8 @@ static uint8_t quadrant_colour(const struct jlst *s, const struct jlst_ctx *c, u
         uint8_t t = quad_track(c, x, y);
         if (t == JLST_PAD_NONE)
             return 0;
+        if (t < 32u && ((c->mute >> t) & 1u))   /* a muted track / lane: RED_THIRD, the current one RED_HALF */
+            return t == c->n->track ? JLST_COLOR_MUTED_CURRENT : JLST_COLOR_MUTED;
         if ((s->track_held & (1u << t)) || played_lately(c, t, -1))   /* a pad that is down, or a track that plays: RED, as Launchpad 95's playing note */
             return JLST_COLOR_TRACK_PLAYING;
         return t == c->n->track ? JLST_COLOR_TRACK_CURRENT : JLST_COLOR_TRACK_IDLE;

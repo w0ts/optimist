@@ -38,8 +38,8 @@ def main() -> int:
     assert all(t != "launchpad" for t, _, _ in site_manual.TOPICS), "the manual still has a Launchpad topic"
     assert not (HERE / "manual" / "launchpad.html").exists()
     text = " ".join(body for _, body in pages.values())
-    assert "Scene 4" in text and "Undo" in text and "Redo" in text, "the buttons table names Delete, Undo and Redo"
-    print(f"ok Launchpad pages: {len(pages)} pages, {len(used)} drawings, links inside, Delete / Undo / Redo named, not in the manual")
+    assert all(f"Scene {n}" in text for n in (1, 2, 3, 4, 6, 7)) and "Undo" in text and "Redo" in text, "the buttons table names Undo, Redo, Grid speed, Delete, Mute and Solo"
+    print(f"ok Launchpad pages: {len(pages)} pages, {len(used)} drawings, links inside, Undo / Redo / Grid / Delete / Mute / Solo named, not in the manual")
     return 0
 
 

@@ -27,10 +27,12 @@ enum jlapp_act_kind {
     JLAPP_ACT_SCENE,                   /* ... a scene pad: note = the scene 0..JLCL_SLOTS-1 */
     JLAPP_ACT_UNDO,                    /* scene 1 (JLAPP_UNDO units only: the FM-1): step the unit's undo back one level (what the panel's undo does) */
     JLAPP_ACT_REDO,                    /* scene 2: and forward again */
-    JLAPP_ACT_LOOP                     /* the step modes' loop selector (the User 2026-11-29, v2: STEPS, not pages): note = the loop's first step (0..127), vel = its length in steps (1..128; 0: no
+    JLAPP_ACT_LOOP,                    /* the step modes' loop selector (the User 2026-11-29, v2: STEPS, not pages): note = the loop's first step (0..127), vel = its length in steps (1..128; 0: no
                                         * loop, play the whole), len = the clip's new length in steps when the range reaches past the clip (0: no extension; the unit lengthens the track or
                                         * pattern FIRST, the new steps are empty, then sets the loop), op = 1 the loop (and the length) is this `track`'s (drum mode, a unit with a loop for
                                         * each track), 0 the whole pattern's (the Digitone: always) */
+    JLAPP_ACT_STEP_MUTE,               /* Mute held + a step pad (JLAPP_STEP_MUTE units only: the FM-1): track, step (0..127): toggle that step's mute (its notes stay, it does not play; a drum lane's hit, the lane being `track`) */
+    JLAPP_ACT_GRID                     /* scene 3 (JLAPP_GRID units only: the FM-1): track = the current track, note = the step division the track gets (enum jlapp_grid: 0 1/4, 1 1/8, 2 1/16, 3 1/32); the drum track's lanes share the drum track's */
 };
 
 struct jlapp_act {

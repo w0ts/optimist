@@ -26,6 +26,18 @@
 #ifndef JLAPP_UNDO
 #define JLAPP_UNDO 0                   /* scenes 1 and 2 are UNDO and REDO (JLAPP_ACT_UNDO / REDO) in Note and the step modes (the FM-1's own undo: the Digitone has no such command); 0: dark, do nothing, compiled away */
 #endif
+#ifndef JLAPP_MUTE
+#define JLAPP_MUTE 1                   /* scene 6 is Mute: held, a track pad (Note mode, the drum step mode) or a lane pad toggles that track's / lane's mute (JLAPP_ACT_MUTE, the whole mask); 0: dark, does nothing, compiled away */
+#endif
+#ifndef JLAPP_SOLO
+#define JLAPP_SOLO 1                   /* scene 7 is Solo: a tap toggles the current track's solo (JLAPP_ACT_MUTE, which 1); 0: the same */
+#endif
+#ifndef JLAPP_GRID
+#define JLAPP_GRID 0                   /* scene 3 is GRID SPEED (JLAPP_ACT_GRID: the current track's step division 1/4 1/8 1/16 1/32 in turn; the unit says the current one: jlapp_set_grid); the Digitone has no such command: 0, dark */
+#endif
+#ifndef JLAPP_STEP_MUTE
+#define JLAPP_STEP_MUTE 0              /* Mute held + a step pad of the melodic step mode (and a drum lane's) toggles that step's mute (JLAPP_ACT_STEP_MUTE; jdl_step.muted lights it); the Digitone has no such command: 0 */
+#endif
 #ifndef JLX_ONLY_X
 #define JLX_ONLY_X 0                   /* 1: the Launchpad X alone (the FM-1): the other models' table, SysEx and code paths (jank_lpx.h) are compiled away */
 #endif
