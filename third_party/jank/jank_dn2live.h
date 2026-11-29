@@ -91,7 +91,7 @@ struct jdl_page {
 struct jdl_live7 {
     uint8_t transport, playing, next, mode;
     uint16_t chain_count, chain_pos;
-    uint8_t loop_valid, loop_mask;     /* the loop mask came (JDL_P7_LOOP_BYTE) */
+    uint8_t loop_valid, loop_mask;     /* the loop mask came (JDL_LOOP_BYTE) */
     uint8_t counters;                  /* the two counters below came */
     uint32_t applied, refused;
 };
@@ -188,12 +188,13 @@ struct jdl_chain {
 #define JDL_CMD_LINK_REQUEST 66u
 /* PAGES (67, the loop selector, the owner 2026-11-29; PROVISIONAL: dn2-wishes builds it, docs/design/live-control/live-control.md): request `u8 mask`, reply `u8 mask`. Bit i of the
  * mask is page i + 1 (16 steps each); the Digitone loops the pages with a bit set (its own page set, one for the whole pattern: stock keeps one for each pattern, so the loop is
- * never per track); 0 = every page (no loop). The reply is the mask now in force. The mask also comes back in STEPS (one byte AFTER the 8 header bytes and the 16 steps: byte 104,
- * a new trailing byte, so the old layout is untouched) and in LIVE STATUS (byte 89, after the protocol-7 counters, only when the answer is that long). A build without the byte sends
+ * never per track); 0 = every page (no loop). The reply echoes the mask asked (not a read-back: the mask in force comes from STEPS / LIVE STATUS). The mask also comes back in STEPS (one byte AFTER the 8 header bytes and the 16 steps: byte 104,
+ * a new trailing byte, so the old layout is untouched) and in LIVE STATUS (protocol 9: 117 bytes, the mask is the LAST byte, 116; an answer under 117 bytes has none). A build without the byte sends
  * a shorter answer: the mask reads as 0. A build without PAGES answers 67 with status 2 once: none is sent after that until jdl_init (a loop the pads ask for is then not made). */
 #define JDL_CMD_PAGES 67u
-#define JDL_PAGES_MASK_MAX 0x0Fu       /* the Digitone's 64 steps are 4 pages */
-#define JDL_P7_LOOP_BYTE 89u           /* LIVE STATUS: the loop mask, when the answer has more than JDL_P7_COUNTERS_BYTES bytes */
+#define JDL_PAGES_MASK_MAX 0xFFu       /* a full u8: 8 pages (bits 0..7); the mask is kept as the unit reports it, jank draws only the pages it knows */
+#define JDL_LOOP_BYTE 116u             /* LIVE STATUS protocol 9: the loop mask, the last byte, valid when the answer has JDL_LOOP_STATUS_BYTES (117) bytes */
+#define JDL_LOOP_STATUS_BYTES 117u
 /* a page line's length byte (dn2-wishes, confirmed 2026-11-26): bits 0..4 the length, bit 5 always 0; bit 6 the line is centred; bit 7 split at the FIRST double space,
  * the left part at the left, the rest right-aligned at the right edge, the two spaces not drawn. Bits 6 and 7 together, or bit 5, are refused (status 2): never sent.
  * A build that refuses the bits (lp9) answers a page that has them with status 2: it is sent again without, and pages stay plain on that connection */
