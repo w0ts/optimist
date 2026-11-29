@@ -256,6 +256,7 @@ jank's core (docs/launchpad.md "Grid speed, Mute and Solo"); the FM-1's side is 
   lane `dlm_set_mute`. A step's mute is the store's mute event (`JLAPP_ACT_STEP_MUTE`, `lu_step_mute`: `undo_mark`, IRQ off, `step_mute_set(t, idx, lane, on)`, the panel's SAVE held on a note), a synth step's
   `AUTO_SMUTE` or a drum hit's `AUTO_MUTE(lane)`; `lu_page` reports it (`jdl_step.muted`), so the step lights dim red. Clearing a step from the pads drops its mute (`lu_step`, as the panel's `step_wipe`).
   Without the store (`FELUCCA_AUTO` 0) the step mute is compiled out and the press says NO STEP MUTE.
+  A step (note) mute says nothing: the dim red pad is the feedback (the User, 2026-11-29: "we dont need feedback for muting notes"); a lane or track mute still says MUTE LANE 3 / UNMUTE TRACK 2.
 - **Scene 7 SOLO** (`JLAPP_ACT_MUTE` op 1): the current track's bit of `song.solo`, or the lane's `dlm_set_solo` when a lane is the current track (the drum step mode); in Note mode on the drum track the whole drum track.
 - Tests: `launchpad_test.h` `lpt_grid_mute_solo_tests` (the division cycle, the undo, a lane's division, the track and lane mutes, a mute set at the panel kept, solo of a part, the drum track and a lane, the step
   mute with its light, undo, redo, clearing, a lane's hit), built twice (`launchpad_test` without and `launchpad_auto_test` with the automation store); `ui_optimist_lpflash.h` (no full-screen black fill for the grid act,
