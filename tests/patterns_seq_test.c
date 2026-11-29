@@ -317,6 +317,27 @@ int main(void)
         w[16u + i] = (uint8_t)(80u + i);
     check("END: A plays to its end, then B from its step 1 (12 steps), looped on its own length",
           seq_is(0, w, 25) && pat_cur[0] == 1 && trk[0].p[P_SLEN] == 12);
+    /* ---- the per-track loop (seq.c trk_loop): the pattern's "end" is the loop's top, and the launched pattern plays whole */
+    play_from(0);
+    t1(48, 40);                                        /* (T1 edited to 48 steps, notes 40..87: pages 0..2) */
+    trk_loop_pages(&trk[0], 1, 2);                     /* (steps 16..47) */
+    run_steps(3);
+    pat_launch(0, 1, PW_END);
+    run_steps(40);
+    for (i = 0; i < 31u; i++)                          /* (played[0] is A's step 1, before the edit; then the loop's steps 17..47) */
+        w[i] = (uint8_t)(57u + i);
+    for (i = 0; i < 8u; i++)
+        w[31u + i] = (uint8_t)(80u + i);
+    check("LOOP + END: the loop plays out to its top (steps 17..47 of the loop), then B from its step 1; not held for the pattern's step 0",
+          seq_is(1, w, 39) && pat_cur[0] == 1 && trk[0].p[P_SLEN] == 12);
+    check("LOOP + END: the new pattern plays whole (the loop is dropped at the switch)", trk[0].lp_len == 0u && trk_top(&trk[0]) == 0u);
+    play_from(0);
+    t1(48, 40);
+    trk_loop_pages(&trk[0], 1, 2);
+    run_steps(3);
+    pat_launch(0, 1, PW_NOW);
+    run_steps(2);
+    check("LOOP + NOW: the switch is on the next step, the new pattern plays whole", pat_cur[0] == 1 && trk[0].lp_len == 0u);
     /* ---- the next bar (an odd LEN: the bar is not the pattern's end) */
     play_from(2);                                      /* (C: 3 steps) */
     run_steps(1);

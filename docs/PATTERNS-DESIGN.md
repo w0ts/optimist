@@ -188,3 +188,22 @@ flash, across launches, the song, projects and power cycles. The plan: `worktree
   73 ns, `tests/patterns_seq_test.c`); on the FM-1 (360 MHz) about 18 us a track, ~70 us with four tracks switching at one
   bar, against an audio half of 5.8 ms: an estimate, not measured on hardware. Flash: a live record is written only when
   an edited pattern is left (page programs, LIVE_SAVE's windows), erases only by compaction.
+
+## 10. The loop range of a track (2026-11-29, the Launchpad's page selector)
+
+A track plays a part of its pattern on a loop: `track_t.lp_start` / `lp_len`, in pages of 16 steps (`lp_len` 0: the whole pattern). Runtime only: never saved,
+never in a pattern record, never in the editor protocol. Set by the Launchpad's loop selector (`JLAPP_ACT_LOOP`, io/launchpad/lp_unit.c `lu_loop`: one
+track's, or every track's for the whole-pattern act); the STEPS page and the pads show it back (`jdl_page.loop_mask`).
+
+- **One map** (`seq.c`): `trk_idx(t, abs)` = loop start + (abs - org) mod loop length; `trk_next(t, idx)` the step after `idx` (the loop's top after its
+  last); `trk_top(t)` the step a pass starts on; `trk_loop(t, &n)` the range, cut to LEN. No loop: the same arithmetic as before (0, LEN).
+- **Looped:** the playing step, `seq_idx`, the pass count and the step conditions' loop count (on the loop's top), the lookahead (a TIE or carry of the
+  next step, the drum lanes' early hits), the MICRO nudge of the step that plays, live recording and motion / automation targets (a note goes where it is heard),
+  the launch at the pattern's end (`PW_END` waits for the loop's top).
+- **Whole:** the pattern's data and every edit of it, LEN, undo, save / load, the generators, the length of a note (`note_span`), the UI's cursor and playhead
+  (they read `seq_idx`, already the looped step).
+- **Rules:** a loop is a track's own (the drum track's loop is its lanes'). A loop cut by LEN is clamped to the pattern (the pages set stay: LEN longer again
+  gives the longer loop); LEN under the loop's first page drops it at the next step. A pattern launch, a song section and a project load drop every loop affected (the
+  new pattern plays whole). STOP and PLAY keep it. The loop phase counts from the pattern's start (`org`), so a loop of 2 pages starts on its top at
+  multiples of 32 steps after the pattern's step 1, not at the moment it was set. A TIE on the loop's top has nothing to hold (the note before it is outside the loop).
+- Tests: `tests/seq_loop_test.c`, the loop cases of `patterns_seq_test.c` and `launchpad_test.h`.

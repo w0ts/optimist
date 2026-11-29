@@ -465,10 +465,73 @@ static uint32_t (*pat_switch)(track_t *t, uint32_t abs, uint32_t len);
 #else
 #define TRK_IDX(t, abs, len) ((abs) % (len))
 #endif
-/* the ONE place a track's step comes from the transport grid (the playing step, the recording and motion targets, the lookahead):
- * trk_idx: the step of t that grid step abs plays; trk_next: the step played after step idx */
-static FASTI(seqev) uint32_t trk_idx(const track_t *t, uint32_t abs) { return TRK_IDX(t, abs, trk_len(t)); }
-static FASTI(seqev) uint32_t trk_next(const track_t *t, uint32_t idx) { return (idx + 1u) % trk_len(t); }
+/* the ONE place a track's step comes from the transport grid (the playing step, the recording and motion targets, the lookahead).
+ * The loop (the Launchpad's page selector; runtime, never saved): t->lp_start / lp_len, in pages of 16 steps, lp_len 0 = the whole pattern.
+ * trk_loop: the steps the track cycles through, from the returned first one, *n of them: the pages cut to the length (a loop past
+ * the end plays nothing outside the pattern); no loop: 0, trk_len. trk_idx: the step of t that grid step abs plays, in the loop, from
+ * the loop's top at the pattern's own phase; trk_next: the step played after step idx (the loop's top after its last); trk_top: the
+ * step a pass of the loop starts on */
+static FASTI(seqev) uint32_t trk_loop(const track_t *t, uint32_t *n)
+{
+    uint32_t len = trk_len(t), lo = (uint32_t)t->lp_start * 16u, ln = (uint32_t)t->lp_len * 16u;
+    if (!ln || lo >= len) {
+        *n = len;
+        return 0;
+    }
+    *n = ln < len - lo ? ln : len - lo;
+    return lo;
+}
+static FASTI(seqev) uint32_t trk_top(const track_t *t)
+{
+    uint32_t n;
+    return trk_loop(t, &n);
+}
+static FASTI(seqev) uint32_t trk_idx(const track_t *t, uint32_t abs)
+{
+    uint32_t n, lo = trk_loop(t, &n);
+    return lo + TRK_IDX(t, abs, n);
+}
+static FASTI(seqev) uint32_t trk_next(const track_t *t, uint32_t idx)
+{
+    uint32_t n, lo = trk_loop(t, &n);
+    if (!lo && n == trk_len(t))
+        return (idx + 1u) % n;                      /* (no loop: as ever, whatever idx) */
+    return idx >= lo && idx + 1u < lo + n ? idx + 1u : lo;
+}
+/* the loop as pages first .. last (last 255, or all of the pattern's: no loop; a first past the length: nothing changes); main loop only */
+static void trk_loop_pages(track_t *t, uint32_t first, uint32_t last)
+{
+    uint32_t pages = (trk_len(t) + 15u) / 16u, f = first < last ? first : last, l = first < last ? last : first;
+    if (last == 255u || (f == 0u && l + 1u >= pages)) {
+        fm1_irq_off();
+        t->lp_len = 0;
+        fm1_irq_on();
+        return;
+    }
+    if (f >= pages)
+        return;
+    if (l >= pages)
+        l = pages - 1u;
+    fm1_irq_off();
+    t->lp_start = (uint8_t)f;
+    t->lp_len = (uint8_t)(l - f + 1u);
+    fm1_irq_on();
+}
+/* the pages the loop holds now, as a mask (bit i = page i; 0: no loop): what the Launchpad shows */
+static uint32_t trk_loop_mask(const track_t *t)
+{
+    uint32_t n, lo = trk_loop(t, &n);
+    if (!lo && n == trk_len(t))
+        return 0;
+    return ((1u << ((lo + n + 15u) / 16u)) - 1u) & ~((1u << (lo / 16u)) - 1u);
+}
+/* the loop ends with what it was set for: a new pattern, a song section, a project, a length that left it past the end (the ISR) */
+static FASTI(seqev) void trk_loop_drop(track_t *t) { t->lp_len = 0; }
+static FASTI(seqev) void trk_loop_fit(track_t *t)             /* (the ISR, each step: the length went under the loop's first page: the loop is gone) */
+{
+    if (t->lp_len && (uint32_t)t->lp_start * 16u >= trk_len(t))
+        trk_loop_drop(t);
+}
 #include "auto.h"             /* the automation store's types (the storage reads its forms in every build) */
 #include "ngate.h"            /* each note's own end: in the steps here, as events in the stored forms */
 #if FELUCCA_AUTO
@@ -2565,6 +2628,7 @@ static void srec_stop(void)
     srec = 0;
 }
 static void seq_reset_tracks(uint32_t pos);
+static FASTI(seqev) void seq_loops_drop(void);
 static void live_block(void)                       /* once a block while playing a loop (not the song) */
 {
     int asap = live_now && live_req >= 0;           /* (a scene asked for as soon as possible: no waiting for the bar) */
@@ -2601,6 +2665,7 @@ static void live_block(void)                       /* once a block while playing
             song.rec = 0;                           /* (a take does not run on into another section) */
             live_sec = (int8_t)s;
             FAST_CALL(seqev, seq_reset_tracks)(clk_pos);              /* on the bar: every track from its step 0 */
+            seq_loops_drop();
             live_bar = 0;
             if (srec == 2u)
                 FAST_CALL(seqev, srec_add)(s);
@@ -2616,6 +2681,12 @@ static void live_block(void)                       /* once a block while playing
 
 /* every track from its step 0, together, at pos units into beat 0 (a song section: the arranger's
  * remainder, so the new section starts exactly on its bar) */
+static FASTI(seqev) void seq_loops_drop(void)                 /* a song section brings its own patterns: every track plays whole */
+{
+    uint32_t i;
+    for (i = 0; i < NTRK; i++)
+        trk_loop_drop(&trk[i]);
+}
 static void seq_reset_tracks(uint32_t pos)
 {
     uint32_t i;
@@ -3180,11 +3251,12 @@ static void seq_tick(track_t *t, uint32_t adv)
         if ((pat_staged >> trk_index(t)) & 1u)
             len = pat_switch(t, nabs, len);          /* a launched pattern takes over here (pat.c) */
 #endif
+        trk_loop_fit(t);
         idx = trk_idx(t, nabs);
         t->seq_idx = (uint16_t)idx;
         t->rat_done[0] = t->rat_done[1] = t->rat_done[2] = t->rat_done[3] = 0;
         t->rat_lanes = 0;
-        if (!idx) {
+        if (idx == trk_top(t)) {
             t->pass++;                               /* a new pass of the loop (recording: one undo) */
 #if FELUCCA_COND
             cond_pass(trk_index(t));                 /* (the step conditions' loop count, auto.c) */
@@ -3262,11 +3334,12 @@ static void seq_tick(track_t *t, uint32_t adv)
         if ((pat_staged >> trk_index(t)) & 1u)
             len = pat_switch(t, abs, len);          /* a launched pattern takes over here (pat.c) */
 #endif
+        trk_loop_fit(t);
         idx = trk_idx(t, abs);
         t->seq_idx = (uint16_t)idx;
         t->rat_done[0] = t->rat_done[1] = t->rat_done[2] = t->rat_done[3] = 0;
         t->rat_lanes = 0;
-        if (!idx) {
+        if (idx == trk_top(t)) {
             t->pass++;                               /* a new pass of the loop (recording: one undo) */
 #if FELUCCA_COND
             cond_pass(trk_index(t));                 /* (the step conditions' loop count, auto.c) */
@@ -3423,6 +3496,7 @@ static FAST(seqev) void events_block(uint32_t n)
                 live_now = 0;
             }
             FAST_CALL(seqev, seq_reset_tracks)(arrangement_clock.phase);   /* (the remainder: exactly on the bar) */
+            seq_loops_drop();
         }
     } else if (song.playing) {
         live_block();

@@ -113,6 +113,7 @@ static int lu_page(uint32_t jt, uint32_t page, struct jdl_page *o)   /* a page o
     if (page >= pages)
         return 0;
     o->track = (uint8_t)jt, o->page = (uint8_t)page, o->pages = (uint8_t)pages, o->length = (uint8_t)len;
+    o->loop_mask = (uint8_t)trk_loop_mask(t);   /* (the track's own loop: the drum track's for its lanes) */
     for (i = 0; i < JDL_PAGE_STEPS; i++) {
         uint32_t x = page * JDL_PAGE_STEPS + i;
         struct jdl_step *s = &o->step[i];
@@ -140,6 +141,20 @@ static int lu_page(uint32_t jt, uint32_t page, struct jdl_page *o)   /* a page o
         }
     }
     return 1;
+}
+/* the loop selector (JLAPP_ACT_LOOP): pages first .. last of jank's track jt play on a loop (last JLST_LOOP_NONE: the whole pattern again);
+ * per_track 0: every track's (the core says so only for a unit with no loop of its own for each track) */
+static void lu_loop(uint32_t jt, uint32_t first, uint32_t last, uint32_t per_track)
+{
+    uint32_t k;
+    if (jt >= LU_TRACKS)
+        return;
+    if (per_track)
+        trk_loop_pages(&trk[lu_trk(jt)], first, last);
+    else
+        for (k = 0; k < NTRK; k++)
+            trk_loop_pages(&trk[k], first, last);
+    ui.force = 1;
 }
 enum { LU_CLEAR, LU_TRIG, LU_NOTE };              /* jank's jdl_step_op */
 /* a step of jank's track jt: LU_CLEAR (the drum track as a whole: the lane of `note`, every lane when it has none), LU_TRIG (note 60,

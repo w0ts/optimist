@@ -139,10 +139,34 @@ static void lpt_tests(void)
     lp_act(&(struct jlapp_act){JLAPP_ACT_MUTE, 0, 0, 0, 0, 0, 0});
     dlm_pan[1] = 0;
 
-    /* the loop selector (jank's step modes, 2026-11-29): the FM-1's sequencer has no loop range yet, so the app does not offer one (the pads only move the view) and a LOOP act changes nothing */
-    check(!lp.app.loop_ok && !lp.app.loop_per_track, "launchpad: the FM-1 does not say it can loop: the loop pads are plain page pads");
-    lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 1, 3, 0, 0, 0});
-    check(trk[0].p[P_SLEN] == 16 && trk[0].seq_idx < 16u, "launchpad: a LOOP act is not carried out here: the track's length and position are as they were");
+    /* the loop selector (jank's step modes, 2026-11-29): the FM-1 loops pages for each track (seq.c trk_loop), the pads show it back */
+    check(lp.app.loop_ok && lp.app.loop_per_track, "launchpad: the FM-1 says it loops pages, a loop for each track");
+    for (i = 0; i < NPART; i++)
+        trk[i].p[P_SLEN] = 64;
+    {
+        struct jdl_page pg;
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 1, 2, 0, 1, 0});           /* T1: pages 1..2, its own (op 1) */
+        check(trk[0].lp_start == 1u && trk[0].lp_len == 2u && trk[1].lp_len == 0u, "launchpad: a LOOP act (pages 1..2, op 1) loops that track only");
+        check(lu_page(0, 1, &pg) && pg.loop_mask == 6u && pg.pages == 4u, "launchpad: its STEPS page reports the loop as a mask (0b110)");
+        check(lu_page(1, 0, &pg) && pg.loop_mask == 0u, "launchpad: another track reports no loop");
+        trk[TRK_DRUM].p[P_SLEN] = 64;
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, LU_LANE0 + 1u, 3, 3, 0, 1, 0});   /* a lane track: the drum track's loop */
+        check(trk[TRK_DRUM].lp_start == 3u && trk[TRK_DRUM].lp_len == 1u && lu_page(LU_LANE0 + 1u, 3, &pg) && pg.loop_mask == 8u,
+              "launchpad: a lane's loop is the drum track's (page 3), and its pages say so");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 0, JLST_LOOP_NONE, 0, 1, 0});
+        check(trk[0].lp_len == 0u && trk[TRK_DRUM].lp_len == 1u, "launchpad: a LOOP act with no loop (255) puts the track back to the whole pattern");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 2, 3, 0, 0, 0});            /* op 0: the whole pattern's: every track */
+        check(trk[0].lp_start == 2u && trk[1].lp_start == 2u && trk[2].lp_len == 2u && trk[3].lp_len == 2u,
+              "launchpad: a LOOP act for the whole pattern (op 0) loops every track");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 0, 3, 0, 1, 0});            /* all four pages: no loop */
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 9, 9, 0, 1, 0});            /* past the pattern: nothing changes */
+        check(trk[0].lp_len == 0u && trk[1].lp_len == 2u, "launchpad: all the pattern's pages clear the loop; a page past the length changes nothing");
+        for (i = 0; i < NTRK; i++)
+            trk[i].lp_len = 0;
+    }
+    for (i = 0; i < NPART; i++)
+        trk[i].p[P_SLEN] = 16;
+    trk[TRK_DRUM].p[P_SLEN] = 16;
 
     /* detach: what the pads held ends, nothing more goes out */
     lpt_pad(2, 2, 100);
