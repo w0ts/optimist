@@ -1341,7 +1341,18 @@ static void draw_under(void)
 }
 
 /* ---- the overlay: the modal (a question) or the toast (a result) over the panel */
-static uint32_t op_overlay(void) { return op_code_on() ? 4u : rh.ring ? 3u : op_armed() ? 1u : lk_count ? 6u : ui.toast_t ? (pop_kind ? 5u : 2u) : 0u; }   /* (5: PRESETS' popup list, op_preset.c; 6: the Link start's count, op_graph.c) */
+/* a Launchpad message (ui_lpmsg) never comes over: a question or the hold ring (op_armed, rh.ring: op_overlay 1, 3), a Bluetooth code
+ * (4), the Link count (6, which wins in op_overlay), a screen that owns the panel (NAME and the Wi-Fi password, the load's memory
+ * list, the SD browser: page_owned), PROJECT's slot lists and the BLE devices list (the save / load screens) */
+static int lpm_blocked(void)
+{
+    return op_armed() || rh.ring || op_code_on() || page_owned() || prj_listing()
+#if FELUCCA_BT_UI
+           || dev_listing()
+#endif
+        ;
+}
+static uint32_t op_overlay(void) { return op_code_on() ? 4u : rh.ring ? 3u : op_armed() ? 1u : lk_count ? 6u : lpm_t ? 7u : ui.toast_t ? (pop_kind ? 5u : 2u) : 0u; }   /* (5: PRESETS' popup list, op_preset.c; 6: the Link start's count, op_graph.c; 7: a Launchpad message, op_state.c) */
 /* REC held: the ring over the panel (SLOOP's hold screen's ring, copied: 36 px, 7 thick, filling clockwise from the
  * top), in the track's instrument colour, its name, "Keep holding"; no question: the ring is the confirmation */
 #define RING_R (MODAL_H >= 117 ? 36 : 28)               /* the ring's outer radius: smaller over the help band's shorter panel */
@@ -1439,6 +1450,7 @@ static void draw_overlay(uint32_t ov)
                  : ov == 1u ? hs(hs(hu(hu(3u, ui.arm_danger + ui.arm_stop * 2u), settings.palette + (ui.arm_ring ? (fm1_ms - ui.arm_ms) * 64u / RH_CLEAR_MS * 256u : 0u)), ui.arm_verb), ui.arm_arg)
                  : ov == 5u ? hu(hu(0x505u, pre_sig()), pop_kind)
                  : ov == 6u ? hu(hu(0x6C6u, lk_count), settings.palette)
+                 : ov == 7u ? hs(hu(0x7C7u, settings.palette), lpm_txt)
                            : hs(hu(4u, ui.msg_st), ui.msg);
     if (sig == ui.sig[4])
         return;
@@ -1456,6 +1468,8 @@ static void draw_overlay(uint32_t ov)
         draw_pop();
     else if (ov == 6u)
         draw_link_count();
+    else if (ov == 7u)
+        draw_lpmsg();
     else
         draw_toast();
 }
@@ -1489,7 +1503,7 @@ static void op_frame_draw(void)
         op_repaint();                                   /* (every band again over itself, the header too: a scene launched changes the track's sound) */
     }
     if (ov != ui.overlay || ui.force) {                 /* the panel under the overlay: again when it goes */
-        if (ui.overlay == 5u || ui.overlay == 6u)       /* (the popup list, the Link count cover the cards too: every band again, drawn over it; no black
+        if (ui.overlay == 5u || ui.overlay == 6u || ui.overlay == 7u)   /* (the popup list, the Link count, a Launchpad message cover the cards too: every band again, drawn over it; no black
                                                          * fill first: the panel blinked ~1.5 s after a list value's turn, Reddit 2026-10-26) */
             memset(ui.sig, 0, sizeof ui.sig);
         ui.overlay = (uint8_t)ov;
@@ -1536,7 +1550,7 @@ static void op_frame_draw(void)
         ui.force = 0;
         return;
     }
-    if (ov == 5u || ov == 6u)
+    if (ov == 5u || ov == 6u || ov == 7u)
         ;                                               /* (PRESETS' popup list covers the cards band whole, op_preset.c POP_Y: the cards are not
                                                          * drawn under it; every band again when it closes. A sound changed at a detent changed
                                                          * the cards, they were sent, then the box over their rows: the list's top flashed, the
@@ -1551,7 +1565,7 @@ static void op_frame_draw(void)
 #endif
              )
         draw_cards();                                   /* (the mixer too: its knobs are the selected row's; STEP: step_frame) */
-    if (ov == 1u || ov == 3u || ov == 4u || ov == 6u) {
+    if (ov == 1u || ov == 3u || ov == 4u || ov == 6u || ov == 7u) {
         draw_overlay(ov);                               /* the modal, the REC ring, a Bluetooth code, the Link start's count: the whole panel */
     } else {
         uint32_t under = ui.sig[2];

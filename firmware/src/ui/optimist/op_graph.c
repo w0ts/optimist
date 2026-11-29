@@ -845,6 +845,65 @@ static void lk_paint(void)
         lk_digit(120 - w / 2, top, w, h, lk_count, C_HI);
 }
 static void draw_link_count(void) { cv_whole(LK_Y, LK_H, C_BLACK, lk_paint); }
+/* A Launchpad pad action's message (op_state.c ui_lpmsg; op_overlay 7): the whole screen under the header, as the Link count, in
+ * the large face the four-line pages take (font_big), centred, sentence case as the toast ("Scale dorian"). More than a line wide:
+ * broken at the spaces (greedy, up to LPM_LINES lines; a word wider than a line is cut where the line ends), the block centred
+ * in the band. Drawn once (a pass of cv_whole's canvas); the screen behind is drawn again in place when it ends (op_frame_draw
+ * clears the bands' signatures, never the LCD) */
+#define LPM_LINES 4
+#define LPM_W 232                                       /* the text's room across (4 px a side) */
+static struct {
+    char l[LPM_LINES][OP_LPMSG_MAX];
+    uint8_t n;
+    uint16_t col;
+} lpm;                                                  /* what lpm_paint draws (lpm_prepare) */
+static void lpm_prepare(void)
+{
+    const felucca_font_t *fl = font_big();
+    char c[OP_LPMSG_MAX];
+    uint32_t i = 0, st = msg_status(lpm_txt);
+    op_case(c, lpm_txt, sizeof c);
+    lpm.n = 0;
+    lpm.col = st ? C_STATUS[st & 3u] : C_WHITE;
+    while (c[i] && lpm.n < LPM_LINES) {
+        char *l = lpm.l[lpm.n];
+        uint32_t n = 0, brk = 0;                        /* the line's length; where its last space was */
+        while (c[i] == ' ')
+            i++;
+        while (c[i] && n + 1u < sizeof lpm.l[0]) {
+            l[n] = c[i];
+            l[n + 1u] = 0;
+            if (text_w(fl, l) > LPM_W && n)
+                break;                                  /* (one more character would not fit) */
+            if (c[i] == ' ')
+                brk = n;
+            n++;
+            i++;
+        }
+        l[n] = 0;
+        if (c[i] && c[i] != ' ' && brk) {               /* cut inside a word: back to the last space */
+            i -= n - brk;
+            l[brk] = 0;
+            n = brk;
+        }
+        while (n && l[n - 1u] == ' ')
+            l[--n] = 0;
+        if (n)
+            lpm.n++;
+    }
+}
+static void lpm_paint(void)
+{
+    const felucca_font_t *fl = font_big();
+    int32_t lh = (int32_t)fl->h + 6, y = (LK_H - (int32_t)lpm.n * lh + 6) / 2, k;
+    for (k = 0; k < lpm.n; k++, y += lh)
+        cv_text_mid(y, fl, lpm.l[k], lpm.col);
+}
+static void draw_lpmsg(void)
+{
+    lpm_prepare();
+    cv_whole(LK_Y, LK_H, C_BLACK, lpm_paint);
+}
 #if FELUCCA_BLE && BLE_CEN_PAIR
 /* a Bluetooth pairing waiting for the other device's user to type the code, the devices list not on screen (the search
  * for LAST runs while the list is closed: a Mac or phone that lost the bond is paired afresh then, with the code; the list
