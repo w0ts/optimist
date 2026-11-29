@@ -1,0 +1,79 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Launchpad: buttons: a page of the Launchpad pages (site/site_launchpad.py wraps it; each "@lp NAME" marker line is a drawing from site/launchpad_lp.py). -->
+<section>
+<p>The drawings show the Launchpad X as the app lights it. The round buttons on top are the arrows, Session, Note, Custom and Capture; the round buttons on the right are the scene buttons, scene 1 at the top. A button that does something is lit: dim when its mode is off, bright when it is on. Short messages (TRACK 3, SCALE DORIAN ...) show on the FM-1's screen.</p>
+<table class="map">
+<tr><th>Button</th><th>Does</th></tr>
+<tr><td>Up / Down</td><td>Octave (Note and melodic step); tracks 1-8 / 9-15 (mixer); slots 1-8 / 9-16 (Session)</td></tr>
+<tr><td>Left / Right</td><td>Previous / next track: the three parts and the drum track. Both together: FOLLOW on / off</td></tr>
+<tr><td>Session</td><td>Short press: the clips page. Held 1 s: a chart of the Launchpad's colours</td></tr>
+<tr><td>Note</td><td>Tap: Note mode. Hold: the scale page</td></tr>
+<tr><td>Custom</td><td>The step modes; again: melodic / drum</td></tr>
+<tr><td>Capture</td><td>The mixer</td></tr>
+<tr><td>Scene 5</td><td>Start / stop (not in the mixer)</td></tr>
+<tr><td>Scene 8</td><td>Record: arms and disarms the FM-1's own record (not in the mixer, not on the clips page)</td></tr>
+</table>
+<p>Scene 6 is dark: the FM-1 has no Delete on the Launchpad.</p>
+</section>
+<section>
+<h2>Note mode</h2>
+<p>Where the Launchpad starts. The pads play the selected track in its scale (here C major, the diatonic layout: a pad to the right is the next note of the scale, a row up three notes higher). The root is purple, the scale's 3rd and 5th light blue, the other notes a dimmer light blue; a note that sounds lights green on every pad with that pitch.</p>
+<!--@lp note-->
+<ul>
+<li><strong>Up / Down:</strong> octave. <strong>Left / Right:</strong> the previous / next track; for a second the bottom pads show which track is chosen.</li>
+<li><strong>FOLLOW:</strong> Left and Right together. The Launchpad's track then follows the track chosen on the FM-1; the arrows turn amber. The pair again turns it off.</li>
+<li><strong>Tracks:</strong> Left / Right and the track pads step through the three parts (P1 to P3) and the drum track. The drum lanes are the pads of the drum quadrant, below.</li>
+</ul>
+<p>The chromatic layout (picked on the scale page) has every semitone, a row up a fourth; the notes outside the scale are dark blue.</p>
+<!--@lp note-chromatic-->
+</section>
+<section>
+<h2>Note mode on the drum track</h2>
+<p>With the drum track chosen, the lower left 4x4 of Note mode is the drum quadrant, the same as in the drum step mode: <strong>P1 P2 P3</strong> on its top row (light blue), the <strong>10 lanes</strong> under it in yellow, the kick at the bottom left, reading left to right and then upward (lanes 1 to 4 on the bottom row, 5 to 8, then 9 and 10). A lane pad plays that lane (red while it sounds) and does not select it, so with Record lit the hit is recorded; a part pad selects that part (no sound). The other pads are Note mode's own; the quadrant covers the keys and track pads under it, so choose a part on its top row or with the arrows. On a part, Note mode is the usual one.</p>
+<!--@lp note-drum-->
+</section>
+<section>
+<h2>The scale page (hold Note)</h2>
+<p>While Note is held the pads edit the scale of the selected part. From the top: absolute root, horizontal and the three layouts, and on pad 8 the track pads switch; the black keys with the relative scale and the circle of fifths back; the white keys with the circle of fifths forward; the page pad; two rows with the FM-1's 16 scales; and the four track pads, a press selecting one. The part's SCL and ROOT follow the page, and the page follows them when they change on the FM-1. Let go of Note and the pads play again.</p>
+<!--@lp scale-->
+</section>
+<section>
+<h2>Track pads</h2>
+<p>Hold Note and press pad 8 of the top row: the two bottom rows become the track pads and the notes move up to the six rows above. There are four: the three parts in light blue (bright for the chosen one) and the drum track in yellow. Each press of pad 8 cycles OFF, <strong>TRIGGER</strong>, <strong>SELECT</strong>. In TRIGGER a pad plays its track's own note, like a drum pad; a track that sounds is red.</p>
+<!--@lp note-trigger-->
+<p>In SELECT a pad selects its track and nothing sounds.</p>
+<!--@lp note-select-->
+</section>
+<section>
+<h2>Step modes (Custom)</h2>
+<p>Custom opens the step sequencer; Custom again switches <strong>melodic</strong> (Custom green) and <strong>drum</strong> (Custom amber). A tap on Note goes back to Note mode. The top four rows are 32 steps (1-8 on the top row, 9-16 below, then 17-32); a press sets or clears a trig. While the sequencer runs a playhead moves over them: blue on an empty step, red on a step that plays.</p>
+<p><strong>Loop selector:</strong> the lower right quarter is one pad for each block of 8 steps, in reading order: 1-8, 9-16, 17-24 ... up to 16 pads. A plain press moves the view (the top four rows, 32 steps) to the block. Hold one pad and press another to loop from the lower block to the higher one; the same pad pressed twice within a moment loops that one block; a range that covers the whole clip clears the loop. The blocks in view are green, a block inside the loop dim green, the block with the playhead purple, a block outside the loop dark. Blocks past the clip, up to its 64-step maximum, are grey: pressing one lengthens the clip to its end (the new steps empty, one undo step) and loops the range. Each track has its own loop; a lane uses the drum track's.</p>
+<p><strong>Melodic:</strong> the lower left quarter is a keyboard of 16 notes in the scale. Pick a note (white), then a step press places that note; the same note again clears it. With no note picked a step press sets the trig with note 60. While the drum track or a lane is chosen, the quadrant of the drum mode takes the keyboard's place.</p>
+<!--@lp step-melodic-->
+<p><strong>Drum:</strong> the lower left quarter is <strong>P1 P2 P3</strong> on its top row (light blue, the chosen part bright) and the 10 drum lanes under it in yellow, the kick at the bottom left, reading left to right and then upward. The lane the steps show is green, a lane that sounds red. A lane pad selects that lane (the steps then show and edit it) and plays it, while the sequencer is stopped or Record is lit; a part pad selects the part. The accent lane is not shown.</p>
+<!--@lp step-drum-->
+</section>
+<section>
+<h2>Mixer (Capture)</h2>
+<p>Capture opens the mixer on its overview. Each column is one track; Up shows tracks 1-8, Down 9-15. Rows from the top: volume, pan, delay, reverb and chorus send (a press opens that fader), mute (yellow, dim when muted) and solo (blue, bright when soloed). The scene buttons are the views, all yellow: bright for the one shown, dim for the others. A tap on Note or Custom leaves the mixer.</p>
+<!--@lp mixer-->
+<p><strong>Scene 1-5:</strong> the faders for volume, pan, delay, reverb and chorus. Each column is an 8-pad fader lit up to its value; a press sets that step. Hold a fader pad longer to move slower: while held the pad steps through ten colours, let go and the fader travels to that pad.</p>
+<!--@lp mixer-volume-->
+<p>A lane has a volume (-24 to +6 dB) and a pan; its send faders do nothing. The drum track's volume is the drum level.</p>
+<p><strong>Scene 6 or 7:</strong> mute and solo for all 15 tracks on one screen, on the lower four rows. Scene 5 is the chorus fader here, so there is no start / stop in the mixer.</p>
+<!--@lp mixer-mutesolo-->
+</section>
+<section>
+<h2>Record (scene 8)</h2>
+<p>The button arms and disarms the FM-1's own record, the one the REC key arms. It is red while armed or recording and dim red otherwise, from the FM-1's own state, so the REC key moves it too. Stopped, the first note played on a pad starts the take; while the take runs the lane pads and the keyboard play and are recorded as the keys' notes are. It works in Note mode, both step modes, the scale page and the colour chart, not in the mixer or on the clips page. A free take is closed with the REC key only.</p>
+</section>
+<section>
+<h2>Clips (Session)</h2>
+<p>A short press on Session shows the clips, as Ableton's session view: P1, P2, P3 and the drum track in the first four columns, a track's 16 pattern slots in the rows, 8 at a time (Up / Down: slots 1-8 / 9-16), the stored scenes in the last column. A short press again goes back. The playing slot is green and pulses (it flashes when a stop is queued), a queued slot flashes green, a slot that holds a pattern is dim red, an empty one dark; a stored scene is dim amber.</p>
+<!--@lp session-->
+<ul>
+<li><strong>A slot:</strong> a press launches that pattern at the end of the one playing; the playing slot pressed stops the track at its end.</li>
+<li><strong>A scene:</strong> a press loads it when stopped, cues it while playing.</li>
+<li>Start / stop is scene 5 here too. The page needs a build with patterns.</li>
+</ul>
+</section>

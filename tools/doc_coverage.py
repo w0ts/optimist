@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 USER_DOCS = ["docs/BUILDER.md", "site/site_about.py"] + sorted(
-    str(p.relative_to(ROOT)) for p in (ROOT / "site" / "manual").glob("*.html"))
+    str(p.relative_to(ROOT)) for d in ("manual", "launchpad") for p in (ROOT / "site" / d).glob("*.html"))
 DESIGN_DOCS = ["docs/UI-OPTIMIST-DESIGN.md"]
 
 # (area, name, [regexes that must all match in ONE document]); the regexes are case-sensitive unless they start (?i)

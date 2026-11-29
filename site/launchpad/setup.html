@@ -1,0 +1,25 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Launchpad: setup: a page of the Launchpad pages (site/site_launchpad.py wraps it). -->
+<section>
+<h2 id="firmware">1 · The firmware</h2>
+<ul>
+<li>Build Optimist with the Builder items <code>USB_HOST</code> and <code>LAUNCHPAD</code> and install it as for any build.</li>
+<li>For the clips page (Session), the build also needs patterns.</li>
+</ul>
+</section>
+<section>
+<h2 id="usb-mode">2 · The FM-1's USB port</h2>
+<ul>
+<li>No setting: the FM-1 stays the computer's device while a computer is attached. With none for 4 s it looks for the hub for 4 s, keeps it while a device is there, and is the computer's device again when it is gone.</li>
+<li>As a host, no computer can use that port: no editor, no USB audio.</li>
+</ul>
+</section>
+<section>
+<h2 id="wiring">3 · Wiring</h2>
+<ol class="steps">
+<li>Plug the powered hub's supply in.</li>
+<li>Plug the Launchpad X into the hub, and the hub into the FM-1's USB port.</li>
+<li>Unplug the computer if one is on the FM-1; the FM-1 takes the hub within about 8 s.</li>
+</ol>
+<p>The FM-1 puts the Launchpad into Programmer mode itself, then the pads light. Unplug it and the sequencer's MIDI out to the port comes back.</p>
+</section>

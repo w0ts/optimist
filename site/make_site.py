@@ -180,7 +180,7 @@ def shared_css():
     return (HERE / "style" / "optimist.css").read_text(encoding="utf-8")
 
 
-PAGE_TITLES = {"about": "Optimist", "installer": "Optimist installer", "builder": "Optimist builder", "editor": "Optimist editor"}   # (the title bar reads "w0ts / <app>")
+PAGE_TITLES = {"about": "Optimist", "installer": "Optimist", "builder": "Optimist", "editor": "Optimist"}   # (the title bar reads "w0ts / <app>")
 W0TS = "https://w0ts.github.io/"
 TITLE_ICON = os.environ.get("OPTIMIST_TITLE_ICON", "after")   # THE ONE-LINE SWITCH of the title bar's dinghy: "after" (after the name, in the title block) or "none"
 
@@ -209,6 +209,7 @@ def shared_header(app, title=None, root=False):
     items = [("./" if root else "../../", "about", "About")] + [(f"{base}{a}/", a, t) for a, t in APPS]
     items.insert(3, (f"{base}editor/#sim", "simulator", "Simulator"))   # (a tab of the editor's page, no page of its own: site/sim/)
     items.append((f"{base}manual/", "manual", "Manual"))                # (the user manual: site/site_manual.py, site/manual/*.html)
+    items.append((f"{base}launchpad/", "launchpad", "Link + Launchpad"))      # (a Launchpad X on the USB host: site/site_launchpad.py, site/launchpad/*.html)
     items.append((f"{base}sd-card/", "sd-card", "SD card"))          # (the SD board: site/site_sdcard.py, a work in progress)
     links = '<span class="sep" role="separator" aria-orientation="vertical"></span>'.join(
         f'<a href="{href}"' + (' aria-current="page"' if a == app else "") + f">{(EDITOR_ICON + ' ' if a == 'editor' else '')}{t}</a>"
@@ -454,7 +455,7 @@ def sdcard_page():
                     '<meta name="description" content="The SD card board for the M-VAVE FM-1: order it from JLCPCB, print its tray, fit it.">\n',
                     '<link rel="icon" href="../../icon.svg" type="image/svg+xml"><link rel="icon" href="../../favicon.ico" sizes="32x32">\n',
                     f'<link rel="stylesheet" href="{COMMON_CSS}">\n<style>{shared_css()}</style>\n{SWITCHER}\n</head>\n'))
-    return (head + f'<body>\n{shared_header("sd-card", "Optimist SD card")}\n<main>\n{site_sdcard.sdcard_body()}</main>\n</body>\n</html>\n')
+    return (head + f'<body>\n{shared_header("sd-card", "Optimist")}\n<main>\n{site_sdcard.sdcard_body()}</main>\n</body>\n</html>\n')
 
 
 def sdcard_site(out):
@@ -479,7 +480,7 @@ def manual_page(title, body):
                     '<meta name="description" content="The Optimist manual: how to use Optimist on the M-VAVE FM-1.">\n',
                     '<link rel="icon" href="../../icon.svg" type="image/svg+xml"><link rel="icon" href="../../favicon.ico" sizes="32x32">\n',
                     f'<link rel="stylesheet" href="{COMMON_CSS}">\n<style>{shared_css()}\n{site_manual.STYLE}</style>\n{SWITCHER}\n</head>\n'))
-    return head + f'<body>\n{shared_header("manual", "Optimist manual")}\n<main>\n{body}</main>\n</body>\n</html>\n'
+    return head + f'<body>\n{shared_header("manual", "Optimist")}\n<main>\n{body}</main>\n</body>\n</html>\n'
 
 
 def manual_site(out):
@@ -489,6 +490,26 @@ def manual_site(out):
     page.mkdir(parents=True, exist_ok=True)
     for name, (title, body) in site_manual.pages().items():
         (page / name).write_text(manual_page(title, body), encoding="utf-8")
+
+
+def launchpad_page(title, body):
+    """a page of the Launchpad pages (webapp/launchpad/, site/site_launchpad.py): the shared header (its Launchpad tab current) and style"""
+    import site_launchpad
+    head = "".join(('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="initial-scale=1, width=device-width">\n',
+                    f"<title>w0ts / Optimist / {html_escape(title)}</title>\n",
+                    '<meta name="description" content="Ableton Link and jank, and a Novation Launchpad X that plays and edits the M-VAVE FM-1 running Optimist.">\n',
+                    '<link rel="icon" href="../../icon.svg" type="image/svg+xml"><link rel="icon" href="../../favicon.ico" sizes="32x32">\n',
+                    f'<link rel="stylesheet" href="{COMMON_CSS}">\n<style>{shared_css()}\n{site_launchpad.STYLE}</style>\n{SWITCHER}\n</head>\n'))
+    return head + f'<body>\n{shared_header("launchpad", "Optimist")}\n<main>\n{body}</main>\n</body>\n</html>\n'
+
+
+def launchpad_site(out):
+    """webapp/launchpad/: one page a part"""
+    import site_launchpad
+    page = out / "webapp" / "launchpad"
+    page.mkdir(parents=True, exist_ok=True)
+    for name, (title, body) in site_launchpad.pages().items():
+        (page / name).write_text(launchpad_page(title, body), encoding="utf-8")
 
 
 def main(version, out, flavours=None, releases=None, sims=None):
@@ -586,6 +607,7 @@ def main(version, out, flavours=None, releases=None, sims=None):
     (out / "index.html").write_text(landing, encoding="utf-8")
     todo = sdcard_site(out)
     manual_site(out)
+    launchpad_site(out)
     if todo:
         print(f"site: webapp/sd-card: {len(todo)} photo(s) still to come: " + "; ".join(todo))
     privacy = (HERE.parent / "ios" / "OptimistMirror" / "privacy.html").read_text(encoding="utf-8")   # (the app's policy URL)
