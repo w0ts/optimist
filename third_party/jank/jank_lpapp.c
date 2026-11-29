@@ -473,6 +473,8 @@ static struct jlst_ctx step_ctx(const struct jlapp *a, struct jln *n)
     c.loop_ok = a->loop_ok;
     c.loop_per_track = a->loop_per_track;
     c.loop_whole = a->loop_whole;
+    c.loop_extend = a->loop_extend;
+    c.loop_max = a->loop_max;
     return c;
 }
 
@@ -905,15 +907,17 @@ size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[2])
 
 void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg) { jlst_on_page(&a->step, a->n.track, pg, a->now_ms); }
 
-void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track)
+void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track, unsigned max_len, int extend)
 {
     a->loop_ok = loop_ok != 0;
     a->loop_per_track = per_track != 0;
+    a->loop_extend = extend != 0;
+    a->loop_max = (uint8_t)(max_len > 128u ? 128u : max_len);
 }
 
 void jlapp_set_loop_whole(struct jlapp *a, int whole) { a->loop_whole = whole != 0; }
 
-void jlapp_on_loop(struct jlapp *a, uint16_t mask) { jlst_set_loop(&a->step, mask, a->now_ms); }
+void jlapp_on_loop(struct jlapp *a, uint8_t start, uint8_t len) { jlst_set_loop(&a->step, start, len, a->now_ms); }
 
 int jlapp_step_urgent(const struct jlapp *a) { return a->mode == JLAPP_MODE_STEP && a->live_state == JDL_LIVE && jlst_urgent(&a->step, a->n.track); }
 

@@ -80,7 +80,7 @@ static void lp_act(const struct jlapp_act *a)
         lu_step(jt, a->step, a->op, a->note, a->vel);
         return;
     case JLAPP_ACT_LOOP:
-        lu_loop(jt, a->note, a->vel, a->op);
+        lu_loop(jt, a->note, a->vel, a->len, a->op);
         return;
     case JLAPP_ACT_SCALE:                        /* the scale page: the selected part's SCL and ROOT */
         if (!IS_DRUMK(song.sel) && a->note < NSCALES && a->vel < 12u) {
@@ -183,7 +183,7 @@ static void lp_attach(const char *name)
     jlapp_set_dn2(&lp.app, 1);
     jlapp_set_live(&lp.app, JDL_LIVE, 1, 1);     /* (it plays, it can be read) */
     jlapp_set_mixer_writes(&lp.app, 1);
-    jlapp_set_loop_unit(&lp.app, 1, 1);          /* (the sequencer loops pages, a loop for each track: seq.c trk_loop) */
+    jlapp_set_loop_unit(&lp.app, 1, 1, NSTEP, 1); /* (the sequencer loops a range of steps, a loop for each track: seq.c trk_loop; a clip can be lengthened up to NSTEP = 64 steps) */
     lu_tap(1);
 }
 static void lp_detach(void)

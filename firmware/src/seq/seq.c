@@ -466,14 +466,14 @@ static uint32_t (*pat_switch)(track_t *t, uint32_t abs, uint32_t len);
 #define TRK_IDX(t, abs, len) ((abs) % (len))
 #endif
 /* the ONE place a track's step comes from the transport grid (the playing step, the recording and motion targets, the lookahead).
- * The loop (the Launchpad's page selector; runtime, never saved): t->lp_start / lp_len, in pages of 16 steps, lp_len 0 = the whole pattern.
- * trk_loop: the steps the track cycles through, from the returned first one, *n of them: the pages cut to the length (a loop past
+ * The loop (the Launchpad's block selector; runtime, never saved): t->lp_start / lp_len, in STEPS, lp_len 0 = the whole pattern.
+ * trk_loop: the steps the track cycles through, from the returned first one, *n of them: the range cut to the length (a loop past
  * the end plays nothing outside the pattern); no loop: 0, trk_len. trk_idx: the step of t that grid step abs plays, in the loop, from
  * the loop's top at the pattern's own phase; trk_next: the step played after step idx (the loop's top after its last); trk_top: the
  * step a pass of the loop starts on */
 static FASTI(seqev) uint32_t trk_loop(const track_t *t, uint32_t *n)
 {
-    uint32_t len = trk_len(t), lo = (uint32_t)t->lp_start * 16u, ln = (uint32_t)t->lp_len * 16u;
+    uint32_t len = trk_len(t), lo = t->lp_start, ln = t->lp_len;
     if (!ln || lo >= len) {
         *n = len;
         return 0;
@@ -498,38 +498,56 @@ static FASTI(seqev) uint32_t trk_next(const track_t *t, uint32_t idx)
         return (idx + 1u) % n;                      /* (no loop: as ever, whatever idx) */
     return idx >= lo && idx + 1u < lo + n ? idx + 1u : lo;
 }
-/* the loop as pages first .. last (last 255, or all of the pattern's: no loop; a first past the length: nothing changes); main loop only */
-static void trk_loop_pages(track_t *t, uint32_t first, uint32_t last)
+/* the loop as `n` steps from step `first` (n 0, or all of the pattern: no loop; a first past the length: nothing changes; a range past the end is cut); main loop only */
+static void trk_loop_steps(track_t *t, uint32_t first, uint32_t n)
 {
-    uint32_t pages = (trk_len(t) + 15u) / 16u, f = first < last ? first : last, l = first < last ? last : first;
-    if (last == 255u || (f == 0u && l + 1u >= pages)) {
+    uint32_t len = trk_len(t);
+    if (!n || (first == 0u && n >= len)) {
         fm1_irq_off();
         t->lp_len = 0;
         fm1_irq_on();
         return;
     }
-    if (f >= pages)
+    if (first >= len)
         return;
-    if (l >= pages)
-        l = pages - 1u;
+    if (n > len - first)
+        n = len - first;
     fm1_irq_off();
-    t->lp_start = (uint8_t)f;
-    t->lp_len = (uint8_t)(l - f + 1u);
+    t->lp_start = (uint8_t)first;
+    t->lp_len = (uint8_t)n;
     fm1_irq_on();
 }
-/* the pages the loop holds now, as a mask (bit i = page i; 0: no loop): what the Launchpad shows */
-static uint32_t trk_loop_mask(const track_t *t)
+/* the loop now, in steps (what the Launchpad shows); 0 for no loop (the whole pattern plays), else its length with *first set */
+static uint32_t trk_loop_range(const track_t *t, uint32_t *first)
 {
     uint32_t n, lo = trk_loop(t, &n);
-    if (!lo && n == trk_len(t))
-        return 0;
-    return ((1u << ((lo + n + 15u) / 16u)) - 1u) & ~((1u << (lo / 16u)) - 1u);
+    *first = lo;
+    return !lo && n == trk_len(t) ? 0u : n;
+}
+/* the pattern becomes `len` steps long, the new ones empty (a loop stays as it is); no shorter than it is, no longer than NSTEP. Main loop only */
+static void trk_lengthen(track_t *t, uint32_t len)
+{
+    uint32_t old = trk_len(t), i, l;
+    if (len <= old || len > NSTEP)
+        return;
+    fm1_irq_off();
+    for (i = old; i < len; i++) {
+        if (is_drum(t))
+            for (l = 0; l < DRUM_LANES; l++)
+                dstep_clr(&t->dstep[i], l);
+        else {
+            t->step[i].n = 0;
+            t->step[i].time = ST_REST;
+        }
+    }
+    t->p[P_SLEN] = (int16_t)len;
+    fm1_irq_on();
 }
 /* the loop ends with what it was set for: a new pattern, a song section, a project, a length that left it past the end (the ISR) */
 static FASTI(seqev) void trk_loop_drop(track_t *t) { t->lp_len = 0; }
 static FASTI(seqev) void trk_loop_fit(track_t *t)             /* (the ISR, each step: the length went under the loop's first page: the loop is gone) */
 {
-    if (t->lp_len && (uint32_t)t->lp_start * 16u >= trk_len(t))
+    if (t->lp_len && (uint32_t)t->lp_start >= trk_len(t))
         trk_loop_drop(t);
 }
 #include "auto.h"             /* the automation store's types (the storage reads its forms in every build) */

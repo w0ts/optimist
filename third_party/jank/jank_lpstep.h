@@ -8,10 +8,13 @@
  *   rows 4..1, left 4x4  DRUM: the 16 tracks, reading order (track 1 top left): a press selects the track the steps show and edit. MELODIC: a 4x4 keyboard (the
  *                        Note mode's layout, scale and octave): a press selects the note a step press places. Either way the pad also PLAYS (the track's own note /
  *                        the key) while the transport is STOPPED, and does not while it plays (the owner's rule); the start / stop scene button is the Note mode's.
- *   rows 4..1, right 4x4 Launchpad 95's LOOP SELECTOR (LoopSelectorComponent.py), one pad = one page of 16 steps, in reading order (pad i = (3 - y) * 4 + (x - 4); only the
- *                        first pages_known pads exist, the rest are dark; the owner 2026-11-29). A single press moves the view to that page (only into the loop); a pad held and a
- *                        second pressed sets the loop to the pages between them (the view: the first of them); the same pad pressed twice within JLST_TAP_MS loops that page
- *                        alone; the whole pattern's range clears the loop. The loop is asked of the unit (JLAPP_ACT_LOOP) and shown from what the unit says (jlst_set_loop).
+ *   rows 4..1, right 4x4 Launchpad 95's LOOP SELECTOR in BLOCKS OF 8 STEPS (the User 2026-11-29, v2): pad i = (3 - y) * 4 + (x - 4), reading order, is the block of steps 8i .. 8i + 7 (16 pads
+ *                        = up to 128 steps; two pads are one default 16-step pattern). A single press moves the view to the page of 16 that holds the block (only into the loop, when
+ *                        there is one); a pad held and a second pressed sets the loop from the lower block to the higher (steps 8 min .. 8 max + 7, cut to the clip); the same pad
+ *                        pressed twice within JLST_TAP_MS loops that block alone (8 steps); a range that covers the whole clip clears the loop. Pads BEYOND the clip, up to the
+ *                        unit's longest pattern (jlst_ctx.loop_max, a unit that can lengthen: loop_extend), are pressable and shown dim (JLST_COLOR_BLOCK_NEW): a range whose end block
+ *                        lies past the clip EXTENDS it to that block's end (JLAPP_ACT_LOOP.len) and loops the range; the new steps are empty. Pads past the unit's longest pattern are
+ *                        dark and ignore presses. The loop is asked of the unit (JLAPP_ACT_LOOP) and shown from what the unit says (jlst_set_loop).
  *
  * Melodic step press: with no key picked yet, as the drum one (the trig with the track's own note); with a key picked, a step with that note is cleared, any other step
  * gets the trig with that note (STEP op 2). Velocity and length stay on the Digitone. The pages come from the Digitone (STEPS), a press is shown at once (the next read
@@ -25,7 +28,9 @@
 #include "jank_lpnote.h"
 #include "jank_lpx.h"
 
-#define JLST_PAGES 4u                  /* of 16 steps: the Digitone's 64 */
+#define JLST_PAGES 8u                  /* of 16 steps: the longest pattern the core shows, 128 steps (the Digitone's; the FM-1 has 64: its pads past that stay dark) */
+#define JLST_BLOCK 8u                  /* steps of a loop pad */
+#define JLST_BLOCKS 16u                /* the loop pads: 16 x 8 = 128 steps */
 #define JLST_HEAD_MS JLAPP_PUSH_LIGHT_MS   /* the step that just played is lit this long (150 ms, as a pushed note) */
 #define JLST_STALE_MS 600u             /* after a track change the old track's steps stay drawn this long, until the new track's pages come (no dark flash) */
 #define JLST_EDIT_HOLD_MS 300u        /* a page read does not overwrite what a press just changed for this long */
@@ -44,13 +49,14 @@
 #define JLST_TICKS_PER_STEP 6u         /* MIDI clock: 24 a beat, a step is a sixteenth */
 #define JLST_COLOR_PLAYHEAD 45u       /* BLUE: the playhead on a step without a trig; RED (5) on a step that plays */
 #define JLST_COLOR_PLAYHEAD_NOTE 5u
-#define JLST_COLOR_PAGE_ON 21u        /* the loop selector: a page in the view GREEN; a page inside the loop GREEN_THIRD; a page outside the loop dark (0) */
+#define JLST_COLOR_PAGE_ON 21u        /* the loop selector: a block in the view GREEN; a block inside the loop GREEN_THIRD; a block outside the loop dark (0) */
 #define JLST_COLOR_PAGE_LOOP 23u
-#define JLST_COLOR_PAGE_PLAY 48u      /* the page with the playhead: Launchpad 95's PURPLE (SkinMK2.py LoopSelector.SelectedPlaying = Rgb.PURPLE, ColorsMK2.py Color(48)) */
-#define JLST_TAP_MS 250u              /* the same loop pad pressed twice within this: that page alone is the loop (Launchpad 95: 0.25 s) */
+#define JLST_COLOR_PAGE_PLAY 48u      /* the block with the playhead: Launchpad 95's PURPLE (SkinMK2.py LoopSelector.SelectedPlaying = Rgb.PURPLE, ColorsMK2.py Color(48)) */
+#define JLST_COLOR_BLOCK_NEW 1u       /* a block beyond the clip that can exist (the clip can be lengthened to it): DARK_GREY, dim but lit (JLST_COLOR_OFF's colour) */
+#define JLST_TAP_MS 250u              /* the same loop pad pressed twice within this: that block alone is the loop (Launchpad 95: 0.25 s) */
 #define JLST_LOOP_HOLD_MS 600u        /* a loop just asked for is not overwritten by a read of the old one for this long (the unit's write is queued) */
 #define JLST_REFUSE_MS 400u           /* a refused loop range: the two pads pressed flash RED (5) this long */
-#define JLST_LOOP_NONE 255u           /* JLAPP_ACT_LOOP's hi page: no loop (the whole pattern plays) */
+#define JLST_PAD_NONE 255u            /* no loop pad (tap_pad) */
 
 enum jlst_kind { JLST_MELODIC, JLST_DRUM };
 
@@ -59,13 +65,15 @@ struct jlst {
     uint8_t first_page;                /* the top rows show pages first_page and first_page + 1 */
     int16_t note;                      /* melodic: the key a step press places; -1: none picked */
     uint8_t pages_known;               /* the pattern's pages (of the track last read), 0 until a read says */
+    uint8_t loop_start, loop_len;      /* the loop in STEPS (loop_len 0: no loop, the whole pattern plays), the unit's, or what a gesture just asked for */
+    uint8_t ext_len;                   /* a clip extension just asked for: the pattern's new length in steps, shown until a read agrees (ext_ms) (0: none) */
+    uint32_t ext_ms;
     uint8_t have[2];                   /* pg[i] holds page first_page + i, of the track pg[i].track */
-    uint16_t loop_mask;                /* the pages inside the loop (bit i = page i); 0: no loop, the whole pattern plays. The unit's, or what a gesture just asked for */
-    uint16_t loop_down;                /* the loop pads held (bit i) */
+    uint16_t loop_down;                /* the loop pads held (bit i = block i) */
     uint8_t loop_anchor;               /* the pad held first (valid while loop_down != 0) */
-    uint8_t tap_pad;                   /* the loop pad last pressed alone, for the double press (JLST_LOOP_NONE: none) */
+    uint8_t tap_pad;                   /* the loop pad last pressed alone, for the double press (JLST_PAD_NONE: none) */
     uint32_t tap_ms;
-    uint32_t loop_ms;                  /* a gesture set loop_mask at loop_ms (loop_local) */
+    uint32_t loop_ms;                  /* a gesture set the loop at loop_ms (loop_local) */
     uint8_t loop_local;
     uint32_t refuse_ms;                /* a loop range was refused at refuse_ms (refuse_on): its two pads flash RED for JLST_REFUSE_MS */
     uint8_t refuse_on, refuse_a, refuse_b;
@@ -98,24 +106,26 @@ struct jlst_ctx {
     const struct jlapp_recent *recent; /* what the Digitone played lately (jlapp_on_push): the quadrant flashes it */
     unsigned recent_n;
     uint8_t loop_ok;                   /* the unit can carry out a loop (JLAPP_ACT_LOOP): else the loop pads only move the view */
+    uint8_t loop_extend;               /* ... and lengthen the clip (JLAPP_ACT_LOOP.len) up to loop_max steps: the pads beyond the clip are pressable */
+    uint8_t loop_max;                  /* the unit's longest pattern in steps (up to 128); read only with loop_extend */
     uint8_t loop_per_track;            /* drum mode: the unit keeps a loop for each track (the act says so, op 1); else one for the whole pattern (op 0; the Digitone's) */
-    uint8_t loop_whole;                /* the unit plays a range right only when its steps divide the pattern's length (the Digitone's page-set routine): else the range is refused (jlst_loop_valid) */
+    uint8_t loop_whole;                /* the unit plays a loop right only when its length in steps divides the pattern's length (the Digitone's routine): else the range is refused (jlst_loop_valid) */
     uint8_t deleting;                  /* the Delete scene button is held (owner 2026-11-24): a step pad press clears that step, whatever it held, and never sets one */
 };
 
 void jlst_init(struct jlst *s, enum jlst_kind kind);
 
-/* A loop of pages lo..hi (0-based, lo <= hi) in a pattern of `len` steps for a unit that needs whole repeats (jlst_ctx.loop_whole): its steps (the pages x 16, a last page cut to the
- * length) must divide len. 1: allowed (the whole pattern always: it clears the loop); 0: refused, also when len is 0 (not known) */
-int jlst_loop_valid(unsigned len, unsigned lo, unsigned hi);
+/* A loop of `n` steps from step `start` in a pattern of `len` steps (the length AFTER an extension) for a unit that needs whole repeats (jlst_ctx.loop_whole): n (a loop that
+ * reaches past len is cut to it) must divide len. 1: allowed (the whole pattern always: it clears the loop); 0: refused, also when len or n is 0 or start is past len */
+int jlst_loop_valid(unsigned len, unsigned start, unsigned n);
 
 /* a pad (x 0..7 left to right, y 0..7 from the bottom) pressed (value > 0) or released: acts for the Digitone, at most max (2 at most are made: a drum track pad
  * selects and plays). Returns how many. A press with no room (max < 2 for a drum pad) changes nothing */
 size_t jlst_pad(struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8_t y, uint8_t value, struct jlapp_act *out, size_t max);
 
-/* The loop the unit reports for the shown track (a bit for each page; 0: none), from its STEPS / status answer or its own sequencer. The view moves inside it (first_page);
- * a loop just asked for by a gesture holds for JLST_LOOP_HOLD_MS. Bits past the pattern's pages are dropped. An old Digitone that sends no mask reads as 0 */
-void jlst_set_loop(struct jlst *s, uint16_t mask, uint32_t now_ms);
+/* The loop the unit reports for the shown track, in steps (len 0: none), from its STEPS / status answer or its own sequencer. The view moves inside it (first_page);
+ * a loop just asked for by a gesture holds for JLST_LOOP_HOLD_MS. An old Digitone that sends no loop reads as none (0, 0) */
+void jlst_set_loop(struct jlst *s, uint8_t start, uint8_t len, uint32_t now_ms);
 
 /* which pages of the current track to read now: pages[0..n); the first page is always one that exists once the pattern's length is known (page 0 before that) */
 size_t jlst_wanted(const struct jlst *s, uint8_t pages[2]);

@@ -74,7 +74,8 @@ struct jdl_step {
 };
 struct jdl_page {
     uint8_t track, page, pages, length;
-    uint8_t loop_mask;                 /* the pages in the loop (JDL_CMD_PAGES' mask); 0: none, or an old Digitone that sends no mask */
+    uint8_t loop_mask;                 /* the pages in the loop (JDL_CMD_PAGES' mask); 0: none, or an old Digitone that sends no mask (read as v1 did; the loop shown is loop_start / loop_len) */
+    uint8_t loop_start, loop_len;      /* the loop in steps (STEPS bytes 105 / 106; JDL_STEPS_LOOP_BYTES); len 0: none, or a build that sends no loop (104 / 105 bytes) */
     struct jdl_step step[JDL_PAGE_STEPS];
 };
 
@@ -92,6 +93,7 @@ struct jdl_live7 {
     uint8_t transport, playing, next, mode;
     uint16_t chain_count, chain_pos;
     uint8_t loop_valid, loop_mask;     /* the loop mask came (JDL_LOOP_BYTE) */
+    uint8_t loop_start, loop_len;      /* protocol 10: the loop in steps (JDL_LOOP_START_BYTE, JDL_LOOP_LEN_BYTE; 0, 0 when the answer is shorter than JDL_LOOP2_STATUS_BYTES) */
     uint8_t counters;                  /* the two counters below came */
     uint32_t applied, refused;
 };
@@ -195,6 +197,20 @@ struct jdl_chain {
 #define JDL_PAGES_MASK_MAX 0xFFu       /* a full u8: 8 pages (bits 0..7); the mask is kept as the unit reports it, jank draws only the pages it knows */
 #define JDL_LOOP_BYTE 116u             /* LIVE STATUS protocol 9: the loop mask, the last byte, valid when the answer has JDL_LOOP_STATUS_BYTES (117) bytes */
 #define JDL_LOOP_STATUS_BYTES 117u
+/* LOOP (68, the loop selector v2, the User 2026-11-29; PROVISIONAL: dn2-wishes builds it to exactly these bytes): request `u8 start_step, u8 len_steps` (start 0..127, len 1..128; len 0 = clear the loop, every step plays),
+ * reply `u8 start_step, u8 len_steps` (an echo; the loop in force is read back from STEPS / LIVE STATUS). Pattern-wide (all tracks), as PAGES. STEPS then has 107 bytes (byte 105 the loop's start step, 106 its
+ * length in steps, 0 = none; byte 104 stays the page mask) and LIVE STATUS is protocol 10, 119 bytes (byte 117 start, 118 length; byte 116 stays the mask). A build with the older 104 / 105 byte STEPS or
+ * 116 / 117 byte status has no loop in steps: read as none. A build without LOOP answers status 2 once: none is sent after that until jdl_init (the pads then only move the view).
+ * LENGTH (69): request `u8 track, u8 steps` (track 255 = the pattern's length, every track; 0..15 = one track, in per-track mode; steps 1..128), reply the same echo. The new steps are empty. Status 2 bad
+ * argument (or no LENGTH: once, then none), 4 live control off, 5 busy, as LOOP. */
+#define JDL_CMD_LOOP 68u
+#define JDL_CMD_LENGTH 69u
+#define JDL_LENGTH_ALL 255u
+#define JDL_STEPS_MAX 128u             /* the longest pattern: 8 pages of 16 */
+#define JDL_LOOP_START_BYTE 117u       /* LIVE STATUS protocol 10 */
+#define JDL_LOOP_LEN_BYTE 118u
+#define JDL_LOOP2_STATUS_BYTES 119u
+#define JDL_STEPS_LOOP_BYTES 107u      /* STEPS with the loop in steps */
 /* a page line's length byte (dn2-wishes, confirmed 2026-11-26): bits 0..4 the length, bit 5 always 0; bit 6 the line is centred; bit 7 split at the FIRST double space,
  * the left part at the left, the rest right-aligned at the right edge, the two spaces not drawn. Bits 6 and 7 together, or bit 5, are refused (status 2): never sent.
  * A build that refuses the bits (lp9) answers a page that has them with status 2: it is sent again without, and pages stay plain on that connection */
@@ -278,6 +294,10 @@ struct jdl {
     uint32_t scale_set_refused;        /* SCALE SET answered 2 by a build that has it (protocol >= 5): that write refused, the next may go */
     uint8_t mix_set_ok;                /* MIXER SET / MUTE SET have not been refused by a build without them: 1 until they are */
     uint32_t mix_set_refused;          /* ... answered 2 or 5 by a build that has them: that write refused */
+    uint8_t loop_ok, length_ok;        /* LOOP (68) / LENGTH (69) have not been refused by a build without them (status 2): 1 until they are */
+    uint8_t loop_fresh, loop_start, loop_len;   /* LOOP's last answer (the echo), until taken */
+    uint8_t length_fresh, length_track, length_steps;   /* LENGTH's last answer, until taken */
+    uint32_t loop_busy, length_busy;   /* answered 5 (queue full) */
     uint8_t pages_ok;                  /* PAGES (67) has not been refused by a build without it (status 2): 1 until it is */
     uint8_t pages_fresh, pages_mask;   /* its last answer's mask, until taken */
     uint32_t pages_busy;               /* PAGES answered 5 (queue full) */
@@ -360,6 +380,12 @@ size_t jdl_record(struct jdl *d, uint32_t now_ms, uint8_t on, uint8_t *out, size
  * mask, once (1 and *mask filled), else 0 */
 size_t jdl_pages(struct jdl *d, uint32_t now_ms, uint8_t mask, uint8_t *out, size_t cap);
 int jdl_take_pages(struct jdl *d, uint8_t *mask);
+/* LOOP (68): loop `len` steps from step `start` (len 0: clear). LENGTH (69): the pattern's (JDL_LENGTH_ALL) or a track's length in steps. 0 bytes for arguments the Digitone would refuse, unless live, or once
+ * the build has refused it. jdl_take_loop / jdl_take_length: the last answer's echo, once (1 and the values filled), else 0 */
+size_t jdl_loop(struct jdl *d, uint32_t now_ms, uint8_t start, uint8_t len, uint8_t *out, size_t cap);
+size_t jdl_length(struct jdl *d, uint32_t now_ms, uint8_t track, uint8_t steps, uint8_t *out, size_t cap);
+int jdl_take_loop(struct jdl *d, uint8_t *start, uint8_t *len);
+int jdl_take_length(struct jdl *d, uint8_t *track, uint8_t *steps);
 /* PATTERNS (51): bank 0..7 or JDL_BANK_PLAYING; 0 unless live and not refused. PATTERN (60, provisional): pattern 0..127, how an enum jdl_pattern_how (a read sends pattern 0);
  * 0 unless live and not refused. jdl_take_patterns / jdl_take_pattern: the last answer, once (1 and *out filled), else 0 */
 size_t jdl_patterns_read(struct jdl *d, uint32_t now_ms, uint8_t bank, uint8_t *out, size_t cap);
