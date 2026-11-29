@@ -465,6 +465,10 @@ static uint32_t (*pat_switch)(track_t *t, uint32_t abs, uint32_t len);
 #else
 #define TRK_IDX(t, abs, len) ((abs) % (len))
 #endif
+/* the ONE place a track's step comes from the transport grid (the playing step, the recording and motion targets, the lookahead):
+ * trk_idx: the step of t that grid step abs plays; trk_next: the step played after step idx */
+static FASTI(seqev) uint32_t trk_idx(const track_t *t, uint32_t abs) { return TRK_IDX(t, abs, trk_len(t)); }
+static FASTI(seqev) uint32_t trk_next(const track_t *t, uint32_t idx) { return (idx + 1u) % trk_len(t); }
 #include "auto.h"             /* the automation store's types (the storage reads its forms in every build) */
 #include "ngate.h"            /* each note's own end: in the steps here, as events in the stored forms */
 #if FELUCCA_AUTO
@@ -621,7 +625,7 @@ static void rec_gate(track_t *t, uint32_t L, int32_t r, uint32_t slen, uint32_t 
  * the next note */
 static void rec_len_end(track_t *t, int32_t r, uint32_t slen, int cut)
 {
-    uint32_t L = TRK_IDX(t, t->rh_start_abs + t->rh_ties, trk_len(t)), own = t->rh_ties ? 1u : t->rh_own;
+    uint32_t L = trk_idx(t, t->rh_start_abs + t->rh_ties), own = t->rh_ties ? 1u : t->rh_own;
     if (!rec_exact())
         return;                                     /* REC QUANTIZE ON: whole steps, as ever */
     if (!t->rh_ties)
@@ -708,7 +712,7 @@ static void rec_last_set(const track_t *t, uint32_t idx, uint32_t note)
 }
 static void rec_note(track_t *t, uint32_t note, uint32_t vel, uint32_t rat, int hold)
 {
-    uint32_t len = trk_len(t), later, abs = rec_target(t, &later), idx = TRK_IDX(t, abs, len), k;
+    uint32_t later, abs = rec_target(t, &later), idx = trk_idx(t, abs), k;
     uint32_t had = (t->step[idx].time == ST_NOTE && t->step[idx].n) || (t->step[idx].time == ST_TIE && !t->rh_n && rec_poly(t));   /* (overdub: notes there already, or a long note's tie) */
     uint32_t over = hold && t->rh_n && t->rh_start != idx, carry = 0;   /* notes held, this one in another step */
     undo_mark(t, UNDO_REC(t));
@@ -719,7 +723,7 @@ static void rec_note(track_t *t, uint32_t note, uint32_t vel, uint32_t rat, int 
     if (over)
         carry = (uint32_t)rec_carry(t, idx, abs, (int)later);   /* POLY: they go on through this one's step */
     if (over && !carry && ENGINES[t->engine]->legato) {   /* played over a held note: live it slid (ACID's legato), */
-        step_t *prev = &t->step[TRK_IDX(t, t->rh_start_abs + t->rh_ties, len)];   /* so the step before slides into this */
+        step_t *prev = &t->step[trk_idx(t, t->rh_start_abs + t->rh_ties)];   /* so the step before slides into this */
         if (prev->time != ST_REST && prev != &t->step[idx])
             prev->flags |= SF_SLIDE;
     }
@@ -754,8 +758,8 @@ static void rec_hit(track_t *t, uint32_t lane, uint32_t lvl, uint32_t rat)
 {
     uint32_t later, abs = rec_target(t, &later);
     undo_mark(t, UNDO_REC(t));
-    dstep_set(&t->dstep[TRK_IDX(t, abs, trk_len(t))], lane, lvl, rat);
-    rec_last_set(t, TRK_IDX(t, abs, trk_len(t)), lane);
+    dstep_set(&t->dstep[trk_idx(t, abs)], lane, lvl, rat);
+    rec_last_set(t, trk_idx(t, abs), lane);
     t->seq_active = 1;
     if (later) {
         if (t->rskip_abs != abs)
@@ -943,7 +947,7 @@ static uint32_t rec_up_at(const track_t *t, uint32_t *g, uint32_t *pos, uint32_t
  * end, the hold's last step) */
 static void rec_chord_share(track_t *t, uint32_t i, uint32_t L, uint32_t g)
 {
-    uint32_t y = t->rt_note[i], Ly = t->rt_l[i], len = trk_len(t), k;
+    uint32_t y = t->rt_note[i], Ly = t->rt_l[i], k;
     step_t *a = &t->step[Ly % NSTEP], *b = &t->step[L % NSTEP];
     for (k = 0; k < a->n && a->note[k] != y; k++)
         ;
@@ -953,7 +957,7 @@ static void rec_chord_share(track_t *t, uint32_t i, uint32_t L, uint32_t g)
         a->ngate[k] = (uint8_t)g;                   /* (the same step: the same end) */
         return;
     }
-    if ((Ly + 1u) % len != L || b->rat)
+    if (trk_next(t, Ly) != L || b->rat)
         return;                                     /* (further: its own end stays) */
     if (b->time == ST_TIE) {
         a->ngate[k] = 0;                            /* (the TIE takes it on, to the last key's end) */
@@ -1008,8 +1012,8 @@ static int rec_own_end(track_t *t, uint32_t x, uint32_t at)
     abs = rec_up_at(t, &g, &pos, &prev);
     if (abs != t->rh_start_abs + t->rh_ties)
         return 0;                                   /* (its step is not the hold's last one: recorded ahead) */
-    L = TRK_IDX(t, abs, trk_len(t));
-    P = TRK_IDX(t, abs - 1u, trk_len(t));
+    L = trk_idx(t, abs);
+    P = trk_idx(t, abs - 1u);
     if (prev && t->rh_ties && rec_note_end(t, P, x, g, 1) >= 0) {
         t->rh_drop = 1;                             /* (up just after a step started: it ended in the TIE or the */
         rec_chord_end(t, x, at, P, g, pos);         /* first step before it, which names it now; the next step */
@@ -1076,7 +1080,7 @@ static void rec_release(track_t *t, uint32_t note)
         }
 #if FELUCCA_PLOCK
         {
-            uint32_t p = TRK_IDX(t, abs - 1u, trk_len(t));
+            uint32_t p = trk_idx(t, abs - 1u);
             if (rec_exact() && t->step[p].time == ST_TIE)
                 rec_gate(t, p, (int32_t)slen, slen, 1);   /* (the TIE before: its whole step) */
         }
@@ -1094,7 +1098,7 @@ static void rec_release(track_t *t, uint32_t note)
     if (t->rt_m && rec_poly(t) && rec_exact()) {    /* (its chord's keys up just before: they end with it, at the */
         uint32_t g, pos, prev;                      /* hold's last step's end) */
         (void)rec_up_at(t, &g, &pos, &prev);
-        rec_chord_end(t, note, at, TRK_IDX(t, t->rh_start_abs + t->rh_ties, trk_len(t)), 0u, pos);
+        rec_chord_end(t, note, at, trk_idx(t, t->rh_start_abs + t->rh_ties), 0u, pos);
     }
     t->rt_m = 0;
 #endif
@@ -2890,7 +2894,7 @@ static FAST(seq) void seq_step(track_t *t, const step_t *s, uint32_t slen, uint3
 #if GEN_ON
     step_t nxs;                                     /* (the generator's merged step: GEN_NEXT's out without one unused) */
 #endif
-    const step_t *nx = GEN_NEXT(t, (t->seq_idx + 1u) % trk_len(t), &nxs);   /* (the next step as it plays: a TIE or a
+    const step_t *nx = GEN_NEXT(t, trk_next(t, t->seq_idx), &nxs);   /* (the next step as it plays: a TIE or a
                                                                              * carry keeps them) */
     if (s->time == ST_TIE) {
         if (t->seq_n) {
@@ -3019,7 +3023,7 @@ static void seq_ratchets(track_t *t, uint32_t into, uint32_t slen)
         return;                                     /* (the track's sequencer muted: no further hit) */
 #if FELUCCA_LANE_FX
     if (is_drum(t))
-        lfx_ahead(t, t->seq_idx, trk_len(t), into, slen);   /* (the next step's early lanes, whatever this one plays) */
+        lfx_ahead(t, t->seq_idx, into, slen);   /* (the next step's early lanes, whatever this one plays) */
 #endif
 #if SEQ_SKIP
     if (seq_skip[trk_index(t) % NTRK])
@@ -3176,7 +3180,7 @@ static void seq_tick(track_t *t, uint32_t adv)
         if ((pat_staged >> trk_index(t)) & 1u)
             len = pat_switch(t, nabs, len);          /* a launched pattern takes over here (pat.c) */
 #endif
-        idx = TRK_IDX(t, nabs, len);
+        idx = trk_idx(t, nabs);
         t->seq_idx = (uint16_t)idx;
         t->rat_done[0] = t->rat_done[1] = t->rat_done[2] = t->rat_done[3] = 0;
         t->rat_lanes = 0;
@@ -3258,7 +3262,7 @@ static void seq_tick(track_t *t, uint32_t adv)
         if ((pat_staged >> trk_index(t)) & 1u)
             len = pat_switch(t, abs, len);          /* a launched pattern takes over here (pat.c) */
 #endif
-        idx = TRK_IDX(t, abs, len);
+        idx = trk_idx(t, abs);
         t->seq_idx = (uint16_t)idx;
         t->rat_done[0] = t->rat_done[1] = t->rat_done[2] = t->rat_done[3] = 0;
         t->rat_lanes = 0;

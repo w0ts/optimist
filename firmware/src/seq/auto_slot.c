@@ -162,9 +162,9 @@ SA_NI int sa_knob(uint32_t k, uint32_t b, int32_t x, int32_t was)
         uint32_t into, slen, abs, idx;
         int rc = 1;
         abs = trk_grid(t, &into, &slen);
-        idx = TRK_IDX(t, abs, trk_len(t));
+        idx = trk_idx(t, abs);
         if (into > slen / 2u)
-            idx = (idx + 1u) % trk_len(t);
+            idx = trk_next(t, idx);
         undo_mark(t, (t->pass << 2) | 1u);
         fm1_irq_off();
         if (!sa_put(t, idx % NSTEP, b, x)) {

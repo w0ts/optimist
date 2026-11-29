@@ -794,7 +794,7 @@ static void pat_service(void)
 static uint32_t pat_switch_isr(track_t *t, uint32_t abs, uint32_t len)
 {
     uint32_t k = trk_index(t), w = pat_when[k];
-    if (live_req >= 0 || (w == PW_END && TRK_IDX(t, abs, len)) ||
+    if (live_req >= 0 || (w == PW_END && trk_idx(t, abs)) ||
         (w == PW_BAR && ((clk_beat & 3u) || (clk_beat >> 2) == pat_bar[k])))
         return len;
     FAST_CALL(seqev, undo_mark)(t, (undo_sess += 4u) | 3u);
