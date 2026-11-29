@@ -43,6 +43,11 @@ static void lpt_pad(uint32_t row, uint32_t col, uint32_t vel)   /* a pad (row 0 
     lp_in(0x19u | (vel ? 0x90u : 0x80u) << 8 | note << 16 | vel << 24);   /* (cable 1, CIN 9 / 8) */
 }
 
+static void lpt_cc(uint32_t cc, uint32_t val)      /* a top button (CC 91..98: up down left right Session Note Custom Capture) or a scene button (CC 19 = scene 8, the bottom one) */
+{
+    lp_in(0x1Bu | 0xB0u << 8 | cc << 16 | val << 24);   /* (cable 1, CIN B) */
+}
+
 static void lpt_tests(void)
 {
     uint32_t i;
@@ -186,6 +191,123 @@ static void lpt_tests(void)
     for (i = 0; i < NPART; i++)
         trk[i].p[P_SLEN] = 16;
     trk[TRK_DRUM].p[P_SLEN] = 16;
+
+    /* the parts and lanes layout (the User 2026-11-29): the drum step mode's quadrant is the parts (top row) and the lanes (the kick bottom left); Note mode has 4 tracks; the Record button */
+    {
+        struct jlx_frame f;
+        uint32_t k;
+        check(lp.app.lanes == 1 && JLN_LANES == DRUM_LANES && JLN_LANE0 == LU_LANE0, "launchpad: the parts and lanes layout is on");
+        lp.app.n.track = 0;
+        lpt_cc(97, 127);                             /* Custom: melodic step, again: drum step */
+        lpt_cc(97, 0);
+        lpt_cc(97, 127);
+        lpt_cc(97, 0);
+        check(lp.app.mode == JLAPP_MODE_STEP && lp.app.step_kind == JLST_DRUM, "launchpad: Custom twice is the drum step mode");
+        lpt_steps(30);
+        lpt_pad(3, 1, 100);                          /* P2 (the quadrant's top row, 2nd pad) */
+        lpt_pad(3, 1, 0);
+        check(lp.app.n.track == 1u && song.sel == 1u && lu.nheld == 0u, "launchpad: a part pad selects that part (the FM-1's T2) and plays nothing");
+        for (k = 0; k < DRUM_LANES; k++) {           /* lane k: x k % 4, y k / 4 (the kick bottom left) */
+            lpt_pad(k / 4u, k % 4u, 100);
+            v14_blocks(2);
+            check(lp.app.n.track == LU_LANE0 + k && song.sel == TRK_DRUM && lu.nheld == 1u && lu.held[0].trk == TRK_DRUM && lu.held[0].note == k,
+                  "launchpad: a lane pad selects that lane and hits it (the kick bottom left, then left to right and upward)");
+            lpt_pad(k / 4u, k % 4u, 0);
+            v14_blocks(40);
+            check(lu.nheld == 0u, "launchpad: the lane pad up: the hit's note ends");
+        }
+        lpt_pad(2, 2, 100);                          /* the two spare pads of the third lane row */
+        lpt_pad(3, 3, 100);
+        check(lp.app.n.track == LU_LANE0 + DRUM_LANES - 1u && lu.nheld == 0u, "launchpad: a spare pad does nothing");
+        lpt_cc(93, 127);                             /* left: Note's track arrows: from a lane they step from the drum track */
+        lpt_cc(93, 0);
+        check(lp.app.n.track == 2u && song.sel == 2u, "launchpad: left from a lane: the part before the drum track");
+        lpt_cc(94, 127);
+        lpt_cc(94, 0);
+        lpt_cc(94, 127);                             /* right twice: the drum track, then no further */
+        lpt_cc(94, 0);
+        check(lp.app.n.track == TRK_DRUM && song.sel == TRK_DRUM, "launchpad: right stops at the drum track (4 tracks)");
+
+        /* the Record button (scene 8): the FM-1's own REC arm; its light is the FM-1's state */
+        lpt_cc(96, 127);                             /* a tap on Note: back to Note mode */
+        lpt_cc(96, 0);
+        transport_req = 2;
+        v14_blocks(4);
+        song.rec = 0;
+        rec_wait = 0;
+        lpt_steps(1100);
+        jlapp_frame(&lp.app, &f);
+        check(f.led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color == JLAPP_RED_THIRD, "launchpad: Record is dim red while nothing is armed");
+        lpt_cc(19, 127);                             /* scene 8 */
+        lpt_cc(19, 0);
+        check(rec_wait == 1u && song.rec == 0u && !strcmp(lpt_said, "RECORD ON"), "launchpad: Record stopped: armed (rec_wait), as the REC key does");
+        lpt_steps(20);
+        jlapp_frame(&lp.app, &f);
+        check(f.led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color == JLAPP_RED, "launchpad: Record is lit RED when armed");
+        lpt_steps(1100);
+        jlapp_frame(&lp.app, &f);
+        check(f.led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color == JLAPP_RED && rec_wait == 1u, "launchpad: the light follows the FM-1's own state (armed): still RED after the hold");
+        lpt_cc(19, 127);
+        lpt_cc(19, 0);
+        check(rec_wait == 0u && song.rec == 0u, "launchpad: Record again: disarmed");
+        lpt_steps(1100);
+        jlapp_frame(&lp.app, &f);
+        check(f.led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color == JLAPP_RED_THIRD, "launchpad: dim red again");
+        rec_wait = 1;                                /* armed by the panel's REC key: the light follows */
+        lpt_steps(30);
+        jlapp_frame(&lp.app, &f);
+        check(f.led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color == JLAPP_RED, "launchpad: armed from the panel: the button is lit");
+        rec_wait = 0;
+        song.rec = 1u << TRK_DRUM;                   /* recording */
+        lpt_steps(30);
+        jlapp_frame(&lp.app, &f);
+        check(f.led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color == JLAPP_RED, "launchpad: recording: the button is lit");
+        lpt_cc(19, 127);                             /* a press while recording: off */
+        lpt_cc(19, 0);
+        check(song.rec == 0u && rec_wait == 0u, "launchpad: Record while recording: the take ends");
+        lpt_steps(1100);
+
+        /* the drum pads record a hit: armed and stopped, the first lane pad starts the take and its hit lands on step 1 (the way a MIDI key's does) */
+        lpt_cc(97, 127);
+        lpt_cc(97, 0);
+        check(lp.app.mode == JLAPP_MODE_STEP, "launchpad: Custom: a step mode again");
+        memset(trk[TRK_DRUM].dstep, 0, sizeof trk[TRK_DRUM].dstep);
+        lpt_cc(19, 127);
+        lpt_cc(19, 0);
+        check(rec_wait == 1u, "launchpad: armed in a step mode (the same button on every page)");
+        lpt_pad(0, 0, 100);                          /* lane 1 (the kick): the hit starts the transport and is recorded */
+        for (k = 0; k < 20u && !song.playing; k++)
+            v14_blocks(2);
+        v14_blocks(8);
+        lpt_pad(0, 0, 0);
+        v14_blocks(40);
+        check(song.playing && song.rec == (1u << TRK_DRUM) && rec_wait == 0u && dstep_mask(&trk[TRK_DRUM].dstep[0]) & 1u, "launchpad: Record armed, a lane pad: the take starts and the hit is recorded on step 1");
+        lpt_steps(30);
+        jlapp_frame(&lp.app, &f);
+        check(f.led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color == JLAPP_RED, "launchpad: recording: lit");
+        lpt_pad(1, 1, 100);                          /* running and recording: a lane pad plays (to be recorded) */
+        v14_blocks(2);
+        check(lu.nheld == 1u && lu.held[0].note == 5u, "launchpad: while recording the lane pads play with the transport running");
+        lpt_pad(1, 1, 0);
+        v14_blocks(40);
+        lpt_cc(19, 127);
+        lpt_cc(19, 0);
+        check(song.rec == 0u, "launchpad: off");
+        lpt_pad(1, 1, 100);                          /* running, not recording: a lane pad only selects (as the drum pads do) */
+        v14_blocks(2);
+        check(lu.nheld == 0u, "launchpad: running and not recording the lane pads do not play");
+        lpt_pad(1, 1, 0);
+        transport_req = 2;
+        v14_blocks(4);
+        memset(trk[TRK_DRUM].dstep, 0, sizeof trk[TRK_DRUM].dstep);
+        song.rec = 0;
+        rec_wait = 0;
+        lpt_cc(96, 127);
+        lpt_cc(96, 0);
+        lp.app.n.track = 0;
+        song.sel = 0;
+        lpt_steps(1100);
+    }
 
     /* detach: what the pads held ends, nothing more goes out */
     lpt_pad(2, 2, 100);

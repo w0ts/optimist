@@ -94,6 +94,9 @@ static void lp_act(const struct jlapp_act *a)
     case JLAPP_ACT_MUTE:
         lu_mute_set(a->op, a->note | (uint32_t)a->step << 8);
         return;
+    case JLAPP_ACT_RECORD:                       /* the Record button: vel 1 arm, 0 off */
+        lu_rec(a->vel);
+        return;
     case JLAPP_ACT_TRANSPORT:
     case JLAPP_ACT_DN2_TRANSPORT:                /* (the FM-1 leads its transport: a toggle, or jdl_transport_op's 0 stop 1 play) */
         lu_transport(a->kind == JLAPP_ACT_TRANSPORT ? !song.playing : a->vel == JDL_TR_PLAY);
@@ -108,7 +111,7 @@ static void lp_act(const struct jlapp_act *a)
         lp_clips_news();
         return;
 #endif
-    default:                                     /* RECORD, ERASE, PATTERN, CHAIN: not on the FM-1 (compiled away: jank_fm1.h) */
+    default:                                     /* ERASE, PATTERN, CHAIN: not on the FM-1 (compiled away: jank_fm1.h) */
         return;
     }
 }
@@ -122,6 +125,7 @@ static void lp_news(uint32_t now)
     size_t i, n;
     while ((n = lu_played(b, sizeof b / sizeof b[0])) != 0)   /* the notes played: the lights, every pass */
         jlapp_on_push(&lp.app, b, n);
+    jlapp_set_record(&lp.app, 1, 1, lu_rec_bits(), 0);   /* the Record button's light: the FM-1's own arm and take, every pass (the panel's REC key moves it too) */
     if (song.playing != lp.playing_seen) {      /* the start / stop button */
         lp.playing_seen = song.playing;
         jlapp_set_transport(&lp.app, song.playing);
@@ -182,6 +186,9 @@ static void lp_attach(const char *name)
     jlapp_set_dn2(&lp.app, 1);
     jlapp_set_live(&lp.app, JDL_LIVE, 1, 1);     /* (it plays, it can be read) */
     jlapp_set_mixer_writes(&lp.app, 1);
+#if FELUCCA_DRUMS                                /* (a build without the drum track has 4 parts: jank's Digitone-style layout) */
+    jlapp_set_lane_layout(&lp.app, 1);           /* (the User 2026-11-29: the drum pads' parts row and lanes, 4 tracks in Note mode: jank docs/launchpad.md "The parts and lanes layout") */
+#endif
     jlapp_set_loop_unit(&lp.app, 1, 1, NSTEP, 1); /* (the sequencer loops a range of steps, a loop for each track: seq.c trk_loop; a clip can be lengthened up to NSTEP = 64 steps) */
     lu_tap(1);
 }

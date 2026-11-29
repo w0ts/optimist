@@ -5,7 +5,8 @@
  * Included by launchpad.c after jank's headers.
  *
  * jank's tracks (owner 2026-11-26, "4 + 11"): 0..2 the parts, 3 the drum track as a whole (a note is the lane whose instrument it
- * is, as the FM-1's MIDI input plays it), 4..14 its lanes 0..10 (14 the ACCENT lane: no sound, no mute, no pan): a lane track's
+ * is, as the FM-1's MIDI input plays it), 4..14 its lanes 0..10 (14 the ACCENT lane: no sound, no mute, no pan; the pads show lanes
+ * 0..9, the User's layout of 2026-11-29: jlapp_set_lane_layout in lp_attach): a lane track's
  * notes are its hits whatever their pitch; its steps, mute, solo, pan and VOL (its sound's LEVEL edit, -24..+6 dB) are the lane's;
  * its length and its clips the drum track's. The writes go where the panel's and the web editor's go (an undo level a track for
  * the steps), so the screen and the editor's live sync follow. */
@@ -18,6 +19,9 @@
 #define LU_DB_MIN (-24)
 #define LU_DB_MAX 6
 _Static_assert(LU_TRACKS <= JLN_TRACKS && LU_TRACKS <= JDL_TRACKS, "jank's core has a track for each of the FM-1's tracks and lanes");
+#if FELUCCA_DRUMS
+_Static_assert(JLN_PARTS == NPART && JLN_DRUM_TRACK == TRK_DRUM && JLN_LANE0 == LU_LANE0 && JLN_LANES == DRUM_LANES, "jank's parts and lanes layout (jank_lpunit.h) is the FM-1's: 3 parts, the drum track, its 10 lanes");
+#endif
 
 static struct {
     struct { uint8_t trk, note, off; } held[LU_HELD];   /* off: to end, the ring had no room yet */
@@ -283,6 +287,36 @@ static void lu_mute_set(uint32_t solo, uint32_t mask)   /* the whole new mask ov
         else
             dlm_set_mute(l, (int)(mask >> (LU_LANE0 + l) & 1u));
     }
+}
+
+/* ------------------------------------------------------------------ record --- */
+/* The Record button (scene 8) is the REC key's own arm, the one op_input.c op_rec makes (without its hold ring: a hold there clears the
+ * take): playing, record now on the selected track (rec_begin: song.rec); stopped, armed: the first note played on the selected track
+ * starts the take (rec_wait). The pads' notes come through input_on / drum_input, so they are recorded as the panel's and MIDI keys' are
+ * (seq.c rec_note, rec_hit); a pad that selects a track moves the arm there (rec_follow). A free take (ft_on) is closed by the REC key
+ * only: the button does not touch it (it shows it, lit). */
+static void lu_rec(uint32_t on)
+{
+    if (ft_on)
+        return;
+    if (!on) {
+        song.rec = 0;
+        rec_wait = 0;
+    } else if (!song.rec && !rec_wait) {
+        if (song.playing && arrangement_enabled) {
+            ui_message("STOP THE SONG FIRST");
+            return;
+        }
+        arrangement_enabled = 0;
+        if (song.playing)
+            rec_begin();
+        else
+            rec_wait = 1;
+    }
+}
+static uint8_t lu_rec_bits(void)                 /* jank's JDL_REC_*: armed (waits for a note), recording (a take, or the free take) */
+{
+    return (uint8_t)((rec_wait ? JDL_REC_ARMED : 0u) | (song.rec != 0u || ft_on ? JDL_REC_RECORDING : 0u));
 }
 
 /* ------------------------------------------------------------------ transport, clips, scenes --- */

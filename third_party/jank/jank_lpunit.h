@@ -29,8 +29,25 @@
 #ifndef JLAPP_FIXED_VEL
 #define JLAPP_FIXED_VEL 1              /* the scale page's pad 3 switches fixed velocity (and the Mini MK3 / MK2 play fixed); 0: dark, does nothing, compiled away */
 #endif
+/* The parts and lanes layout (the FM-1, 2026-11-29; a unit turns it on at run time with jlapp_set_lane_layout, default OFF, the Digitone's layout then as ever): the unit's tracks are
+ * JLN_PARTS synth parts (tracks 0..JLN_PARTS-1), the drum track as a whole (track JLN_DRUM_TRACK) and the drum track's lanes, each a track of its own from JLN_LANE0 on (JLN_LANES of them). */
+#ifndef JLN_PARTS
+#define JLN_PARTS 3u
+#endif
+#ifndef JLN_DRUM_TRACK
+#define JLN_DRUM_TRACK 3u
+#endif
+#ifndef JLN_LANE0
+#define JLN_LANE0 4u
+#endif
+#ifndef JLN_LANES
+#define JLN_LANES 10u
+#endif
 #if JLN_TRACKS < 1 || JLN_TRACKS > 16
 #error "JLN_TRACKS: 1..16"
+#endif
+#if JLN_LANE0 + JLN_LANES > 16 || JLN_PARTS > JLN_DRUM_TRACK || JLN_LANES > 12
+#error "JLN_PARTS / JLN_DRUM_TRACK / JLN_LANE0 / JLN_LANES: parts before the drum track, its lanes 12 at most, all within 16 tracks"
 #endif
 
 /* track t is past the unit's last one: the pads name up to 16 (two rows of 8, the 4x4 quadrant, the mixer's two banks). Constant 0 with 16 tracks */

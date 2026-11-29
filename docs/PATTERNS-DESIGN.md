@@ -213,3 +213,19 @@ io/launchpad/lp_unit.c `lu_loop`: one track's, or every track's for the whole-pa
   The loop phase counts from the pattern's start (`org`), so a loop of 16 steps starts on its top at multiples of 16 steps after the pattern's step 1, not at the moment it was set.
   A TIE on the loop's top has nothing to hold (the note before it is outside the loop). No new variable divide: the audit's list is unchanged.
 - Tests: `tests/seq_loop_test.c` (steps, any start, the extension), the loop cases of `patterns_seq_test.c` and `launchpad_test.h` (the acts, the extension, NSTEP).
+
+## 11. The Launchpad's track layout and its Record button (2026-11-29, the User)
+
+jank's core has a **parts and lanes layout** (`jlapp_set_lane_layout`, default off; jank docs/launchpad.md "The parts and lanes layout"); `io/launchpad/launchpad.c` `lp_attach` turns it on (a build with
+FELUCCA_DRUMS). jank's tracks stay the 15 of lp_unit.c (0..2 the parts, 3 the drum track, 4..14 the lanes), so the acts, the mixer and the steps are as before; only the pads change:
+
+- **Drum step mode, lower left 4x4:** the top row P1 P2 P3 (light blue 37, the chosen one bright, the others 39), under it the drum track's 10 lanes (yellow 13, the lane shown green 21, one that
+  sounds or is down red 5), the kick (lane 0) bottom left, left to right and then upward; two pads spare. A lane pad is `SELECT` with the lane's track (`track_select(TRK_DRUM)`: the panel's selection
+  follows) and `TRACK_ON` / `TRACK_OFF` (`lu_play`: the lane's hit through `ednote_push`, as a MIDI key's); the ACCENT lane has no pad. A part pad is a `SELECT`.
+- **Note mode and the arrows:** the 4 tracks only (the track pads: 3 light blue, the drum track yellow). The melodic step mode shows the lane pads instead of its keyboard while the drum track (or a lane) is current.
+- **Record = scene button 8** (`JLAPP_ACT_RECORD`, `lp_unit.c lu_rec`): the REC key's own arm without its hold ring: playing, `rec_begin()` (`song.rec` for the selected track); stopped, `rec_wait = 1`, and the
+  first note on the selected track starts the take (`arm_start`); a press while armed or recording clears both. During a free take (`ft_on`) it does nothing (the REC key closes it) and shows red. In SONG mode
+  while playing it says STOP THE SONG FIRST. The light is the FM-1's state each pass (`lu_rec_bits` -> `jlapp_set_record`: `rec_wait` armed, `song.rec` or a free take recording): red, dim red when off. The
+  pads' notes are `input_on` / `drum_input` calls (ednote.c), so they are recorded as the panel's and MIDI keys' are (`rec_note`, `rec_hit`); with the layout on the quadrant's pads also play while the transport
+  runs when Record is lit (jank: `jlst_ctx.recording`), otherwise they only select, as the drum pads always did. Pages: Note, both step modes, the scale page, the colour chart; not the mixer, not the clips page.
+- Tests: `launchpad_test.h` (the pad positions, the part pads, the arrows, Record arming, its light, a recorded hit on step 1).
