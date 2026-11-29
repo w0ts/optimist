@@ -2972,6 +2972,89 @@ static void wipe_tests(void)
     release(B_OCTUP);
     reset_ui();
 }
+static uint32_t wiped_steps(const track_t *t, uint32_t n)       /* steps of 0..n-1 that are no note now */
+{
+    uint32_t k, w = 0;
+    for (k = 0; k < n; k++)
+        w += t->step[k].time != ST_NOTE;
+    return w;
+}
+static void wipe_ext_tests(void)
+{   /* the Launchpad's Delete (io/launchpad/lp_unit.c lu_erase -> seq.c seq_wipe_ext): the panel's wipe, asked by a held pad button instead of SHIFT2 + REC. (The sequencer runs in the frames: the
+     * step under the playhead at the start is the one wiped first, so the checks count steps, and the entering of the next step is made by hand, as the panel's test does) */
+    track_t *t = &trk[0], *d = &trk[TRK_DRUM];
+    uint32_t k, w, left;
+    reset_ui();
+    song.sel = 0;
+    for (k = 0; k < 16u; k++)
+        t->step[k].time = ST_NOTE, t->step[k].n = 1, t->step[k].note[0] = (uint8_t)(48 + k);
+    song.playing = 1;
+    t->seq_abs = 0;
+    t->seq_idx = 4;
+    frames(3);
+    check(!erasing(t) && wiped_steps(t, 16) == 0, "Launchpad Delete never held: nothing is erased (the sequencer's check is one flag test, off)");
+    seq_wipe_ext(1, 0u, ~0u);                           /* Delete held on part 1 */
+    frames(2);
+    w = wiped_steps(t, 16);
+    check(!strncmp(ui.msg, "WIPING", 6) && w >= 1u && w < 8u && erasing(t), "Launchpad Delete held, playing: the step under the playhead is wiped, said");
+    t->seq_idx = 14;
+    erase_step(t, 14);                                  /* (the sequencer entering the next step, before it sounds: seq.c seq_tick) */
+    check(t->step[14].time == ST_REST && t->step[15].time == ST_NOTE, "... a step the sequencer enters while held: gone as it passes, the one after stays until entered");
+    seq_wipe_ext(0, 0u, 0u);
+    frames(2);
+    t->seq_idx = 15;
+    erase_step(t, 15);
+    check(!erasing(t) && t->step[15].time == ST_NOTE && !strncmp(ui.msg, "WIPE DONE", 9), "Delete let go: the wipe ends, the next step is left alone");
+    check(undo_apply(0), "... one undo level for the pass");
+    left = 16u - wiped_steps(t, 16);
+    check(left == 16u, "... it brings every wiped step back");
+    /* stopped: held Delete waits for the start; another selected track: not the one it was pressed on */
+    song.playing = 0;
+    t->seq_abs = SEQ_NONE;
+    seq_wipe_ext(1, 0u, ~0u);
+    frames(2);
+    check(wiped_steps(t, 16) == 0 && !erasing(t), "stopped: held Delete wipes nothing (it would clear the whole pattern)");
+    song.playing = 1;
+    t->seq_abs = 0;
+    frames(3);
+    check(erasing(t) && wiped_steps(t, 16) >= 1u, "... the transport starts with Delete held: the wipe starts");
+    song.sel = 1;
+    frames(2);
+    check(!erasing(t) && !erasing(&trk[1]), "... another track selected meanwhile: it is not wiped with the old one's mask");
+    seq_wipe_ext(0, 0u, 0u);
+    frames(2);
+    /* the drum track: a lane's hits alone, or all its lanes */
+    song.sel = TRK_DRUM;
+    song.playing = 1;
+    d->seq_abs = 0;
+    for (k = 0; k < 8u; k++) {
+        dstep_set(&d->dstep[k], 0, LV_NORM, 0);
+        dstep_set(&d->dstep[k], 1, LV_NORM, 0);
+    }
+    seq_wipe_ext(1, TRK_DRUM, 1u << 1);                 /* Delete held on lane 2 */
+    frames(2);
+    d->seq_idx = 3;
+    erase_step(d, 3);
+    for (k = 0, w = 0, left = 0; k < 8u; k++) {
+        left += (dstep_mask(&d->dstep[k]) & 1u) != 0u;
+        w += !(dstep_mask(&d->dstep[k]) >> 1 & 1u);
+    }
+    check(left == 8u && w >= 2u, "Delete on a lane: that lane's hits go (the playhead's step, and as it passes), the other lane's all stay");
+    seq_wipe_ext(0, 0u, 0u);
+    frames(2);
+    d->seq_idx = 4;
+    seq_wipe_ext(1, TRK_DRUM, ~0u);                     /* Delete held on the drum track as a whole */
+    frames(2);
+    d->seq_idx = 4;
+    erase_step(d, 4);
+    check(dstep_mask(&d->dstep[4]) == 0u, "Delete on the drum track: every lane's hit goes as the playhead enters the step");
+    seq_wipe_ext(0, 0u, 0u);
+    frames(2);
+    track_defaults_steps(TDRUM);
+    song.playing = 0;
+    t->seq_abs = d->seq_abs = SEQ_NONE;
+    reset_ui();
+}
 static void song_tests(void)
 {
     uint32_t r, n;
@@ -4642,6 +4725,7 @@ int main(int argc, char **argv)
     combo_tests();
     drumkit_popup_tests();
     wipe_tests();
+    wipe_ext_tests();
     pick_quiet_tests();
     song_tests();
     shortcut_tests();

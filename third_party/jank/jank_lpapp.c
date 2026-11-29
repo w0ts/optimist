@@ -57,9 +57,12 @@ void jlapp_init(struct jlapp *a, const struct jln_scale *scale)
 
 static void say_chart_page(struct jlapp *a) { jlapp_say(a, "COLOURS %u-%u", (unsigned)a->palette_page * 64u, (unsigned)a->palette_page * 64u + 63u); }
 
+static void lapp_sync_step_kind(struct jlapp *a);
+
 void jlapp_tick(struct jlapp *a, uint32_t now_ms)
 {
     a->now_ms = now_ms;
+    lapp_sync_step_kind(a);                 /* (the layout's step mode is the current track's, however the track changed) */
     if (a->sess_down && (uint32_t)(now_ms - a->sess_down_ms) >= JLAPP_SESSION_HOLD_MS) {   /* Session held: the colour chart (jank_lpapp.h), on its first page, while it is still down */
         a->sess_down = 0;
         a->palette_prev = a->mode;     /* it goes back to the mode it came from (the Session page too) */
@@ -539,9 +542,27 @@ static int step_holds(const struct jlapp *a)
     return 0;
 }
 
-/* Custom: from Note mode into the step mode last used (melodic at first), in a step mode to the other one */
+/* the step mode in force: with the parts and lanes layout (the FM-1) it follows the current track (the User 2026-11-29: "we autoswitch the stepseq based on the current track"): the drum
+ * track and its lanes DRUM, a part MELODIC. jlst derives it the same way from the track at every pad and frame (jank_lpstep.c kind_of), so no frame shows the old layout */
+static uint8_t lapp_step_kind_now(const struct jlapp *a)
+{
+    return a->lanes ? (a->n.track >= JLN_DRUM_TRACK ? JLST_DRUM : JLST_MELODIC) : a->step_kind;
+}
+
+static void lapp_sync_step_kind(struct jlapp *a)
+{
+    if (a->lanes)
+        a->step_kind = a->step.kind = lapp_step_kind_now(a);
+}
+
+/* Custom: from Note mode into the step mode last used (melodic at first), in a step mode to the other one. With the lanes layout it only enters the step mode: the mode is the track's, nothing is said */
 static void custom_button(struct jlapp *a)
 {
+    if (a->lanes) {
+        a->mode = JLAPP_MODE_STEP;
+        lapp_sync_step_kind(a);
+        return;
+    }
     if (a->mode == JLAPP_MODE_STEP)
         a->step_kind = a->step_kind == JLST_MELODIC ? JLST_DRUM : JLST_MELODIC;
     a->mode = JLAPP_MODE_STEP;
@@ -656,7 +677,7 @@ static size_t button_event(struct jlapp *a, const struct jlx_ev *ev, struct jlap
                 a->sess.half = (uint8_t)down;
                 jlapp_say(a, "%s", JLAPP_HALF_NAME(down));
             }
-        } else if (!(a->mode == JLAPP_MODE_STEP && a->step_kind == JLST_DRUM)) {   /* the octave; drum step has none */
+        } else if (!(a->mode == JLAPP_MODE_STEP && lapp_step_kind_now(a) == JLST_DRUM)) {   /* the octave; drum step has none */
             jln_octave_step(&a->n, down ? -1 : 1);
             jlapp_say(a, "OCTAVE %u", (unsigned)a->n.octave);
         }
@@ -724,7 +745,7 @@ size_t jlapp_pump_acts(struct jlapp *a, struct jlapp_act *out, size_t max)
 }
 
 /* the scene buttons (Launchpad 95's Note mode): 5 starts / stops the transport; the others have no job yet. In the mixer they pick the view (jank_lpmix.h) */
-/* Delete (scene 6), held: the Digitone erases the track's steps as its own playhead passes (LIVE ERASE); let go ends it, in any mode (it can be held into the mixer) */
+/* Delete (scene 4), held: the Digitone erases the track's steps as its own playhead passes (LIVE ERASE); let go ends it, in any mode (it can be held into the mixer) */
 static size_t delete_button(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
 {
     if (!ev->value) {
@@ -810,6 +831,31 @@ static size_t start_stop(struct jlapp *a, struct jlapp_act *out, size_t max)
     return jlapp_act(out, JLAPP_ACT_TRANSPORT, a->n.track, 0);
 }
 
+/* UNDO (scene 1) / REDO (scene 2): one act per press when the unit has a level; else EMPTY and nothing else */
+static size_t lapp_undo_button(struct jlapp *a, int redo, struct jlapp_act *out, size_t max)
+{
+    if (!(redo ? a->can_redo : a->can_undo)) {
+        jlapp_say(a, "EMPTY");
+        return 0;
+    }
+    if (max < 1)
+        return 0;
+    a->undo_which = redo ? 2u : 1u;
+    a->undo_ms = a->now_ms;
+    if (redo)
+        a->can_undo = 1;               /* (the unit says its own state at the next pass) */
+    else
+        a->can_redo = 1;
+    jlapp_say(a, redo ? "REDO" : "UNDO");
+    return jlapp_act(out, redo ? JLAPP_ACT_REDO : JLAPP_ACT_UNDO, a->n.track, 0);
+}
+
+void jlapp_set_undo(struct jlapp *a, int can_undo, int can_redo)
+{
+    a->can_undo = can_undo != 0;
+    a->can_redo = can_redo != 0;
+}
+
 /* the scene buttons; a unit without Delete or Record (jank_lpunit.h JLAPP_ERASE, JLAPP_RECORD) has them dark, doing nothing */
 static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
 {
@@ -821,6 +867,8 @@ static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
             jlapp_say(a, "%s", VIEW_NAME[a->mix.view]);
         return 0;
     }
+    if (JLAPP_UNDO && (ev->idx == JLAPP_SIDE_UNDO || ev->idx == JLAPP_SIDE_REDO) && a->mode != JLAPP_MODE_SESSION)
+        return ev->value ? lapp_undo_button(a, ev->idx == JLAPP_SIDE_REDO, out, max) : 0;
     if (JLAPP_RECORD && ev->idx == JLAPP_SIDE_RECORD && ev->value && a->mode != JLAPP_MODE_SESSION)
         return record_button(a, out, max);
     if (ev->idx != JLAPP_SIDE_START_STOP || !ev->value)
@@ -887,7 +935,10 @@ static size_t lpx_acts(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
 
 size_t jlapp_on_lpx_acts(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
 {
-    size_t n = lpx_acts(a, ev, out, max);
+    size_t n;
+    lapp_sync_step_kind(a);                 /* (a track that changed some other way: the mode is already the track's) */
+    n = lpx_acts(a, ev, out, max);
+    lapp_sync_step_kind(a);
     if (FIXED_VEL(a))                  /* fixed velocity: every note the pads start plays at the track's own VEL (PLAY's velocity 0, docs/live-control.md 53) */
         for (size_t i = 0; i < n; ++i)
             if (out[i].kind == JLAPP_ACT_NOTE_ON)
@@ -925,6 +976,7 @@ void jlapp_on_active_track(struct jlapp *a, unsigned track)
     if (a->hold_on && (uint32_t)(a->now_ms - a->hold_ms) < JLAPP_FOLLOW_HOLD_MS)
         return;
     a->n.track = (uint8_t)track;
+    lapp_sync_step_kind(a);
     show_track(a);
 }
 
@@ -966,7 +1018,7 @@ void jlapp_set_beat(struct jlapp *a, int known, uint32_t tick16)
     refresh_clock(a);
 }
 
-size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[2])
+size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[JLST_WANT_MAX])
 {
     if (a->mode != JLAPP_MODE_STEP || a->live_state != JDL_LIVE)
         return 0;
@@ -978,6 +1030,7 @@ void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg) { jlst_on_page(&a
 void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track, unsigned max_len, int extend)
 {
     a->loop_ok = loop_ok != 0;
+    a->step.paged = !a->loop_ok;       /* page pads until the unit can loop */
     a->loop_per_track = per_track != 0;
     a->loop_extend = extend != 0;
     a->loop_max = (uint8_t)(max_len > 128u ? 128u : max_len);
@@ -1107,7 +1160,7 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
     } else if (a->mode == JLAPP_MODE_SESSION) {
         up = a->sess.half;
         down = !a->sess.half;
-    } else if (!(step && a->step_kind == JLST_DRUM)) {
+    } else if (!(step && lapp_step_kind_now(a) == JLST_DRUM)) {
         up = a->n.octave + 1u < jln_octaves(&a->n);
         down = a->n.octave > 0u;
     }
@@ -1120,7 +1173,7 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
     f->led[JLX_TOP0 + BUTTON_NOTE].color = on_off(a->mode == JLAPP_MODE_NOTE, JLAPP_COLOR_MODE, JLAPP_COLOR_MODE_DIM);
     /* A button that does something is always lit: dim when its mode is not on, full when it is (owner 2026-11-24). Custom leads to the step mode last used (melodic at
      * first): deep blue for melodic, yellow for drum (owner 2026-11-25). */
-    f->led[JLX_TOP0 + BUTTON_CUSTOM_IDX].color = a->step_kind == JLST_MELODIC ? on_off(step, JLAPP_COLOR_CUSTOM_MELODIC, JLAPP_COLOR_CUSTOM_MELODIC_DIM)
+    f->led[JLX_TOP0 + BUTTON_CUSTOM_IDX].color = lapp_step_kind_now(a) == JLST_MELODIC ? on_off(step, JLAPP_COLOR_CUSTOM_MELODIC, JLAPP_COLOR_CUSTOM_MELODIC_DIM)
                                                                               : on_off(step, JLAPP_COLOR_CUSTOM_DRUM, JLAPP_COLOR_CUSTOM_DRUM_DIM);
     /* the mixer's button (Launchpad 95's Mixer: MINT, dim when it is not on), always lit */
     f->led[JLX_TOP0 + BUTTON_CAPTURE_IDX].color = on_off(a->mode == JLAPP_MODE_MIXER, JLMX_COLOR_BUTTON, JLMX_COLOR_BUTTON_DIM);
@@ -1134,6 +1187,11 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
     if (a->mode != JLAPP_MODE_SESSION) {   /* the Session page: only start / stop (owner 2026-11-25: "rec and mute(delete/erase) should not be on session") */
         if (JLAPP_ERASE)               /* delete: bright while held */
             f->led[JLX_SIDE0 + JLAPP_SIDE_DELETE].color = on_off(a->erase_on, JLAPP_PINK, JLAPP_PINK_THIRD);
+        if (JLAPP_UNDO) {              /* undo / redo: dim, bright for a moment after a press that did something */
+            int flash = a->undo_which && (uint32_t)(a->now_ms - a->undo_ms) < JLAPP_UNDO_FLASH_MS;
+            f->led[JLX_SIDE0 + JLAPP_SIDE_UNDO].color = on_off(flash && a->undo_which == 1u, JLAPP_COLOR_UNDO, JLAPP_COLOR_UNDO_DIM);
+            f->led[JLX_SIDE0 + JLAPP_SIDE_REDO].color = on_off(flash && a->undo_which == 2u, JLAPP_COLOR_REDO, JLAPP_COLOR_REDO_DIM);
+        }
         if (JLAPP_RECORD && a->record_ok)   /* record: red armed / recording, dim red off, dark when the Digitone has none */
             f->led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color = on_off(a->record_on, JLAPP_RED, JLAPP_RED_THIRD);
     }

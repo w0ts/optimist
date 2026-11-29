@@ -3,14 +3,16 @@
  * (io/launchpad/launchpad.c includes it before jank's files; jank's core/jank_lpunit.h has the Digitone's defaults). jank's tracks:
  * the FM-1's 4, then the drum track's 11 lanes (15; the pads' parts and lanes layout is switched on at run time: jlapp_set_lane_layout
  * in launchpad.c); the clips page with its 4 columns (the patterns are per track); RECORD on (scene 8 arms the FM-1's own record,
- * 2026-11-29), no ERASE (its code gone, its button dark). */
+ * 2026-11-29), ERASE on (scene 6 held wipes the track as the sequencer plays: seq.c seq_wipe_ext), UNDO on (scenes 1 and 2: the
+ * panel's undo and redo, lu_undo). */
 #ifndef JANK_FM1_H
 #define JANK_FM1_H
 #define JLN_TRACKS 15u
 #define JLCL_TRACKS 4u
 #define JLAPP_CLIPS 1
 #define JLAPP_RECORD 1
-#define JLAPP_ERASE 0
+#define JLAPP_ERASE 1
+#define JLAPP_UNDO 1
 #define JLX_ONLY_X 1                   /* the Launchpad X only (the owner, 2026-11-26): no other model's table or SysEx */
 #define JLAPP_FIXED_VEL 0              /* no fixed velocity, no prefs (the owner, 2026-11-26) */
 #define JANK_LPSTR_H                   /* (memset, memcpy, memcmp: Optimist's unit has them declared already, the release renames them

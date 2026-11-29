@@ -458,7 +458,12 @@ static void wipe_frame(uint32_t held)
     if (!on)
         wipe_req = 0;
     int lane = is_drum(TSEL) && lane_picked();          /* (a drum lane picked: that lane's notes alone, as the REC ring) */
-    if (seq_wipe(on, lane ? 1u << lane_selected() : ~0u) && !was)
+    uint32_t lanes = lane ? 1u << lane_selected() : ~0u;
+    if (!on && seq_wipe_ext_get(&lanes)) {              /* the Launchpad's Delete held while playing: the same wipe (its track's lanes) */
+        on = 1;
+        lane = 0;
+    }
+    if (seq_wipe(on, lanes) && !was)
         ui_say("WIPING ", lane ? lane_name(lane_selected()) : trk_tag(song.sel));
     if (!on && was)
         ui_message("WIPE DONE (UNDO: SAVE + HOME)");

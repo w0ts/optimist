@@ -98,6 +98,13 @@ static void lp_act(const struct jlapp_act *a)
     case JLAPP_ACT_RECORD:                       /* the Record button: vel 1 arm, 0 off */
         lu_rec(a->vel);
         return;
+    case JLAPP_ACT_ERASE:                        /* the Delete button, held: vel 1 on, 0 off (the sequencer wipes the track's steps as it plays them) */
+        lu_erase(jt, a->vel);
+        return;
+    case JLAPP_ACT_UNDO:                         /* scenes 1 and 2: the panel's undo and redo */
+    case JLAPP_ACT_REDO:
+        lu_undo(a->kind == JLAPP_ACT_REDO);
+        return;
     case JLAPP_ACT_TRANSPORT:
     case JLAPP_ACT_DN2_TRANSPORT:                /* (the FM-1 leads its transport: a toggle, or jdl_transport_op's 0 stop 1 play) */
         lu_transport(a->kind == JLAPP_ACT_TRANSPORT ? !song.playing : a->vel == JDL_TR_PLAY);
@@ -112,21 +119,26 @@ static void lp_act(const struct jlapp_act *a)
         lp_clips_news();
         return;
 #endif
-    default:                                     /* ERASE, PATTERN, CHAIN: not on the FM-1 (compiled away: jank_fm1.h) */
+    default:                                     /* PATTERN, CHAIN: not on the FM-1 (compiled away: jank_fm1.h) */
         return;
     }
 }
 
 /* ------------------------------------------------------------------ the unit's news --- */
+static void lp_undo_news(void)                   /* UNDO and REDO act only when the panel's history has a level: told every pass and before each press, so a press right after an edit finds it */
+{
+    jlapp_set_undo(&lp.app, undo_can(0), undo_can(1));
+}
 static void lp_news(uint32_t now)
 {
     struct jdl_note b[8];
-    uint8_t want[2];
+    uint8_t want[JLST_WANT_MAX];
     uint32_t k = lu_trk(lp.app.n.track), sel = song.sel, abs;
     size_t i, n;
     while ((n = lu_played(b, sizeof b / sizeof b[0])) != 0)   /* the notes played: the lights, every pass */
         jlapp_on_push(&lp.app, b, n);
     jlapp_set_record(&lp.app, 1, 1, lu_rec_bits(), 0);   /* the Record button's light: the FM-1's own arm and take, every pass (the panel's REC key moves it too) */
+    lp_undo_news();
     if (song.playing != lp.playing_seen) {      /* the start / stop button */
         lp.playing_seen = song.playing;
         jlapp_set_transport(&lp.app, song.playing);
@@ -227,6 +239,7 @@ static void lp_in(uint32_t pkt)
     if ((cin != 0x8u && cin != 0x9u && cin != 0xBu) || !jlx_decode(p + 1, &ev))   /* (Note Off, Note On, CC) */
         return;
     jlapp_tick(&lp.app, fm1_ms);
+    lp_undo_news();
     made = jlapp_on_lpx_acts(&lp.app, &ev, acts, JLAPP_ACTS_MAX);
     for (i = 0; i < made; i++)
         lp_act(&acts[i]);

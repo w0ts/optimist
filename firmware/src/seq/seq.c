@@ -1656,6 +1656,25 @@ static int seq_wipe(int on, uint32_t lanes)
     return wipe_on;
 }
 
+/* The Launchpad's Delete (io/launchpad/lp_unit.c lu_erase): held, it wipes the track it was pressed on exactly as the panel's wipe does (the same masks, the same
+ * tick check `erasing`, one undo level for the pass). The UI's wipe_frame joins the two requests, so each frame one seq_wipe call decides: the panel's wins, else this
+ * one while the transport plays and the track is still the selected one. */
+static uint8_t wipe_ext_on, wipe_ext_trk;
+static uint32_t wipe_ext_lanes;
+static void seq_wipe_ext(int on, uint32_t trk, uint32_t lanes)
+{
+    wipe_ext_on = (uint8_t)(on != 0);
+    wipe_ext_trk = (uint8_t)trk;
+    wipe_ext_lanes = lanes;
+}
+static int seq_wipe_ext_get(uint32_t *lanes)
+{
+    if (!wipe_ext_on || !song.playing || song.sel != wipe_ext_trk)
+        return 0;
+    *lanes = wipe_ext_lanes;
+    return 1;
+}
+
 /* ------------------------------------------------------------- arp --- */
 /* where each track's held[i] came from, so the arp maps it again as it plays (arp_next: TRN, ROOT, SCALE, QNT as they
  * are now; SLOOP 2.6 d30d655, after Felucca 1.5 #191). held_key: the key + 1 (bits 0..4) and the octave buttons then

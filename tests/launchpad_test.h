@@ -72,11 +72,11 @@ static uint32_t lpt_loop_col(uint32_t i)
     jlapp_frame(&lp.app, &f);
     return f.led[JLX_PAD0 + (3u - i / 4u) * 8u + 4u + i % 4u].color;
 }
-static void lpt_loop_map(char m[9])                /* blocks 0..7: '.' dark, 'G' bright, 't' third, 'n' dim (can be made), '?' other */
+static void lpt_loop_map(char m[9])                /* blocks 0..7: '.' dark, 'G' WHITE (the active section: the User 2026-11-29), '?' other */
 {
     for (uint32_t i = 0; i < 8u; i++) {
         uint32_t c = lpt_loop_col(i);
-        m[i] = c == 0u ? '.' : c == JLST_COLOR_PAGE_ON ? 'G' : c == JLST_COLOR_PAGE_LOOP ? 't' : c == JLST_COLOR_BLOCK_NEW ? 'n' : '?';
+        m[i] = c == 0u ? '.' : c == JLST_COLOR_SECTION ? 'G' : '?';
     }
     m[8] = 0;
 }
@@ -112,8 +112,8 @@ static void lpt_loop_tests(void)
     for (p = 0; p < 3u; p++)
         for (l = 0; l < 3u; l++) {
             uint32_t pass = passes[p], len = lens[l];
-            const char *dt = len == 16u ? "GGnnnnnn" : len == 48u ? "GGGGttnn" : "GGGGtttt";   /* (no loop) */
-            const char *d8 = len == 16u ? "G.nnnnnn" : len == 48u ? "G.....nn" : "G.......";    /* steps 1-8 */
+            const char *dt = len == 16u ? "GG......" : len == 48u ? "GGGGGG.." : "GGGGGGGG";   /* (no loop) */
+            const char *d8 = len == 16u ? "G......." : len == 48u ? "G......." : "G.......";    /* steps 1-8 */
             char what[64];
             lpt_loop_clip(len);
             {   char m[9]; lpt_loop_map(m); check(!strcmp(m, dt), "launchpad loop: a clip with no loop: its blocks lit, the view bright, the rest of what can be made dim"); }
@@ -130,7 +130,7 @@ static void lpt_loop_tests(void)
                 {   struct lpt_ev e[] = {{0, (uint8_t)a, 100}, {40, (uint8_t)b, 100}, {200, (uint8_t)(k & 2u ? a : b), 0}, {230, (uint8_t)(k & 2u ? b : a), 0}};
                     lpt_play(e, 4, pass);
                     snprintf(what, sizeof what, "%u steps, pass %u: pads 1+2 (order %u)", (unsigned)len, (unsigned)pass, (unsigned)k);
-                    lpt_loop_expect(what, 0, len == 16u ? 0u : 16u, len == 16u ? dt : len == 48u ? "GG....nn" : "GG......");
+                    lpt_loop_expect(what, 0, len == 16u ? 0u : 16u, len == 16u ? dt : len == 48u ? "GG......" : "GG......");
                 }
             }
             /* pad 1 and pad 3: three rows */
@@ -139,37 +139,187 @@ static void lpt_loop_tests(void)
                 lpt_play(e, 4, pass);
                 snprintf(what, sizeof what, "%u steps, pass %u: pads 1+3", (unsigned)len, (unsigned)pass);
                 if (len == 16u)                      /* pad 3 is past the clip: it becomes 24 steps (the whole of it: no loop) */
-                    lpt_loop_expect(what, 0, 0, "GGGnnnnn"), check(trk[0].p[P_SLEN] == 24, "launchpad loop: pads 1+3 on a 16-step clip lengthen it to 24 steps");
+                    lpt_loop_expect(what, 0, 0, "GGG....."), check(trk[0].p[P_SLEN] == 24, "launchpad loop: pads 1+3 on a 16-step clip lengthen it to 24 steps");
                 else
-                    lpt_loop_expect(what, 0, 24, len == 48u ? "GGG...nn" : "GGG.....");
+                    lpt_loop_expect(what, 0, 24, len == 48u ? "GGG....." : "GGG.....");
             }
             /* pad 2 alone, then a double tap on pad 2: steps 9-16 */
             lpt_loop_clip(len);
             {   struct lpt_ev e[] = {{0, 1, 100}, {70, 1, 0}, {1000, 1, 100}, {1080, 1, 0}, {1300, 1, 100}, {1380, 1, 0}};
                 lpt_play(e, 6, pass);
                 snprintf(what, sizeof what, "%u steps, pass %u: pad 2 alone, then a double tap on it", (unsigned)len, (unsigned)pass);
-                lpt_loop_expect(what, 8, 8, len == 16u ? ".Gnnnnnn" : len == 48u ? ".G....nn" : ".G......");
+                lpt_loop_expect(what, 8, 8, len == 16u ? ".G......" : len == 48u ? ".G......" : ".G......");
             }
         }
     /* an extension past the end: a 16-step clip, pads 3 + 4 (steps 17-32), then a double tap on pad 6 (steps 41-48) */
     lpt_loop_clip(16);
     {   struct lpt_ev e[] = {{0, 2, 100}, {40, 3, 100}, {200, 3, 0}, {240, 2, 0}};
         lpt_play(e, 4, 16);
-        lpt_loop_expect("16 steps, pads 3+4: the clip becomes 32 and loops 17-32", 16, 16, "..GGnnnn");
+        lpt_loop_expect("16 steps, pads 3+4: the clip becomes 32 and loops 17-32", 16, 16, "..GG....");
         check(trk[0].p[P_SLEN] == 32, "launchpad loop: the clip is 32 steps now");
     }
     {   struct lpt_ev e[] = {{0, 5, 100}, {70, 5, 0}, {250, 5, 100}, {320, 5, 0}};
         lpt_play(e, 4, 16);
-        lpt_loop_expect("a double tap on pad 6 past the end: the clip becomes 48, loops 41-48", 40, 8, ".....Gnn");
+        lpt_loop_expect("a double tap on pad 6 past the end: the clip becomes 48, loops 41-48", 40, 8, ".....G..");
         check(trk[0].p[P_SLEN] == 48, "launchpad loop: the clip is 48 steps now");
     }
     /* the whole clip clears the loop; the DN2-style flag off is jank's tests' */
     {   struct lpt_ev e[] = {{0, 0, 100}, {40, 5, 100}, {200, 5, 0}, {240, 0, 0}};
         lpt_play(e, 4, 16);
-        lpt_loop_expect("pads 1+6 on a 48-step clip: all of it: no loop", 0, 0, "GGGGttnn");
+        lpt_loop_expect("pads 1+6 on a 48-step clip: all of it: no loop", 0, 0, "GGGGGG..");
     }
     trk[0].lp_len = 0;
     trk[0].p[P_SLEN] = 16;
+}
+
+/* the active section is the view (the User 2026-11-29): the top left step pad is the section's first step; a single short press on a loop pad changes nothing; the quadrant is white */
+static void lpt_toggle(uint32_t row, uint32_t col)   /* a step pad pressed and let go */
+{
+    lpt_pad(row, col, 100);
+    lpt_pad(row, col, 0);
+}
+static void lpt_view_tests(void)
+{
+    char m[9];
+    uint32_t i;
+    lpt_loop_clip(48);
+    for (i = 0; i < NSTEP; i++)
+        trk[0].step[i].n = 0, trk[0].step[i].time = ST_REST;
+    {   struct lpt_ev e[] = {{0, 1, 100}, {40, 2, 100}, {200, 2, 0}, {240, 1, 0}};
+        lpt_play(e, 4, 16);                      /* pads 2 + 3: steps 9-24 */
+    }
+    lpt_steps(1500);
+    lpt_loop_map(m);
+    check(trk[0].lp_start == 8u && trk[0].lp_len == 16u && !strcmp(m, ".GG....."), "launchpad view: pads 2+3 loop steps 9-24, the quadrant shows only those two blocks, in white");
+    lpt_toggle(7, 0);                            /* the top left step pad */
+    check(trk[0].step[8].n == 1u && trk[0].step[0].n == 0u, "launchpad view: the top left pad is step 9 (the section's first step)");
+    lpt_toggle(7, 7);
+    lpt_toggle(6, 7);
+    check(trk[0].step[15].n == 1u && trk[0].step[23].n == 1u, "launchpad view: the top row is steps 9-16, the second row 17-24");
+    lpt_toggle(5, 0);                            /* step 25: outside the section, a dark pad */
+    lpt_toggle(4, 7);
+    check(trk[0].step[24].n == 0u && trk[0].step[39].n == 0u, "launchpad view: the pads past the section (steps 25-40) are dark and do nothing");
+    lpt_pad(2, 7, 100);                          /* a single short press on pad 8 (block 7): nothing at all */
+    lpt_steps(80);
+    lpt_pad(2, 7, 0);
+    lpt_steps(1500);
+    lpt_loop_map(m);
+    lpt_toggle(7, 0);
+    check(trk[0].lp_start == 8u && trk[0].lp_len == 16u && !strcmp(m, ".GG.....") && trk[0].step[8].n == 0u, "launchpad view: a single short press on a loop pad changes nothing (no loop change, no paging: the top left pad is still step 9)");
+    {   struct lpt_ev e[] = {{0, 0, 100}, {40, 7, 100}, {200, 7, 0}, {240, 0, 0}};
+        lpt_play(e, 4, 16);                      /* pads 1 + 8: the whole clip's blocks 0..7, on a clip of 48 steps: all of it: the loop clears (and the clip is lengthened to 64) */
+    }
+    lpt_steps(1500);
+    check(trk[0].lp_len == 0u, "launchpad view: no loop again");
+    lpt_toggle(7, 0);
+    check(trk[0].step[0].n == 1u, "launchpad view: no loop: the top left pad is step 1");
+    trk[0].step[0].n = 0;
+    /* a section longer than 32 steps shows its first 32; the rest is reached by looping it */
+    lpt_loop_clip(64);
+    {   struct lpt_ev e[] = {{0, 1, 100}, {40, 7, 100}, {200, 7, 0}, {240, 1, 0}};
+        lpt_play(e, 4, 16);                      /* pads 2..8: steps 9-64, 56 steps */
+    }
+    lpt_steps(1500);
+    lpt_toggle(7, 0);
+    lpt_toggle(4, 7);
+    check(trk[0].lp_start == 8u && trk[0].lp_len == 56u && trk[0].step[8].n == 1u && trk[0].step[39].n == 1u, "launchpad view: a 56-step section: its first step top left, 32 steps visible (9-40)");
+    for (i = 0; i < NSTEP; i++)
+        trk[0].step[i].n = 0;
+    trk[0].lp_len = 0;
+    trk[0].p[P_SLEN] = 16;
+    lpt_steps(1500);
+}
+
+/* Delete (scene 4, CC 59), Undo (scene 1, CC 89) and Redo (scene 2, CC 79) on the FM-1 (the User 2026-11-29) */
+static uint32_t lpt_side(uint32_t i)
+{
+    struct jlx_frame f;
+    jlapp_frame(&lp.app, &f);
+    return f.led[JLX_SIDE0 + i].color;
+}
+static void lpt_delete_undo_tests(void)
+{
+    uint32_t k;
+    lp.app.n.track = 1;
+    song.sel = 1;
+    lpt_cc(97, 127);
+    lpt_cc(97, 0);
+    lpt_steps(1500);
+    check(lpt_side(JLAPP_SIDE_DELETE) == JLAPP_PINK_THIRD && lpt_side(JLAPP_SIDE_UNDO) == JLAPP_COLOR_UNDO_DIM && lpt_side(JLAPP_SIDE_REDO) == JLAPP_COLOR_REDO_DIM && lpt_side(2) == 0u && lpt_side(5) == 0u && lpt_side(6) == 0u,
+          "launchpad: scene 4 Delete dim pink, scenes 1 and 2 Undo and Redo dim, 3, 6 and 7 dark");
+    lpt_cc(59, 127);                             /* Delete held on a part: the sequencer wipes that track (seq.c seq_wipe_ext), all its notes */
+    check(lp.app.erase_on && wipe_ext_on == 1u && wipe_ext_trk == 1u && wipe_ext_lanes == ~0u && lpt_side(JLAPP_SIDE_DELETE) == JLAPP_PINK, "launchpad: Delete held on part 2: the wipe is asked for that track, the button is bright pink");
+    lpt_cc(59, 0);
+    check(!lp.app.erase_on && wipe_ext_on == 0u && lpt_side(JLAPP_SIDE_DELETE) == JLAPP_PINK_THIRD, "launchpad: Delete let go: the wipe is not asked any more");
+    lp.app.n.track = LU_LANE0 + 2u;              /* a lane: that lane's hits only */
+    lpt_steps(30);
+    lpt_cc(59, 127);
+    check(wipe_ext_on == 1u && wipe_ext_trk == TRK_DRUM && wipe_ext_lanes == 1u << 2 && song.sel == TRK_DRUM, "launchpad: Delete held on lane 3: the drum track's lane 3 alone");
+    lpt_cc(59, 0);
+    lp.app.n.track = TRK_DRUM;                   /* the drum track as a whole: every lane */
+    lpt_steps(30);
+    lpt_cc(59, 127);
+    check(wipe_ext_on == 1u && wipe_ext_trk == TRK_DRUM && wipe_ext_lanes == ~0u, "launchpad: Delete held on the drum track: all its lanes");
+    lp_detach();                                 /* the Launchpad goes away with Delete held: it ends */
+    check(wipe_ext_on == 0u, "launchpad: unplugged with Delete held: the wipe ends");
+    lp_attach("Launchpad X");
+    lpt_steps(1500);
+    /* undo and redo: the panel's history; one level a pad gesture */
+    lp.app.n.track = 1;
+    song.sel = 1;
+    lpt_cc(97, 127);
+    lpt_cc(97, 0);
+    lpt_steps(1500);
+    for (k = 0; k < NSTEP; k++)
+        trk[1].step[k].n = 0, trk[1].step[k].time = ST_REST;
+    while (undo_can(0))
+        undo_apply(0);
+    lpt_steps(30);                               /* (the app learns the history is empty at its next pass) */
+    lpt_cc(89, 127);
+    check(!strcmp(lpt_said, "EMPTY") && lpt_side(JLAPP_SIDE_UNDO) == JLAPP_COLOR_UNDO_DIM, "launchpad: Undo with nothing to undo: EMPTY, no flash");
+    lpt_cc(89, 0);
+    lpt_toggle(7, 1);                            /* two step presses within 800 ms: two levels */
+    lpt_toggle(7, 2);
+    check(trk[1].step[1].n == 1u && trk[1].step[2].n == 1u, "launchpad: two step presses set two steps");
+    lpt_cc(89, 127);
+    lpt_cc(89, 0);
+    check(trk[1].step[1].n == 1u && trk[1].step[2].n == 0u && !strcmp(lpt_said, "UNDO"), "launchpad: Undo (scene 1): the last pad gesture only, UNDO said");
+    lpt_cc(89, 127);
+    lpt_cc(89, 0);
+    check(trk[1].step[1].n == 0u && trk[1].step[2].n == 0u, "launchpad: Undo again: the one before");
+    check(lpt_side(JLAPP_SIDE_UNDO) == JLAPP_COLOR_UNDO, "launchpad: the Undo button flashes bright after a press that did something");
+    lpt_steps(200);
+    check(lpt_side(JLAPP_SIDE_UNDO) == JLAPP_COLOR_UNDO_DIM, "launchpad: the Undo light is dim again after its flash");
+    lpt_cc(79, 127);
+    check(trk[1].step[1].n == 1u && trk[1].step[2].n == 0u && !strcmp(lpt_said, "REDO") && lpt_side(JLAPP_SIDE_REDO) == JLAPP_COLOR_REDO, "launchpad: Redo (scene 2): brings it back, REDO said, the button flashes");
+    lpt_cc(79, 0);
+    lpt_steps(200);
+    check(lpt_side(JLAPP_SIDE_REDO) == JLAPP_COLOR_REDO_DIM, "launchpad: ... for a moment only");
+    lpt_cc(79, 127);
+    lpt_cc(79, 0);
+    check(trk[1].step[2].n == 1u, "launchpad: Redo again");
+    lpt_steps(30);
+    lpt_cc(79, 127);
+    lpt_cc(79, 0);
+    check(!strcmp(lpt_said, "EMPTY"), "launchpad: Redo with nothing to redo: EMPTY");
+    /* a clip lengthening is one level: undone, the length returns */
+    trk[1].p[P_SLEN] = 16;
+    lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 1, 16, 16, 0, 1, 32});
+    check(trk[1].p[P_SLEN] == 32, "launchpad: a range past the clip lengthens it");
+    lpt_steps(30);
+    lpt_cc(89, 127);
+    lpt_cc(89, 0);
+    check(trk[1].p[P_SLEN] == 16, "launchpad: Undo: the clip's length returns");
+    lpt_cc(79, 127);
+    lpt_cc(79, 0);
+    check(trk[1].p[P_SLEN] == 32, "launchpad: Redo: the longer clip again");
+    trk[1].lp_len = 0;
+    trk[1].p[P_SLEN] = 16;
+    for (k = 0; k < NSTEP; k++)
+        trk[1].step[k].n = 0, trk[1].step[k].time = ST_REST;
+    lp.app.n.track = 0;
+    song.sel = 0;
+    lpt_steps(1500);
 }
 
 static void lpt_tests(void)
@@ -325,15 +475,25 @@ static void lpt_tests(void)
         uint32_t k;
         check(lp.app.lanes == 1 && JLN_LANES == DRUM_LANES && JLN_LANE0 == LU_LANE0, "launchpad: the parts and lanes layout is on");
         lp.app.n.track = 0;
-        lpt_cc(97, 127);                             /* Custom: melodic step, again: drum step */
+        lpt_cc(97, 127);                             /* Custom: the step mode of the track (a part: melodic); again: nothing changes (the User 2026-11-29: no tapping Custom) */
         lpt_cc(97, 0);
         lpt_cc(97, 127);
         lpt_cc(97, 0);
-        check(lp.app.mode == JLAPP_MODE_STEP && lp.app.step_kind == JLST_DRUM, "launchpad: Custom twice is the drum step mode");
+        check(lp.app.mode == JLAPP_MODE_STEP && lp.app.step_kind == JLST_MELODIC, "launchpad: Custom twice: the step mode stays the part's, melodic");
+        lp.app.n.track = TRK_DRUM;                   /* the drum track: the drum step mode by itself */
+        song.sel = TRK_DRUM;
+        lpt_steps(30);
+        check(lp.app.mode == JLAPP_MODE_STEP && lp.app.step_kind == JLST_DRUM, "launchpad: the step mode follows the track: the drum track is the drum step mode");
+        lp.app.n.track = 0;
+        song.sel = 0;
+        lpt_steps(30);
+        check(lp.app.step_kind == JLST_MELODIC, "launchpad: ... and a part the melodic one");
+        lp.app.n.track = TRK_DRUM;
+        song.sel = TRK_DRUM;
         lpt_steps(30);
         lpt_pad(3, 1, 100);                          /* (the quadrant's top row: no part pads, the User 2026-11-29) */
         lpt_pad(3, 1, 0);
-        check(lp.app.n.track == 0u && song.sel == 0u && lu.nheld == 0u, "launchpad: the drum step quadrant's top row has no part pads: a press there does nothing");
+        check(lp.app.n.track == TRK_DRUM && song.sel == TRK_DRUM && lu.nheld == 0u, "launchpad: the drum step quadrant's top row has no part pads: a press there does nothing");
         for (k = 0; k < DRUM_LANES; k++) {           /* lane k: x k % 4, y k / 4 (the kick bottom left) */
             lpt_pad(k / 4u, k % 4u, 100);
             v14_blocks(2);
@@ -473,6 +633,8 @@ static void lpt_tests(void)
     }
 
     lpt_loop_tests();
+    lpt_view_tests();
+    lpt_delete_undo_tests();
     /* detach: what the pads held ends, nothing more goes out */
     lpt_pad(2, 2, 100);
     lp_detach();

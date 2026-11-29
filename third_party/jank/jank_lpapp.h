@@ -123,8 +123,16 @@ enum jlapp_mode { JLAPP_MODE_NOTE, JLAPP_MODE_STEP, JLAPP_MODE_MIXER, JLAPP_MODE
 #define JLAPP_COLOR_PALETTE_OFF 1u
 #define BUTTON_CAPTURE_IDX 7u               /* the top button that enters the mixer (Launchpad 95's mixer button is the last one too) */
 #define JLAPP_TAP_MS 400u
+#define JLAPP_SIDE_UNDO 0u                  /* scene 1 (the User 2026-11-29, the FM-1: "we use top ones"): UNDO, scene 2 REDO, in Note and the step modes (JLAPP_UNDO; the mixer's scenes are views, the Session page keeps them dark).
+                                             * AMBER_THIRD / LIGHT_BLUE_THIRD lit, AMBER / LIGHT_BLUE for JLAPP_UNDO_FLASH_MS after a press that did something; an empty stack says EMPTY, flashes nothing */
+#define JLAPP_SIDE_REDO 1u
+#define JLAPP_UNDO_FLASH_MS 150u
+#define JLAPP_COLOR_UNDO 9u                 /* AMBER */
+#define JLAPP_COLOR_UNDO_DIM 11u            /* AMBER_THIRD */
+#define JLAPP_COLOR_REDO 37u                /* LIGHT_BLUE */
+#define JLAPP_COLOR_REDO_DIM 39u            /* LIGHT_BLUE_THIRD */
 #define JLAPP_SIDE_START_STOP 4u            /* the side buttons, top (scene 1) = 0: scene 5 */
-#define JLAPP_SIDE_DELETE 5u                /* scene 6 (owner 2026-11-24): held, the Digitone erases the track's steps as its playhead passes; Note and step modes (the mixer's scene 6 is a view).
+#define JLAPP_SIDE_DELETE 3u                /* scene 4 (owner 2026-11-24 on scene 6; the User 2026-11-29 moved it to scene 4: the scene buttons of Note and the step modes are 1 undo, 2 redo, 3 grid speed (not yet), 4 erase, 5 play/pause, 6 mute and 7 solo (not yet), 8 record): held, the Digitone erases the track's steps as its playhead passes; Note and step modes (the mixer's scene 4 is a view).
                                              * Scene 8 will be Record, lit once the Digitone has a record command (dn2-wishes stage 7) */
 #define JLAPP_SIDE_RECORD 7u                /* scene 8 (owner 2026-11-24, red): the Digitone's own live record, RECORD 58 (dn2-wishes stage 7); Note and step modes. RED when armed or recording, RED_THIRD
                                              * when not, dark on a Digitone that has no RECORD. It does not start the sequencer: it arms, and recording runs while the sequencer plays */
@@ -160,6 +168,9 @@ struct jlapp {
     uint8_t select_on;                 /* the bottom pads show the track since select_ms */
     uint8_t hold_on;                   /* the Launchpad itself chose a track at hold_ms */
     uint8_t why_on;                    /* "why the pads do not play" was said at why_ms */
+    uint8_t can_undo, can_redo;        /* the unit has a level to step back / forward (jlapp_set_undo); a press with none says EMPTY */
+    uint8_t undo_which;                /* 1 UNDO, 2 REDO: the button flashing since undo_ms (JLAPP_UNDO_FLASH_MS), 0: none */
+    uint32_t undo_ms;
     uint8_t erase_on, erase_track;     /* the Delete button is held, and the track it erases (the current track when it went down) */
     uint8_t palette_page, palette_prev;   /* the colour chart's page (0: indexes 0-63, 1: 64-127) and the mode Session came from */
     uint8_t sess_prev;                 /* the mode the Session page came from */
@@ -288,13 +299,15 @@ const uint8_t *jlapp_chain_list(const struct jlapp *a, size_t *n);
 int jlapp_dn2_leads(const struct jlapp *a);
 #endif
 /* the step modes: the pages of the current track to read now (pages[0..n), 0 outside the step modes), and a page the Digitone answered (jdl_take_page) */
-size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[2]);
+size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[JLST_WANT_MAX]);
 void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg);
 /* 1 while a step mode lacks the pages it shows (the track or the page was just switched): the firmware reads at once instead of at its next tick */
 /* The step modes' loop selector (jank_lpstep.h, blocks of 8 steps): jlapp_set_loop_unit says whether the unit can loop a range of steps (loop_ok: 0 until it says; the Digitone: LOOP, 68,
  * jdl.loop_ok), whether each drum track has its own loop (per_track: the unit's, never the Digitone's), and whether it can lengthen its clip (extend: the Digitone's LENGTH, 69, jdl.length_ok;
  * the FM-1's LEN) up to max_len steps (1..128; the Digitone 128, the FM-1 64): the pads beyond the clip up to that are pressable. jlapp_on_loop: the loop the unit reports for the shown
  * track in steps (len 0: none: the Digitone's STEPS, LIVE STATUS and LOOP answers, or the FM-1's sequencer each frame) */
+/* a JLAPP_UNDO unit says, every pass, whether its undo / redo have a level (the buttons act only when they do) */
+void jlapp_set_undo(struct jlapp *a, int can_undo, int can_redo);
 void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track, unsigned max_len, int extend);
 /* A unit that plays a loop right only when the loop's steps divide the pattern's length (after an extension) (the Digitone's page-set routine) declares it here (default 0: the loop is the unit's own and
  * contiguous, any range goes). A range that does not divide is refused: nothing is asked of the unit and the two pads pressed flash RED (jlst_loop_valid) */

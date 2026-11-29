@@ -25,6 +25,8 @@ enum jlapp_act_kind {
     JLAPP_ACT_CHAIN,                   /* the Session page's chain: vel = JDL_CHAIN_SET (the list: jlapp_chain_list) or JDL_CHAIN_CLEAR (CHAIN, 59, provisional) */
     JLAPP_ACT_CLIP,                    /* the clips page (JLAPP_CLIPS): track 0..JLCL_TRACKS-1, note = the slot 0..JLCL_SLOTS-1 or 255 stop, vel = when (0 the pattern's end, 1 the next bar, 2 now) */
     JLAPP_ACT_SCENE,                   /* ... a scene pad: note = the scene 0..JLCL_SLOTS-1 */
+    JLAPP_ACT_UNDO,                    /* scene 1 (JLAPP_UNDO units only: the FM-1): step the unit's undo back one level (what the panel's undo does) */
+    JLAPP_ACT_REDO,                    /* scene 2: and forward again */
     JLAPP_ACT_LOOP                     /* the step modes' loop selector (the User 2026-11-29, v2: STEPS, not pages): note = the loop's first step (0..127), vel = its length in steps (1..128; 0: no
                                         * loop, play the whole), len = the clip's new length in steps when the range reaches past the clip (0: no extension; the unit lengthens the track or
                                         * pattern FIRST, the new steps are empty, then sets the loop), op = 1 the loop (and the length) is this `track`'s (drum mode, a unit with a loop for

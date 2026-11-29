@@ -4,7 +4,7 @@
 
 Every <!--@lp NAME--> in a fragment is a known drawing and every drawing is used; each drawing is a whole Launchpad (8 top buttons,
 8 rows of 8 pads and 8 scene buttons: launchpad_lp.board asserts it); the pages' links stay inside the Launchpad pages; the
-FM-1's Launchpad has no Delete and no Record, so its pages do not name them as buttons; the manual no longer has a Launchpad topic."""
+FM-1's Launchpad has Delete on scene 4 and Undo / Redo on scenes 1 and 2 (the text names them); the manual no longer has a Launchpad topic."""
 import re
 import sys
 from pathlib import Path
@@ -38,8 +38,8 @@ def main() -> int:
     assert all(t != "launchpad" for t, _, _ in site_manual.TOPICS), "the manual still has a Launchpad topic"
     assert not (HERE / "manual" / "launchpad.html").exists()
     text = " ".join(body for _, body in pages.values())
-    assert "Delete (hold" not in text
-    print(f"ok Launchpad pages: {len(pages)} pages, {len(used)} drawings, links inside, no Delete, not in the manual")
+    assert "Scene 4" in text and "Undo" in text and "Redo" in text, "the buttons table names Delete, Undo and Redo"
+    print(f"ok Launchpad pages: {len(pages)} pages, {len(used)} drawings, links inside, Delete / Undo / Redo named, not in the manual")
     return 0
 
 

@@ -7,7 +7,7 @@ The colours are jank's own (third_party/jank: jank_lpnote.c, jank_lpapp.h JLAPP_
 JLCL_COLOR_*): Launchpad X palette indexes, each drawn with an RGB close to the Launchpad's. What differs from the Digitone's
 pages is the FM-1's (third_party/jank/jank_fm1.h, firmware/src/io/launchpad/lp_unit.c): 15 tracks (the three parts, the drum track,
 its 10 lanes and the ACCENT lane), the parts-and-lanes layout (jank docs/launchpad.md: Note mode and the arrows switch 4 tracks, the lanes are
-the drum quadrant's pads), Record on scene 8, no Delete (its button stays dark), the loop selector in blocks of 8 steps, the Session page as clips.
+the drum quadrant's pads), Record on scene 8, Delete on scene 4, Undo and Redo on scenes 1 and 2, the loop selector in blocks of 8 steps (the active section white), the Session page as clips.
 A pad is (index, label) or (index, label, "pulse" | "flash")."""
 from __future__ import annotations
 
@@ -108,8 +108,9 @@ def top_row(mode: str, up=21, down=21, left=23, right=21):
 
 
 DARK = (0, "")
-# scene 5 start / stop, scene 8 Record (red third, bright red while armed or recording); no Delete on the FM-1: scene 6 stays dark
-PLAY_SIDE = [DARK, DARK, DARK, DARK, (23, "start / stop"), DARK, DARK, (7, "Record")]
+# scene 1 Undo, 2 Redo (amber / light blue thirds, bright for a moment after a press), 4 Delete (pink third, bright while held), 5 start / stop, 8 Record (red third, bright red while armed or recording);
+# scenes 3, 6 and 7 are dark (the User's map, 2026-11-29)
+PLAY_SIDE = [(11, "undo"), (39, "redo"), DARK, (55, "delete"), (23, "start / stop"), DARK, DARK, (7, "Record")]
 CLIPS_SIDE = [DARK, DARK, DARK, DARK, (23, "start / stop"), DARK, DARK, DARK]    # (no Record on the clips page nor in the mixer)
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 MAJOR = [0, 2, 4, 5, 7, 9, 11]
@@ -198,14 +199,13 @@ def _steps(trigs, head):
 
 
 def _blocks():
-    """the lower right 4x4, the loop selector in blocks of 8 steps, reading order: here a 48-step clip (blocks 1-6), the view on steps 1-32
-    (blocks 1-4 green), the loop on blocks 4-5 (the 5th inside it, dim green), the 6th inside the clip but outside the loop (dark), the playhead
-    on block 2 (purple), blocks 7 and 8 past the clip (grey: they lengthen it), the rest dark (the FM-1's clips go to 64 steps)"""
+    """the lower right 4x4, the loop selector in blocks of 8 steps, reading order: here a 48-step clip (blocks 1-6) with the loop on blocks 2-3
+    (steps 9-24): only the active section is lit, in white; everything else is dark, the blocks past the clip too (they are pressable: they lengthen
+    the clip up to 64 steps)"""
     pads = []
     for i in range(16):
         label = f"{8 * i + 1}-{8 * i + 8}"
-        pads.append((48, label) if i == 1 else (21, label) if i in (0, 2, 3) else (23, label) if i == 4 else (0, "") if i == 5
-                    else (1, label) if i in (6, 7) else DARK)
+        pads.append((3, label) if i in (1, 2) else DARK)
     return [pads[r * 4:r * 4 + 4] for r in range(4)]
 
 
@@ -224,8 +224,8 @@ def step_melodic() -> str:
     left = [[key(n) for n in row] for row in reversed(notes)]
     rows = _steps({1, 4, 7, 9, 12, 15, 17, 20, 23, 25, 28, 31}, 6) + _lower(left)
     return board(top_row("melodic", left=23), rows, PLAY_SIDE,
-                 [(21, "a step with a trig / a block in view"), (23, "a block in the loop"), (48, "the block with the playhead"),
-                  (1, "a step without / a block past the clip"), (45, "the playhead on an empty step"),
+                 [(21, "a step with a trig"), (3, "a block of the active section / the picked note"),
+                  (1, "a step without a trig"), (45, "the playhead on an empty step"),
                   (5, "the playhead on a step that plays"), (3, "the picked note"), (49, "the root")], "Melodic step mode")
 
 
@@ -243,8 +243,8 @@ def _lanes_quadrant(chosen_lane: int = 0, sounding=(), part: int = -1):
 def step_drum() -> str:
     rows = _steps({1, 5, 9, 13, 17, 21, 25, 29}, 9) + _lower(_lanes_quadrant(0, (4,)))
     return board(top_row("drum", up=0, down=0, left=23), rows, PLAY_SIDE,
-                 [(21, "a trig / the lane shown / a block in view"), (13, "a lane"), (5, "the playhead on a trig / a lane that plays"),
-                  (39, "a part"), (23, "a block in the loop"), (48, "the block with the playhead"), (1, "no trig / a block past the clip")],
+                 [(21, "a trig / the lane shown"), (13, "a lane"), (5, "the playhead on a trig / a lane that plays"),
+                  (39, "a part"), (3, "a block of the active section"), (1, "no trig")],
                  "Drum step mode, the drum lanes")
 
 
