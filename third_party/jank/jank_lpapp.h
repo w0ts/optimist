@@ -68,6 +68,7 @@
 #define JLAPP_PADS 64u
 #define JLAPP_SCALES_PER_PAGE 16u                    /* the scale page shows the unit's scales two rows of eight at a time, on pages picked by pads on the row above them (the Digitone's 36: three) */
 #define JLAPP_TRACK_ROWS ((JLN_TRACKS + 7u) / 8u)    /* the track pads: the bottom rows, 8 tracks a row (the Digitone's 16: two) */
+#define JLAPP_NOTE_TRACKS (JLN_DRUM_TRACK + 1u)      /* the parts and lanes layout: the tracks the arrows and the track pads switch between (the parts and the drum track) */
 #define JLAPP_SELECT_MS 1000u                        /* the bottom 16 pads show the chosen track this long after left / right */
 #define JLAPP_FOLLOW_MS 250u                         /* FOLLOW asks the Digitone for its active track this often */
 #define JLAPP_FOLLOW_HOLD_MS 500u                    /* ... and does not trust an answer this long after the Launchpad chose a track (the Digitone takes a select at its next UI pass) */
@@ -170,6 +171,7 @@ struct jlapp {
     uint8_t record_ok;                 /* the Digitone has RECORD (not refused by a build without it) */
     uint8_t record_on;                 /* the Record button is lit: armed or recording (the Digitone's LIVE STATUS, or the press until it answers) */
     uint8_t record_hold;               /* a press at record_ms: LIVE STATUS is not taken for JLAPP_RECORD_HOLD_MS */
+    uint8_t lanes;                     /* the parts and lanes layout (jlapp_set_lane_layout; jank_lpunit.h JLN_PARTS ...): off unless the unit turns it on */
     uint8_t fixed_vel;                 /* fixed velocity (the Note page's pad 3, owner 2026-11-25): the pads' notes play at the track's own VEL, not the press */
     uint8_t no_vel;                    /* the Launchpad's pads send no velocity (Mini MK3, MK2: always 127): fixed velocity whatever fixed_vel says */
     uint8_t dn2_seen;                  /* the Digitone's scale has been read since live control came up */
@@ -242,6 +244,13 @@ void jlapp_on_dn2_rt(struct jlapp *a, uint8_t byte);
 int jlapp_mixer_wanted(const struct jlapp *a);
 void jlapp_on_mixer(struct jlapp *a, const struct jdl_mixer *m);
 void jlapp_set_mixer_writes(struct jlapp *a, int ok);
+/* The parts and lanes layout (the FM-1; the User, 2026-11-29): default OFF, then everything is as the Digitone's. On: the unit's tracks are JLN_PARTS parts, the drum track and its lanes (jank_lpunit.h:
+ * tracks 0..2, 3 and 4..13). The drum step mode's left quadrant is the parts on its top row (LIGHT_BLUE, the selected one bright, the others a third) and the lanes under it (YELLOW, GREEN the one
+ * shown, RED one that sounds; the lowest lane bottom left, reading left to right then upward; 10 lanes, 2 pads spare): a lane pad selects the lane track (the steps then show and edit that lane) and plays
+ * it as the drum pads did, a part pad selects the part. The melodic step mode shows the same quadrant instead of its keyboard while the current track is the drum track or a lane. Track switching
+ * (left / right, Note mode's track pads, the scale page's track rows) is limited to the 4 tracks (JLAPP_NOTE_TRACKS): 3 parts LIGHT_BLUE, the drum track YELLOW (the one chosen bright, the others a third).
+ * The quadrant's pads also play while the transport runs when the Record button is lit (the notes are recorded by the unit). */
+void jlapp_set_lane_layout(struct jlapp *a, int on);
 /* the Digitone is attached (1) or not (0; owner 2026-11-25: "when DN2 is disconnected, LP should be black"): without it every light of the Launchpad is off.
  * jlapp_init starts with 1; the firmware sets 0 at the start and follows the Digitone's attach / detach */
 void jlapp_set_dn2(struct jlapp *a, int present);

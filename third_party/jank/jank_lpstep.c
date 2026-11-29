@@ -53,6 +53,8 @@ int jlapp_played(const struct jlapp_recent *r, unsigned n, uint32_t now_ms, uint
 
 /* ---- the steps ---- */
 
+static int on_drum(const struct jlst_ctx *c);
+
 static size_t step_press(struct jlst *s, const struct jlst_ctx *c, unsigned k, struct jlapp_act *out, size_t max)
 {
     unsigned p = k / 16u, idx = k % 16u, abs_page = s->first_page + p;
@@ -65,7 +67,7 @@ static size_t step_press(struct jlst *s, const struct jlst_ctx *c, unsigned k, s
         if (!st->trig)
             return 0;                  /* nothing there to clear: and a Delete press never sets a trig */
         op = JDL_STEP_CLEAR;
-    } else if (s->kind == JLST_MELODIC && s->note >= 0) {
+    } else if (s->kind == JLST_MELODIC && s->note >= 0 && !on_drum(c)) {
         if (st->trig && st->note == s->note) {
             op = JDL_STEP_CLEAR;
         } else {
@@ -90,16 +92,47 @@ static size_t step_press(struct jlst *s, const struct jlst_ctx *c, unsigned k, s
 
 /* ---- the left quadrant: tracks (drums) or a keyboard (melodic) ---- */
 
-static int auditions(const struct jlst_ctx *c) { return c->can_play && !c->transport_playing; }
+/* the parts and lanes layout (jank_lpunit.h) is on and the current track is the drum track or one of its lanes */
+static int on_drum(const struct jlst_ctx *c) { return c->lanes && c->n->track >= JLN_DRUM_TRACK; }
+
+/* the pads of the left quadrant are the tracks: always in drum mode, and with the lanes layout in melodic mode too while the current track is a drum one */
+static int quad_lanes(const struct jlst *s, const struct jlst_ctx *c) { return s->kind == JLST_DRUM || on_drum(c); }
+
+/* the track of the quadrant pad (x, y), JLST_PAD_NONE for a pad that stands for none. Reading order, track 1 top left of the quadrant; with the lanes layout the top row is the parts
+ * (the 4th pad spare) and the rows below the lanes, the lowest lane (the kick) at the bottom left, reading left to right and then upward */
+uint8_t jlst_lanes_track(uint8_t x, uint8_t y)
+{
+    unsigned i;
+    if (x >= QUAD || y >= QUAD)
+        return JLST_PAD_NONE;
+    if (y == QUAD - 1u)
+        return x < JLN_PARTS ? x : JLST_PAD_NONE;
+    i = y * QUAD + x;
+    return i < JLN_LANES ? (uint8_t)(JLN_LANE0 + i) : JLST_PAD_NONE;
+}
+
+static uint8_t quad_track(const struct jlst_ctx *c, uint8_t x, uint8_t y)
+{
+    if (!c->lanes) {
+        uint8_t t = (uint8_t)((QUAD - 1u - y) * QUAD + x);
+        return JLN_NO_TRACK(t) ? JLST_PAD_NONE : t;
+    }
+    return jlst_lanes_track(x, y);
+}
+
+/* the pads of the quadrant play (a track's own note) while the transport is stopped, and, with the lanes layout, while the unit records (the hits are to be recorded) */
+static int auditions(const struct jlst_ctx *c) { return c->can_play && (!c->transport_playing || (c->lanes && c->recording)); }
 
 static size_t drum_pad(struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8_t y, uint8_t value, struct jlapp_act *out, size_t max)
 {
-    uint8_t t = (uint8_t)((QUAD - 1u - y) * QUAD + x);     /* reading order: track 1 top left of the quadrant; past the unit's last: nothing */
-    uint16_t bitv = (uint16_t)(1u << t);
+    uint8_t t = quad_track(c, x, y);
+    uint16_t bitv;
     size_t n = 0, need;
-    int play = auditions(c);
-    if (JLN_NO_TRACK(t))
+    int play;
+    if (t == JLST_PAD_NONE)
         return 0;
+    bitv = (uint16_t)(1u << t);
+    play = auditions(c) && !(c->lanes && t < JLN_PARTS);   /* (a part pad only selects) */
     if (!value) {
         if (!(s->track_held & bitv) || max < 1)
             return 0;
@@ -319,8 +352,14 @@ size_t jlst_pad(struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8_t y, 
         return 0;
     if (y >= STEP_ROWS_FROM)
         return value ? step_press(s, c, (7u - y) * 8u + x, out, max) : 0;
-    if (x < QUAD)
-        return s->kind == JLST_DRUM ? drum_pad(s, c, x, y, value, out, max) : key_pad(s, c, x, y, value, out, max);
+    if (x < QUAD) {
+        int tracks = quad_lanes(s, c);
+        if (!value && tracks && s->key_note[y * QUAD + x] >= 0)
+            tracks = 0;                /* a key that went down before the quadrant became the lanes: its end */
+        else if (!value && !tracks && s->track_held)
+            tracks = 1;                /* ... and a lane pad that went down before it became the keys */
+        return tracks ? drum_pad(s, c, x, y, value, out, max) : key_pad(s, c, x, y, value, out, max);
+    }
     return loop_pad(s, c, (unsigned)((QUAD - 1u - y) * QUAD + (x - LOOP_PAD_X)), value, out, max);
 }
 
@@ -512,10 +551,12 @@ static int played_lately(const struct jlst_ctx *c, uint8_t track, int note) { re
 static uint8_t quadrant_colour(const struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8_t y)
 {
     unsigned i = y * QUAD + x;
-    if (s->kind == JLST_DRUM) {
-        uint8_t t = (uint8_t)((QUAD - 1u - y) * QUAD + x);
-        if (JLN_NO_TRACK(t))
+    if (quad_lanes(s, c)) {
+        uint8_t t = quad_track(c, x, y);
+        if (t == JLST_PAD_NONE)
             return 0;
+        if (c->lanes && t < JLN_PARTS)   /* a part: LIGHT_BLUE, the selected one bright, the others a third */
+            return t == c->n->track ? JLST_COLOR_PART : JLST_COLOR_PART_DIM;
         if ((s->track_held & (1u << t)) || played_lately(c, t, -1))   /* a pad that is down, or a track that plays: RED, as Launchpad 95's playing note */
             return JLST_COLOR_TRACK_PLAYING;
         return t == c->n->track ? JLST_COLOR_TRACK_CURRENT : JLST_COLOR_TRACK_IDLE;
