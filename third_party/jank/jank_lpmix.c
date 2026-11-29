@@ -55,6 +55,7 @@ void jlmx_on_mixer(struct jlmx *s, const struct jdl_mixer *m, uint32_t now_ms)
     s->held = 0;
     s->m = *m;
     s->have = 1;
+    s->masks = 1;
     for (unsigned i = 0; i < JLMX_SLIDES; i++) {   /* a slide's fader shows where the slide is, unless the Digitone moved it off the path (its knob): then the slide ends */
         struct jlmx_slide *sl = &s->slide[i];
         uint8_t r, lo, hi;
@@ -68,6 +69,31 @@ void jlmx_on_mixer(struct jlmx *s, const struct jdl_mixer *m, uint32_t now_ms)
         else
             *value_ref(&s->m.t[sl->track], sl->view) = sl->sent;
     }
+}
+
+static void toggle_mask(struct jlmx *s, unsigned track, int solo, struct jlmx_write *w);
+
+void jlmx_set_masks(struct jlmx *s, uint32_t mute, uint32_t solo, uint32_t now_ms)
+{
+    (void)now_ms;                      /* (no hold: a unit that says its masks itself applies a write at once, so its word is never older than a press) */
+    s->held = 0;
+    s->m.mute = mute;
+    s->m.solo = solo;
+    s->masks = 1;
+}
+
+int jlmx_muted(const struct jlmx *s, unsigned track) { return s->masks && track < 32u && ((s->m.mute >> track) & 1u); }
+int jlmx_soloed(const struct jlmx *s, unsigned track) { return s->masks && track < 32u && ((s->m.solo >> track) & 1u); }
+
+int jlmx_toggle(struct jlmx *s, unsigned track, int solo, uint32_t now_ms, struct jlmx_write *w)
+{
+    if (!s->masks || track >= 16u || JLN_NO_TRACK(track))
+        return 0;
+    memset(w, 0, sizeof *w);
+    toggle_mask(s, track, solo, w);
+    s->held = 1;
+    s->hold_ms = now_ms;
+    return 1;
 }
 
 int jlmx_scene(struct jlmx *s, uint8_t idx)

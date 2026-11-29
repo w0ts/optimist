@@ -65,5 +65,32 @@ static void lpf_tests(void)
     check(TSEL->p[P_SCALE] == 2 && TSEL->p[P_ROOT] == 3, "Launchpad flash: the scale act wrote SCL and ROOT");
     printf("lpflash: scale: full-screen black fills %u\n", full_fills - f0);
     check(full_fills == f0, "Launchpad flash: the scale act clears the screen to black 0 times");
+    lpf_open();                                         /* grid speed: the track's SEQ DIV (scene 3) */
+    f0 = full_fills;
+    lpf_act(JLAPP_ACT_GRID, 0, JLAPP_GRID_32, 0, 0, 0);
+    frames(2);
+    check(TSEL->p[P_SDIV] == 19, "Launchpad flash: the grid act wrote the track's DIV (1/32)");
+    printf("lpflash: grid: full-screen black fills %u\n", full_fills - f0);
+    check(full_fills == f0, "Launchpad flash: the grid act clears the screen to black 0 times");
+    lpf_open();                                         /* solo (scene 7): the mask's solo bit of T1 */
+    f0 = full_fills;
+    lpf_act(JLAPP_ACT_MUTE, 0, 1, 0, 0, 1);
+    frames(2);
+    check(song.solo & 1u, "Launchpad flash: T1 is soloed");
+    printf("lpflash: solo: full-screen black fills %u\n", full_fills - f0);
+    check(full_fills == f0, "Launchpad flash: a solo clears the screen to black 0 times");
+    song.solo = 0;
+#if FELUCCA_AUTO
+    lpf_open();                                         /* a step's mute (Mute held + a step pad) */
+    lpf_act(JLAPP_ACT_STEP, 0, 60, 100, 7, JDL_STEP_TRIG);
+    frames(2);
+    f0 = full_fills, s0 = ui.sig[2];
+    lpf_act(JLAPP_ACT_STEP_MUTE, 0, 0, 0, 7, 1);
+    frames(2);
+    check(step_muted(TSEL, 7, 0), "Launchpad flash: step 7 is muted");
+    printf("lpflash: step mute: full-screen black fills %u, grid sig %s\n", full_fills - f0, ui.sig[2] != s0 ? "changed" : "same");
+    check(full_fills == f0, "Launchpad flash: a step mute clears the screen to black 0 times");
+    check(ui.sig[2] != s0, "Launchpad flash: ... the grid repainted (the muted step shows)");
+#endif
 }
 #endif

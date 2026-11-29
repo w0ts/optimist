@@ -127,6 +127,9 @@ static int lu_page(uint32_t jt, uint32_t page, struct jdl_page *o)   /* a page o
                 for (l = 0; l < DRUM_LANES && !(m >> l & 1u); l++)
                     ;
             s->trig = (uint8_t)(l < DRUM_LANES && (m >> l & 1u));
+#if FELUCCA_AUTO
+            s->muted = (uint8_t)(s->trig && step_muted(t, x, l));   /* (a muted hit: Mute held + the step, the panel's SAVE held on the note) */
+#endif
             s->note = (uint8_t)lu_note_of(l);
             s->vel = (uint8_t)(s->trig ? lvl_vel(dstep_lvl(d, l), 100) : 100u);
             for (; m; m &= m - 1u)
@@ -134,6 +137,9 @@ static int lu_page(uint32_t jt, uint32_t page, struct jdl_page *o)   /* a page o
         } else {
             const step_t *st = &t->step[x];
             s->trig = (uint8_t)(st->time == ST_NOTE && st->n);
+#if FELUCCA_AUTO
+            s->muted = (uint8_t)(s->trig && step_muted(t, x, 0));   /* (a muted step: its note stays, it does not play) */
+#endif
             s->note = (uint8_t)(st->n ? st->note[0] & 127u : 60u);
             s->vel = (uint8_t)(st->vel ? st->vel & 127u : 100u);
             s->notes = st->n;
@@ -187,13 +193,20 @@ static void lu_step(uint32_t jt, uint32_t x, uint32_t op, uint32_t note, uint32_
             dstep_set(d, l, vel == 0u || vel > 127u ? LV_NORM : vel_lvl(vel), 0);
         else
             for (i = 0; i < DRUM_LANES; i++)
-                if (l >= DRUM_LANES || i == l)
+                if (l >= DRUM_LANES || i == l) {
                     dstep_clr(d, i);
+#if FELUCCA_AUTO
+                    (void)step_mute_set(t, x, i, 0);   /* (the hit's mute goes with it, as the panel's step_wipe) */
+#endif
+                }
     } else {
         step_t *s = &t->step[x];
         if (op == LU_CLEAR) {
             s->n = 0;
             s->time = ST_REST;
+#if FELUCCA_AUTO
+            (void)step_mute_set(t, x, 0, 0);   /* (the step's mute goes with it) */
+#endif
         } else {
             if (op == LU_NOTE || !s->n)
                 s->note[0] = (uint8_t)(op == LU_NOTE ? note & 127u : 60u);
@@ -209,7 +222,60 @@ static void lu_step(uint32_t jt, uint32_t x, uint32_t op, uint32_t note, uint32_
     fm1_irq_on();
 }
 
+/* Mute held + a step pad (JLAPP_ACT_STEP_MUTE, op 1 muted / 0 on): the store's mute event of the step (a synth step's notes, or the hit of lane `jt`), what the panel's SAVE held on a note does (op_step.c pk_mute:
+ * one undo level, IRQ off, step_mute_set). The step keeps its notes and does not play. A full list says PATTERN FULL. The drum track as a whole (no lane) has no hit to name: nothing */
+#if FELUCCA_AUTO
+static void lu_step_mute(uint32_t jt, uint32_t x, uint32_t on)
+{
+    uint32_t k = lu_trk(jt), l = lu_lane(jt);
+    track_t *t = &trk[k];
+    int ok;
+    if (jt >= LU_TRACKS || x >= trk_len(t) || x >= NSTEP || (IS_DRUMK(k) && l >= DRUM_LANES))
+        return;
+    lu_mark(t);
+    fm1_irq_off();
+    ok = step_mute_set(t, x, IS_DRUMK(k) ? l : 0u, on != 0);
+    fm1_irq_on();
+    if (!ok)
+        ui_lpmsg("PATTERN FULL");
+}
+#endif
+
+/* ------------------------------------------------------------------ grid speed: the track's step division (SEQ DIV, P_SDIV) --- */
+/* jank's 1/4 1/8 1/16 1/32 are the FM-1's DUR indices 10 13 16 19 (core.h DUR_LIST: 1/4 48, 1/8 24, 1/16 12 (the default) and 1/32 6 forty-eighths of a beat; seq.c SLOOP_DIV_DUR). The division is the TRACK's: the
+ * drum track's lanes share the drum track's. A write is one undo level (undo.c keeps LEN and DIV with the steps), and the sequencer takes it at the track's next step (seq_den), as the panel's DIV edit */
+static const uint8_t LU_GRID_DUR[4] = {10, 13, 16, 19};
+static uint32_t lu_grid_of(uint32_t jt)          /* the division of jank's track jt as jank's enum jlapp_grid, JLAPP_GRID_OTHER: none of the four (a triplet, 1/2 ...) */
+{
+    uint32_t i;
+    if (jt >= LU_TRACKS)
+        return JLAPP_GRID_OTHER;
+    for (i = 0; i < 4u; i++)
+        if (trk[lu_trk(jt)].p[P_SDIV] == LU_GRID_DUR[i])
+            return i;
+    return JLAPP_GRID_OTHER;
+}
+static void lu_grid_set(uint32_t jt, uint32_t g)
+{
+    track_t *t;
+    if (jt >= LU_TRACKS || g >= 4u)
+        return;
+    t = &trk[lu_trk(jt)];
+    if (t->p[P_SDIV] == LU_GRID_DUR[g])
+        return;
+    lu_mark(t);
+    t->p[P_SDIV] = LU_GRID_DUR[g];
+}
+
 /* ------------------------------------------------------------------ the mixer: jank's VOL PAN DEL REV CHR LEVEL --- */
+static void lu_masks(uint32_t *mute, uint32_t *solo)   /* the mute and solo masks over jank's tracks: the 4, then the lanes (every pass: Mute and Solo toggle the whole mask) */
+{
+    uint32_t k, m = 0;
+    for (k = 0; k < NTRK; k++)
+        m |= (uint32_t)(trk[k].p[P_MUTE] != 0) << k;
+    *mute = m | (uint32_t)(dlm_mute & DRUM_LMASK) << LU_LANE0;
+    *solo = (song.solo & ((1u << NTRK) - 1u)) | (uint32_t)(dlm_solo & DRUM_LMASK) << LU_LANE0;
+}
 static int16_t *lu_slot(uint32_t jt, uint32_t p)  /* the value a fader of jank's track jt sets; NULL: none (a lane's sends) */
 {
     static const uint8_t ID[6] = {P_LEVEL, P_PAN, P_DLY, P_REV, P_CHOR, P_LEVEL};
@@ -254,15 +320,12 @@ static void lu_mix_set(uint32_t jt, uint32_t p, uint32_t v)
 }
 static void lu_mixer(struct jdl_mixer *o)        /* every track's and lane's faders, the mute and solo masks over jank's tracks */
 {
-    uint32_t jt, p, k;
+    uint32_t jt, p;
     memset(o, 0, sizeof *o);
     for (jt = 0; jt < LU_TRACKS; jt++)
         for (p = 0; p < 6u; p++)
             ((uint8_t *)&o->t[jt])[p] = (uint8_t)lu_mix_get(jt, p);
-    for (k = 0; k < NTRK; k++)
-        o->mute |= (uint32_t)(trk[k].p[P_MUTE] != 0) << k;
-    o->mute |= (uint32_t)(dlm_mute & DRUM_LMASK) << LU_LANE0;
-    o->solo = (song.solo & ((1u << NTRK) - 1u)) | (uint32_t)(dlm_solo & DRUM_LMASK) << LU_LANE0;
+    lu_masks(&o->mute, &o->solo);
     o->active = song.sel;
 }
 _Static_assert(sizeof(struct jdl_mix_track) == 6u, "a mixer row is jank's six faders, in order");

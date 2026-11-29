@@ -132,11 +132,29 @@ enum jlapp_mode { JLAPP_MODE_NOTE, JLAPP_MODE_STEP, JLAPP_MODE_MIXER, JLAPP_MODE
 #define JLAPP_COLOR_REDO 37u                /* LIGHT_BLUE */
 #define JLAPP_COLOR_REDO_DIM 39u            /* LIGHT_BLUE_THIRD */
 #define JLAPP_SIDE_START_STOP 4u            /* the side buttons, top (scene 1) = 0: scene 5 */
-#define JLAPP_SIDE_DELETE 3u                /* scene 4 (owner 2026-11-24 on scene 6; the User 2026-11-29 moved it to scene 4: the scene buttons of Note and the step modes are 1 undo, 2 redo, 3 grid speed (not yet), 4 erase, 5 play/pause, 6 mute and 7 solo (not yet), 8 record): held, the Digitone erases the track's steps as its playhead passes; Note and step modes (the mixer's scene 4 is a view).
+#define JLAPP_SIDE_DELETE 3u                /* scene 4 (owner 2026-11-24 on scene 6; the User 2026-11-29 moved it to scene 4: the scene buttons of Note and the step modes are 1 undo, 2 redo, 3 grid speed, 4 erase, 5 play/pause, 6 mute, 7 solo, 8 record): held, the Digitone erases the track's steps as its playhead passes; Note and step modes (the mixer's scene 4 is a view).
                                              * Scene 8 will be Record, lit once the Digitone has a record command (dn2-wishes stage 7) */
 #define JLAPP_SIDE_RECORD 7u                /* scene 8 (owner 2026-11-24, red): the Digitone's own live record, RECORD 58 (dn2-wishes stage 7); Note and step modes. RED when armed or recording, RED_THIRD
                                              * when not, dark on a Digitone that has no RECORD. It does not start the sequencer: it arms, and recording runs while the sequencer plays */
 #define JLAPP_RECORD_HOLD_MS 1000u          /* after a press the Digitone's older LIVE STATUS is not allowed to put the light back */
+/* scene 3 GRID SPEED, 6 MUTE, 7 SOLO (the User 2026-11-29; Note and the step modes; the mixer's scenes are views, the Session page keeps them dark). The unit's switches: jank_lpunit.h JLAPP_GRID, JLAPP_MUTE, JLAPP_SOLO, JLAPP_STEP_MUTE.
+ * GRID: each press takes the current track's step division on to the next of 1/4 1/8 1/16 1/32 (and back to 1/4) (JLAPP_ACT_GRID; the unit says the track's own with jlapp_set_grid; a division that is none of them goes to 1/16), says GRID 1/16; PURPLE_THIRD lit,
+ * PURPLE for JLAPP_GRID_FLASH_MS after a press. MUTE: held (YELLOW; YELLOW_THIRD otherwise), a pad toggles a mute: the drum step mode's lane (or track) pad, Note mode's track pad (the bottom rows are the track pads while it is held; the drum track's lane
+ * pads), the melodic step mode's step (the notes stay, it does not play: JLAPP_ACT_STEP_MUTE; a drum lane's hit the same); let go, the mutes stay as set. A muted track / lane pad is RED_THIRD (JLAPP_COLOR_MUTED_PAD) wherever it shows, a muted step too.
+ * SOLO: a tap toggles the current track's solo (a lane being the current track in the drum step mode: that lane; the drum track in Note mode: the whole drum track); BLUE bright (the mixer's solo colour) while it is soloed, BLUE_THIRD otherwise. */
+#define JLAPP_SIDE_GRID 2u
+#define JLAPP_SIDE_MUTE 5u
+#define JLAPP_SIDE_SOLO 6u
+enum jlapp_grid { JLAPP_GRID_4, JLAPP_GRID_8, JLAPP_GRID_16, JLAPP_GRID_32, JLAPP_GRIDS, JLAPP_GRID_OTHER = 255 };   /* 1/4 1/8 1/16 1/32; a division that is none of them */
+#define JLAPP_GRID_FLASH_MS 150u
+#define JLAPP_COLOR_GRID 48u                /* PURPLE (the mixer's send colour: scene 3 is its delay send) */
+#define JLAPP_COLOR_GRID_DIM 51u
+#define JLAPP_COLOR_MUTE 13u                /* YELLOW (Launchpad 95's mute) */
+#define JLAPP_COLOR_MUTE_DIM 15u
+#define JLAPP_COLOR_SOLO JLMX_COLOR_SOLO    /* BLUE: the mixer's solo */
+#define JLAPP_COLOR_SOLO_DIM JLMX_COLOR_NOSOLO
+#define JLAPP_COLOR_MUTED_PAD JLST_COLOR_MUTED   /* RED_THIRD: a muted track / lane pad or step; the muted one that is the current track RED_HALF (jank_lpstep.h) */
+#define JLAPP_COLOR_MUTED_CURRENT JLST_COLOR_MUTED_CURRENT
 #define JLAPP_PINK 53u                     /* the Delete button: PINK held, PINK_THIRD otherwise (my pick, the owner asked for one) */
 #define JLAPP_PINK_THIRD 55u
 #define BUTTON_CUSTOM_IDX 6u
@@ -168,6 +186,10 @@ struct jlapp {
     uint8_t select_on;                 /* the bottom pads show the track since select_ms */
     uint8_t hold_on;                   /* the Launchpad itself chose a track at hold_ms */
     uint8_t why_on;                    /* "why the pads do not play" was said at why_ms */
+    uint8_t masks_own;                 /* the unit says the masks itself (jlapp_set_masks) */
+    uint8_t mute_on;                   /* the Mute button is held: a pad press mutes (JLAPP_MUTE) */
+    uint8_t grid, grid_on;             /* the current track's step division (enum jlapp_grid, JLAPP_GRID_OTHER: none of them; the unit says it every pass: jlapp_set_grid); grid_on: the button flashes since grid_ms */
+    uint32_t grid_ms;
     uint8_t can_undo, can_redo;        /* the unit has a level to step back / forward (jlapp_set_undo); a press with none says EMPTY */
     uint8_t undo_which;                /* 1 UNDO, 2 REDO: the button flashing since undo_ms (JLAPP_UNDO_FLASH_MS), 0: none */
     uint32_t undo_ms;
@@ -306,6 +328,12 @@ void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg);
  * jdl.loop_ok), whether each drum track has its own loop (per_track: the unit's, never the Digitone's), and whether it can lengthen its clip (extend: the Digitone's LENGTH, 69, jdl.length_ok;
  * the FM-1's LEN) up to max_len steps (1..128; the Digitone 128, the FM-1 64): the pads beyond the clip up to that are pressable. jlapp_on_loop: the loop the unit reports for the shown
  * track in steps (len 0: none: the Digitone's STEPS, LIVE STATUS and LOOP answers, or the FM-1's sequencer each frame) */
+/* The mute / solo masks (bit t = jank's track t), when a unit keeps them itself (the FM-1: every pass; the Digitone's come with the MIXER answers, jlapp_on_mixer, read while jlapp_masks_wanted) and the current
+ * track's step division (JLAPP_GRID units: every pass, before each press: an enum jlapp_grid, JLAPP_GRID_OTHER for a division that is none of the four) */
+void jlapp_set_masks(struct jlapp *a, uint32_t mute, uint32_t solo);
+void jlapp_set_grid(struct jlapp *a, unsigned grid);
+/* 1 in Note and the step modes while live control is up and the unit has Mute or Solo but no masks of its own: the firmware reads MIXER every JLMX_READ_MS then too, so the buttons know what to toggle and their lights are true */
+int jlapp_masks_wanted(const struct jlapp *a);
 /* a JLAPP_UNDO unit says, every pass, whether its undo / redo have a level (the buttons act only when they do) */
 void jlapp_set_undo(struct jlapp *a, int can_undo, int can_redo);
 void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track, unsigned max_len, int extend);

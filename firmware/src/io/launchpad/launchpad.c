@@ -101,6 +101,14 @@ static void lp_act(const struct jlapp_act *a)
     case JLAPP_ACT_ERASE:                        /* the Delete button, held: vel 1 on, 0 off (the sequencer wipes the track's steps as it plays them) */
         lu_erase(jt, a->vel);
         return;
+    case JLAPP_ACT_STEP_MUTE:                    /* Mute held + a step pad: the step's mute (op 1 muted, 0 on) */
+#if FELUCCA_AUTO
+        lu_step_mute(jt, a->step, a->op);
+#endif
+        return;
+    case JLAPP_ACT_GRID:                         /* scene 3: the track's step division (note: 0 1/4, 1 1/8, 2 1/16, 3 1/32) */
+        lu_grid_set(jt, a->note);
+        return;
     case JLAPP_ACT_UNDO:                         /* scenes 1 and 2: the panel's undo and redo */
     case JLAPP_ACT_REDO:
         lu_undo(a->kind == JLAPP_ACT_REDO);
@@ -125,9 +133,14 @@ static void lp_act(const struct jlapp_act *a)
 }
 
 /* ------------------------------------------------------------------ the unit's news --- */
-static void lp_undo_news(void)                   /* UNDO and REDO act only when the panel's history has a level: told every pass and before each press, so a press right after an edit finds it */
+static void lp_undo_news(void)                   /* UNDO and REDO act only when the panel's history has a level: told every pass and before each press, so a press right after an edit finds it. The same for what Mute, Solo
+                                                  * and Grid toggle from: the mute and solo masks (a whole mask is written: stale ones would clobber the panel's own) and the current track's step division */
 {
+    uint32_t mute, solo;
     jlapp_set_undo(&lp.app, undo_can(0), undo_can(1));
+    lu_masks(&mute, &solo);
+    jlapp_set_masks(&lp.app, mute, solo);
+    jlapp_set_grid(&lp.app, lu_grid_of(lp.app.n.track));
 }
 static void lp_news(uint32_t now)
 {

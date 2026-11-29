@@ -522,6 +522,8 @@ static struct jlst_ctx step_ctx(const struct jlapp *a, struct jln *n)
     c.recent = a->recent;
     c.recent_n = JLAPP_RECENT;
     c.deleting = a->erase_on;
+    c.mute_held = JLAPP_MUTE && a->mute_on;
+    c.mute = a->mix.masks ? a->mix.m.mute : 0u;
     c.lanes = a->lanes;
     c.recording = a->record_on;
     c.loop_ok = a->loop_ok;
@@ -589,11 +591,118 @@ static void note_button(struct jlapp *a, int down)
     }
 }
 
+static size_t mix_act(struct jlapp_act *out, const struct jlmx_write *w);
+
+/* ---- Mute, Solo and Grid (jank_lpapp.h, scenes 6, 7, 3) ---- */
+
+/* a track's name in a message: LANE 3 (the parts and lanes layout), DRUM, TRACK 2; `what` the word (MUTE, SOLO), "UN" before it when `on` is 0 */
+static void say_track_toggle(struct jlapp *a, const char *what, uint8_t t, int on)
+{
+    if (a->lanes && t >= JLN_LANE0)
+        jlapp_say(a, on ? "%s LANE %u" : "UN%s LANE %u", what, (unsigned)t - JLN_LANE0 + 1u);
+    else if (a->lanes && t == JLN_DRUM_TRACK)
+        jlapp_say(a, on ? "%s DRUM" : "UN%s DRUM", what);
+    else
+        jlapp_say(a, on ? "%s TRACK %u" : "UN%s TRACK %u", what, (unsigned)t + 1u);
+}
+
+/* track t's mute (solo 0) or solo (1) toggled: the whole new mask goes out as JLAPP_ACT_MUTE (the mixer's own write, jlmx_toggle); says what it did. Without the masks the unit last said, the whole mask would
+ * clobber the other tracks': nothing is written */
+static size_t mask_toggle(struct jlapp *a, uint8_t t, int solo, struct jlapp_act *out, size_t max)
+{
+    struct jlmx_write w;
+    if (max < 1)
+        return 0;
+    if (a->live_state != JDL_LIVE) {
+        jlapp_say_why_not(a);
+        return 0;
+    }
+    if (!a->mix_writes) {
+        if (why_due(a))
+            jlapp_say(a, "MIXER READ ONLY");
+        return 0;
+    }
+    if (!jlmx_toggle(&a->mix, t, solo, a->now_ms, &w)) {
+        if (!a->mix.masks && why_due(a))
+            jlapp_say(a, "DN2 NOT READY");
+        return 0;
+    }
+    say_track_toggle(a, solo ? "SOLO" : "MUTE", t, solo ? jlmx_soloed(&a->mix, t) : jlmx_muted(&a->mix, t));
+    return mix_act(out, &w);
+}
+
+/* Solo (scene 7): the current track's, in Note mode too; the drum track as a whole in Note mode, the chosen lane in the drum step mode */
+static size_t solo_button(struct jlapp *a, struct jlapp_act *out, size_t max) { return mask_toggle(a, a->n.track, 1, out, max); }
+
+static const char *const GRID_NAME[JLAPP_GRIDS] = {"1/4", "1/8", "1/16", "1/32"};
+
+/* Grid speed (scene 3): the current track's division to the next of 1/4 1/8 1/16 1/32, round; a division that is none of them goes to 1/16 */
+static size_t grid_button(struct jlapp *a, struct jlapp_act *out, size_t max)
+{
+    unsigned next = a->grid < JLAPP_GRIDS ? (a->grid + 1u) % JLAPP_GRIDS : (unsigned)JLAPP_GRID_16;
+    if (max < 1)
+        return 0;
+    if (a->live_state != JDL_LIVE) {
+        jlapp_say_why_not(a);
+        return 0;
+    }
+    a->grid = (uint8_t)next;
+    a->grid_on = 1;
+    a->grid_ms = a->now_ms;
+    jlapp_say(a, "GRID %s", GRID_NAME[next]);
+    return jlapp_act(out, JLAPP_ACT_GRID, a->n.track, (uint8_t)next);
+}
+
+void jlapp_set_masks(struct jlapp *a, uint32_t mute, uint32_t solo)
+{
+    a->masks_own = 1;
+    jlmx_set_masks(&a->mix, mute, solo, a->now_ms);
+}
+
+void jlapp_set_grid(struct jlapp *a, unsigned grid) { a->grid = grid < JLAPP_GRIDS ? (uint8_t)grid : (uint8_t)JLAPP_GRID_OTHER; }
+
+int jlapp_masks_wanted(const struct jlapp *a)
+{
+    return (JLAPP_MUTE || JLAPP_SOLO) && !a->masks_own && a->live_state == JDL_LIVE && (a->mode == JLAPP_MODE_NOTE || a->mode == JLAPP_MODE_STEP);
+}
+
+/* The step modes while Mute is held: a lane / track pad of the drum quadrant toggles that track's mute (it neither selects nor plays), a key of the melodic quadrant does nothing, a step pad (below, in jlst_pad) mutes the step */
+static size_t step_mute_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max, int *taken)
+{
+    struct jlst_ctx c = step_ctx(a, &a->n);
+    uint8_t t;
+    *taken = 0;
+    if (ev->row >= 4u) {
+        if (!JLAPP_STEP_MUTE) {
+            *taken = 1;
+            if (why_due(a))
+                jlapp_say(a, "NO STEP MUTE");
+        }
+        return 0;
+    }
+    if (ev->col >= QUADRANT)
+        return 0;
+    *taken = 1;
+    t = jlst_pad_track(&a->step, &c, ev->col, ev->row);
+    return t == JLST_PAD_NONE ? 0 : mask_toggle(a, t, 0, out, max);
+}
+
 static size_t step_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
 {
     struct jlst_ctx c = step_ctx(a, &a->n);
     uint8_t before = a->n.track;
-    size_t n = jlst_pad(&a->step, &c, ev->col, ev->row, ev->value, out, max);
+    size_t n;
+    if (JLAPP_MUTE && a->mute_on && ev->value) {   /* Mute held: a pad mutes, it does not edit or play */
+        int taken;
+        n = step_mute_pad(a, ev, out, max, &taken);
+        if (taken)
+            return n;
+        n = jlst_pad(&a->step, &c, ev->col, ev->row, ev->value, out, max);   /* (a step pad, or a loop pad) */
+        if (n && out[0].kind == JLAPP_ACT_STEP_MUTE)
+            jlapp_say(a, out[0].op ? "MUTE STEP %u" : "UNMUTE STEP %u", (unsigned)out[0].step + 1u);
+        return n;
+    }
+    n = jlst_pad(&a->step, &c, ev->col, ev->row, ev->value, out, max);
     if (a->n.track != before) {        /* a drum track pad chose the track */
         a->hold_on = 1;
         a->hold_ms = a->now_ms;
@@ -860,6 +969,10 @@ void jlapp_set_undo(struct jlapp *a, int can_undo, int can_redo)
 static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
 {
     int own_scene = a->mode == JLAPP_MODE_MIXER || a->mode == JLAPP_MODE_SESSION;   /* the Session page has no Delete or Record (owner 2026-11-25) */
+    if (JLAPP_MUTE && ev->idx == JLAPP_SIDE_MUTE && !ev->value && a->mute_on) {   /* Mute let go, in whatever mode it is by now: the mutes stay as set */
+        a->mute_on = 0;
+        return 0;
+    }
     if (JLAPP_ERASE && ev->idx == JLAPP_SIDE_DELETE && (!own_scene || (!ev->value && a->erase_on)))
         return delete_button(a, ev, out, max);
     if (a->mode == JLAPP_MODE_MIXER) {
@@ -871,6 +984,14 @@ static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
         return ev->value ? lapp_undo_button(a, ev->idx == JLAPP_SIDE_REDO, out, max) : 0;
     if (JLAPP_RECORD && ev->idx == JLAPP_SIDE_RECORD && ev->value && a->mode != JLAPP_MODE_SESSION)
         return record_button(a, out, max);
+    if (JLAPP_GRID && ev->idx == JLAPP_SIDE_GRID && ev->value && a->mode != JLAPP_MODE_SESSION)
+        return grid_button(a, out, max);
+    if (JLAPP_MUTE && ev->idx == JLAPP_SIDE_MUTE && a->mode != JLAPP_MODE_SESSION) {
+        a->mute_on = ev->value != 0;
+        return 0;
+    }
+    if (JLAPP_SOLO && ev->idx == JLAPP_SIDE_SOLO && ev->value && a->mode != JLAPP_MODE_SESSION)
+        return solo_button(a, out, max);
     if (ev->idx != JLAPP_SIDE_START_STOP || !ev->value)
         return 0;
     return start_stop(a, out, max);    /* the Digitone's TRANSPORT, or Jank's session (jank_lptrans.h) */
@@ -905,6 +1026,18 @@ static size_t lpx_acts(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
             size_t n = note_quadrant_release(a, ev, out, max);
             if (n)
                 return n;
+        }
+        if (JLAPP_MUTE && ev->value && a->mute_on && a->mode == JLAPP_MODE_NOTE && !a->page) {   /* Mute held, Note mode: a lane pad (the drum track) or a track pad (the bottom rows) mutes */
+            int quad = note_lanes_quadrant(a);
+            uint8_t t = JLST_PAD_NONE;
+            if (quad && ev->row < QUADRANT && ev->col < QUADRANT)
+                t = note_quadrant_track(ev);
+            else if (!quad && ev->row < JLAPP_TRACK_ROWS && !no_track(a, track_of_pad(ev->row, ev->col)))
+                t = track_of_pad(ev->row, ev->col);
+            if (t != JLST_PAD_NONE)
+                return mask_toggle(a, t, 0, out, max);
+            if (quad || ev->row < JLAPP_TRACK_ROWS)
+                return 0;              /* (a dark pad: nothing) */
         }
         if (ev->value && note_lanes_quadrant(a)) {   /* the drum track's Note mode: a lane pad plays, every other pad is dark and does nothing */
             if (ev->row < QUADRANT && ev->col < QUADRANT && a->held[ev->row * 8u + ev->col].note < 0)
@@ -1055,6 +1188,7 @@ size_t jlapp_release_acts(struct jlapp *a, struct jlapp_act *out, size_t max)
         n += jlapp_act(&out[n], JLAPP_ACT_NOTE_OFF, was.track, (uint8_t)was.note);
     }
     n += jlapp_tracks_off(&a->track_held, out + n, max - n);
+    a->mute_on = 0;
     if (JLAPP_ERASE && a->erase_on && n < max) {   /* the Delete button was held: the Digitone stops erasing */
         a->erase_on = 0;
         n += jlapp_act(&out[n], JLAPP_ACT_ERASE, a->erase_track, 0);
@@ -1073,6 +1207,8 @@ static uint8_t track_colour(const struct jlapp *a, uint8_t t, int trig)
 {
     if (no_track(a, t))
         return 0;
+    if (JLAPP_MUTE && jlmx_muted(&a->mix, t))   /* a muted track: RED_THIRD, the current one RED_HALF (it does not sound: the track pad's red is for a track that does) */
+        return t == a->n.track ? JLAPP_COLOR_MUTED_CURRENT : JLAPP_COLOR_MUTED_PAD;
     if (((a->track_held >> t) & 1u) || pushed(a, t, -1))
         return JLAPP_COLOR_TRACK_PLAYING;
     if (a->lanes) {                    /* the parts and lanes layout: the parts LIGHT_BLUE, the drum track YELLOW (a lane being the current track is the drum track), the one chosen bright, the others a third */
@@ -1097,6 +1233,8 @@ static uint8_t note_quadrant_colour(const struct jlapp *a, uint8_t x, uint8_t y)
     uint8_t t = jlst_lanes_track(x, y);
     if (t == JLST_PAD_NONE)
         return 0;
+    if (JLAPP_MUTE && jlmx_muted(&a->mix, t))   /* a muted lane: dim red (Note mode's current track is the drum track: the lane is not chosen) */
+        return JLAPP_COLOR_MUTED_PAD;
     if (((a->track_held >> t) & 1u) || pushed(a, t, -1))
         return JLST_COLOR_TRACK_PLAYING;
     return JLST_COLOR_TRACK_IDLE;
@@ -1109,7 +1247,8 @@ static void pads_frame(const struct jlapp *a, struct jlx_frame *f)
     int quad = note_lanes_quadrant(a);
     /* the track pads, or the track just chosen. Not with the parts and lanes layout (the User, 2026-11-29: "the bottom 2 rows are strange and then fix themselves"): its 4 tracks are chosen with the
      * arrows and said in the message, so a track change does not paint the keyboard's bottom rows for a second (only the track pads, when they are switched on, take them) */
-    int track_rows = shift || (!a->lanes && a->select_on && (uint32_t)(a->now_ms - a->select_ms) < JLAPP_SELECT_MS);
+    int mute_rows = JLAPP_MUTE && a->mute_on && a->mode == JLAPP_MODE_NOTE && !a->page && !quad;   /* Mute held: the bottom rows are the track pads, to mute */
+    int track_rows = shift || mute_rows || (!a->lanes && a->select_on && (uint32_t)(a->now_ms - a->select_ms) < JLAPP_SELECT_MS);
     memset(own, 0, sizeof own);
     for (uint32_t i = 0; i < JLAPP_PADS; i++) {
         const struct jlapp_held *h = &a->held[i];
@@ -1192,6 +1331,14 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
             f->led[JLX_SIDE0 + JLAPP_SIDE_UNDO].color = on_off(flash && a->undo_which == 1u, JLAPP_COLOR_UNDO, JLAPP_COLOR_UNDO_DIM);
             f->led[JLX_SIDE0 + JLAPP_SIDE_REDO].color = on_off(flash && a->undo_which == 2u, JLAPP_COLOR_REDO, JLAPP_COLOR_REDO_DIM);
         }
+        if (JLAPP_GRID) {              /* grid speed: dim, bright for a moment after a press */
+            int flash = a->grid_on && (uint32_t)(a->now_ms - a->grid_ms) < JLAPP_GRID_FLASH_MS;
+            f->led[JLX_SIDE0 + JLAPP_SIDE_GRID].color = on_off(flash, JLAPP_COLOR_GRID, JLAPP_COLOR_GRID_DIM);
+        }
+        if (JLAPP_MUTE)                /* mute: dim, bright while held */
+            f->led[JLX_SIDE0 + JLAPP_SIDE_MUTE].color = on_off(a->mute_on, JLAPP_COLOR_MUTE, JLAPP_COLOR_MUTE_DIM);
+        if (JLAPP_SOLO)                /* solo: bright (the mixer's solo blue) while the current track is soloed */
+            f->led[JLX_SIDE0 + JLAPP_SIDE_SOLO].color = on_off(jlmx_soloed(&a->mix, a->n.track), JLAPP_COLOR_SOLO, JLAPP_COLOR_SOLO_DIM);
         if (JLAPP_RECORD && a->record_ok)   /* record: red armed / recording, dim red off, dark when the Digitone has none */
             f->led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color = on_off(a->record_on, JLAPP_RED, JLAPP_RED_THIRD);
     }

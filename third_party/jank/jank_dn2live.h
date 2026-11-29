@@ -71,6 +71,7 @@ struct jdl_note {
 enum jdl_step_op { JDL_STEP_CLEAR = 0, JDL_STEP_TRIG = 1, JDL_STEP_NOTE = 2 };
 struct jdl_step {
     uint8_t trig, note, vel, len, notes;
+    uint8_t muted;                     /* the step's notes are muted (the unit's own; the Digitone's page does not say: 0) */
 };
 struct jdl_page {
     uint8_t track, page, pages, length;

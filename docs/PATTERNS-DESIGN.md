@@ -229,3 +229,20 @@ FELUCCA_DRUMS). jank's tracks stay the 15 of lp_unit.c (0..2 the parts, 3 the dr
   pads' notes are `input_on` / `drum_input` calls (ednote.c), so they are recorded as the panel's and MIDI keys' are (`rec_note`, `rec_hit`); with the layout on the quadrant's pads also play while the transport
   runs when Record is lit (jank: `jlst_ctx.recording`), otherwise they only select, as the drum pads always did. Pages: Note, both step modes, the scale page, the colour chart; not the mixer, not the clips page.
 - Tests: `launchpad_test.h` (the pad positions, the part pads, the arrows, Record arming, its light, a recorded hit on step 1).
+
+## 12. Grid speed, Mute and Solo on the Launchpad (scenes 3, 6 and 7, 2026-11-29, the User)
+
+jank's core (docs/launchpad.md "Grid speed, Mute and Solo"); the FM-1's side is `lp_unit.c` and `launchpad.c`, built with `JLAPP_GRID 1` and `JLAPP_STEP_MUTE (FELUCCA_AUTO)` (`third_party/jank/jank_fm1.h`).
+
+- **Scene 3 GRID SPEED** (`JLAPP_ACT_GRID`, `lu_grid_set`): the current track's `P_SDIV` (SEQ DIV, the PATTERN page), the drum track's for a lane (all lanes share it). jank's 1/4 1/8 1/16 1/32 are the DUR indices
+  **10 13 16 19** (core.h `DUR_LIST`: 48 24 12 6 forty-eighths of a beat; the same as `SLOOP_DIV_DUR`); 1/16 (16) is the default. All four exist, so nothing is approximated. A division that is none of the four
+  (a triplet, 1/2, a dotted one) reads as `JLAPP_GRID_OTHER` (`lu_grid_of`) and the next press goes to 1/16. A write is `undo_mark` (a level of its own: undo.c keeps `P_SLEN` and `P_SDIV` with the steps)
+  then the store of the index, no `ui.force`; the sequencer takes it at the track's next step (seq.c `seq_den`), as the panel's DIV edit. `lp_undo_news` gives the current track's division every pass and before a press.
+- **Scene 6 MUTE held + a pad** (`JLAPP_ACT_MUTE` op 0, the mixer's own `lu_mute_set`: the whole mask, so `lp_undo_news` gives the masks every pass, `lu_masks`, which `lu_mixer` shares): a track is `P_MUTE`, a
+  lane `dlm_set_mute`. A step's mute is the store's mute event (`JLAPP_ACT_STEP_MUTE`, `lu_step_mute`: `undo_mark`, IRQ off, `step_mute_set(t, idx, lane, on)`, the panel's SAVE held on a note), a synth step's
+  `AUTO_SMUTE` or a drum hit's `AUTO_MUTE(lane)`; `lu_page` reports it (`jdl_step.muted`), so the step lights dim red. Clearing a step from the pads drops its mute (`lu_step`, as the panel's `step_wipe`).
+  Without the store (`FELUCCA_AUTO` 0) the step mute is compiled out and the press says NO STEP MUTE.
+- **Scene 7 SOLO** (`JLAPP_ACT_MUTE` op 1): the current track's bit of `song.solo`, or the lane's `dlm_set_solo` when a lane is the current track (the drum step mode); in Note mode on the drum track the whole drum track.
+- Tests: `launchpad_test.h` `lpt_grid_mute_solo_tests` (the division cycle, the undo, a lane's division, the track and lane mutes, a mute set at the panel kept, solo of a part, the drum track and a lane, the step
+  mute with its light, undo, redo, clearing, a lane's hit), built twice (`launchpad_test` without and `launchpad_auto_test` with the automation store); `ui_optimist_lpflash.h` (no full-screen black fill for the grid act,
+  a solo, a step mute).

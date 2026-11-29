@@ -7,7 +7,7 @@ The colours are jank's own (third_party/jank: jank_lpnote.c, jank_lpapp.h JLAPP_
 JLCL_COLOR_*): Launchpad X palette indexes, each drawn with an RGB close to the Launchpad's. What differs from the Digitone's
 pages is the FM-1's (third_party/jank/jank_fm1.h, firmware/src/io/launchpad/lp_unit.c): 15 tracks (the three parts, the drum track,
 its 10 lanes and the ACCENT lane), the parts-and-lanes layout (jank docs/launchpad.md: Note mode and the arrows switch 4 tracks, the lanes are
-the drum quadrant's pads), Record on scene 8, Delete on scene 4, Undo and Redo on scenes 1 and 2, the loop selector in blocks of 8 steps (the active section white), the Session page as clips.
+the drum quadrant's pads), Record on scene 8, Delete on scene 4, Undo and Redo on scenes 1 and 2, grid speed, Mute and Solo on scenes 3, 6 and 7, the loop selector in blocks of 8 steps (the active section white), the Session page as clips.
 A pad is (index, label) or (index, label, "pulse" | "flash")."""
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ PALETTE = {
     46: ("c46", "#25267a", "#d3d3f5", "blue, half"),
     47: ("c47", "#1a2566", "#c9cff0", "blue, third"),
     49: ("c49", "#9a42d6", "#f6ecfc", "purple, half"),
+    51: ("c51", "#5a2a85", "#ecdcf7", "purple, third"),
     53: ("c53", "#ff3ccc", "#3a0730", "pink"),
     55: ("c55", "#6b1a57", "#f3c3e8", "pink, third"),
     60: ("c60", "#ff6b24", "#3a1505", "orange (sends)"),
@@ -108,9 +109,9 @@ def top_row(mode: str, up=21, down=21, left=23, right=21):
 
 
 DARK = (0, "")
-# scene 1 Undo, 2 Redo (amber / light blue thirds, bright for a moment after a press), 4 Delete (pink third, bright while held), 5 start / stop, 8 Record (red third, bright red while armed or recording);
-# scenes 3, 6 and 7 are dark (the User's map, 2026-11-29)
-PLAY_SIDE = [(11, "undo"), (39, "redo"), DARK, (55, "delete"), (23, "start / stop"), DARK, DARK, (7, "Record")]
+# scene 1 Undo, 2 Redo (amber / light blue thirds, bright for a moment after a press), 3 grid speed (purple third, bright for a moment), 4 Delete (pink third, bright while held), 5 start / stop,
+# 6 Mute (yellow third, bright while held), 7 Solo (blue third, bright while the current track is soloed), 8 Record (red third, bright red while armed or recording) (the User's map, 2026-11-29)
+PLAY_SIDE = [(11, "undo"), (39, "redo"), (51, "grid speed"), (55, "delete"), (23, "start / stop"), (15, "mute"), (47, "solo"), (7, "Record")]
 CLIPS_SIDE = [DARK, DARK, DARK, DARK, (23, "start / stop"), DARK, DARK, DARK]    # (no Record on the clips page nor in the mixer)
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 MAJOR = [0, 2, 4, 5, 7, 9, 11]

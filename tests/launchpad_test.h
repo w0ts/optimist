@@ -245,8 +245,8 @@ static void lpt_delete_undo_tests(void)
     lpt_cc(97, 127);
     lpt_cc(97, 0);
     lpt_steps(1500);
-    check(lpt_side(JLAPP_SIDE_DELETE) == JLAPP_PINK_THIRD && lpt_side(JLAPP_SIDE_UNDO) == JLAPP_COLOR_UNDO_DIM && lpt_side(JLAPP_SIDE_REDO) == JLAPP_COLOR_REDO_DIM && lpt_side(2) == 0u && lpt_side(5) == 0u && lpt_side(6) == 0u,
-          "launchpad: scene 4 Delete dim pink, scenes 1 and 2 Undo and Redo dim, 3, 6 and 7 dark");
+    check(lpt_side(JLAPP_SIDE_DELETE) == JLAPP_PINK_THIRD && lpt_side(JLAPP_SIDE_UNDO) == JLAPP_COLOR_UNDO_DIM && lpt_side(JLAPP_SIDE_REDO) == JLAPP_COLOR_REDO_DIM && lpt_side(2) == JLAPP_COLOR_GRID_DIM && lpt_side(5) == JLAPP_COLOR_MUTE_DIM && lpt_side(6) == JLAPP_COLOR_SOLO_DIM,
+          "launchpad: scene 4 Delete dim pink, scenes 1 and 2 Undo and Redo dim, 3 grid speed, 6 Mute and 7 Solo dim");
     lpt_cc(59, 127);                             /* Delete held on a part: the sequencer wipes that track (seq.c seq_wipe_ext), all its notes */
     check(lp.app.erase_on && wipe_ext_on == 1u && wipe_ext_trk == 1u && wipe_ext_lanes == ~0u && lpt_side(JLAPP_SIDE_DELETE) == JLAPP_PINK, "launchpad: Delete held on part 2: the wipe is asked for that track, the button is bright pink");
     lpt_cc(59, 0);
@@ -319,6 +319,231 @@ static void lpt_delete_undo_tests(void)
         trk[1].step[k].n = 0, trk[1].step[k].time = ST_REST;
     lp.app.n.track = 0;
     song.sel = 0;
+    lpt_steps(1500);
+}
+
+/* GRID SPEED (scene 3, CC 69), MUTE (scene 6, CC 39, held + a pad) and SOLO (scene 7, CC 29) on the FM-1 (the User 2026-11-29) */
+static uint32_t lpt_color(uint32_t row, uint32_t col)
+{
+    struct jlx_frame f;
+    jlapp_frame(&lp.app, &f);
+    return f.led[JLX_PAD0 + row * 8u + col].color;
+}
+static void lpt_note_mode(void)
+{
+    lpt_cc(96, 127);
+    lpt_cc(96, 0);
+}
+static void lpt_grid_mute_solo_tests(void)
+{
+    uint32_t k;
+    lpt_note_mode();
+    lp.app.n.track = 1;
+    song.sel = 1;
+    song.solo = 0;
+    trk[1].p[P_SDIV] = DUR_DEF_16;
+    lpt_steps(1500);
+    check(lpt_side(2) == JLAPP_COLOR_GRID_DIM && lpt_side(5) == JLAPP_COLOR_MUTE_DIM && lpt_side(6) == JLAPP_COLOR_SOLO_DIM, "launchpad: scenes 3, 6 and 7 lit dim: grid speed purple, Mute yellow, Solo blue");
+    /* grid speed: the current track's SEQ DIV, 1/4 1/8 1/16 1/32 round (DUR indices 10 13 16 19); 1/16 is the default */
+    lpt_cc(69, 127);
+    check(trk[1].p[P_SDIV] == 19 && !strcmp(lpt_said, "GRID 1/32") && lpt_side(2) == JLAPP_COLOR_GRID, "launchpad: Grid speed: 1/16 -> 1/32 (DIV index 19), GRID 1/32 said, the button flashes bright");
+    lpt_cc(69, 0);
+    lpt_steps(200);
+    check(lpt_side(2) == JLAPP_COLOR_GRID_DIM, "launchpad: ... for a moment only");
+    lpt_cc(69, 127);
+    lpt_cc(69, 0);
+    check(trk[1].p[P_SDIV] == 10 && !strcmp(lpt_said, "GRID 1/4") && trk[0].p[P_SDIV] == DUR_DEF_16, "launchpad: 1/32 -> 1/4 (DIV index 10), the other tracks unchanged");
+    lpt_cc(69, 127);
+    lpt_cc(69, 0);
+    check(trk[1].p[P_SDIV] == 13 && !strcmp(lpt_said, "GRID 1/8"), "launchpad: 1/4 -> 1/8 (index 13)");
+    lpt_cc(69, 127);
+    lpt_cc(69, 0);
+    check(trk[1].p[P_SDIV] == 16 && !strcmp(lpt_said, "GRID 1/16"), "launchpad: 1/8 -> 1/16 (index 16)");
+    trk[1].p[P_SDIV] = 15;                       /* a triplet (1/8T: index 15): none of the four, the next press is 1/16 */
+    lpt_cc(69, 127);
+    lpt_cc(69, 0);
+    check(trk[1].p[P_SDIV] == 16 && !strcmp(lpt_said, "GRID 1/16"), "launchpad: a division that is none of the four goes to 1/16");
+    lpt_steps(30);                               /* one undo level: the panel's undo gives the division back */
+    lpt_cc(69, 127);
+    lpt_cc(69, 0);
+    check(trk[1].p[P_SDIV] == 19, "launchpad: Grid: 1/16 -> 1/32 again");
+    lpt_steps(30);
+    lpt_cc(89, 127);
+    lpt_cc(89, 0);
+    check(trk[1].p[P_SDIV] == 16, "launchpad: Undo gives the division back (one level a press)");
+    trk[1].p[P_SDIV] = DUR_DEF_16;
+    lp.app.n.track = LU_LANE0 + 3u;              /* a lane: the drum track's division, every lane's */
+    lpt_steps(30);
+    lpt_cc(69, 127);
+    lpt_cc(69, 0);
+    check(trk[TRK_DRUM].p[P_SDIV] == 19 && trk[1].p[P_SDIV] == DUR_DEF_16 && trk[0].p[P_SDIV] == DUR_DEF_16, "launchpad: on a lane the press sets the drum track's division (all its lanes), not a part's");
+    trk[TRK_DRUM].p[P_SDIV] = DUR_DEF_16;
+    lp.app.n.track = 1;
+    lpt_steps(30);
+    /* Mute held in Note mode: the bottom row of the 4 tracks are the track pads; a press toggles that track's sound mute (P_MUTE) */
+    lpt_cc(39, 127);
+    check(lp.app.mute_on && lpt_side(5) == JLAPP_COLOR_MUTE && lpt_color(1, 0) != 0u && lpt_color(1, 3) != 0u && lpt_color(1, 4) == 0u, "launchpad: Mute held: bright, the four tracks' pads on the second row from the bottom");
+    lpt_pad(1, 2, 100);
+    lpt_pad(1, 2, 0);
+    check(trk[2].p[P_MUTE] == 1 && !trk[1].p[P_MUTE] && !strcmp(lpt_said, "MUTE TRACK 3") && lu.nheld == 0u, "launchpad: Mute + the track 3 pad: T3 muted, MUTE TRACK 3 said, nothing plays");
+    lpt_steps(30);
+    check(lpt_color(1, 2) == JLAPP_COLOR_MUTED_PAD, "launchpad: the muted track's pad is dim red");
+    lpt_cc(39, 0);
+    check(!lp.app.mute_on && lpt_side(5) == JLAPP_COLOR_MUTE_DIM && trk[2].p[P_MUTE] == 1, "launchpad: Mute let go: the mute stays as set");
+    lpt_cc(39, 127);
+    lpt_pad(1, 2, 100);
+    lpt_pad(1, 2, 0);
+    check(trk[2].p[P_MUTE] == 0 && !strcmp(lpt_said, "UNMUTE TRACK 3"), "launchpad: the pad again: unmuted");
+    lpt_pad(1, 3, 100);                          /* the drum track as a whole (track 4: the pad of its own) */
+    lpt_pad(1, 3, 0);
+    check(trk[TRK_DRUM].p[P_MUTE] == 1 && !strcmp(lpt_said, "MUTE DRUM"), "launchpad: the drum track's pad mutes the drum track");
+    trk[TRK_DRUM].p[P_MUTE] = 0;
+    lpt_cc(39, 0);
+    /* the drum track in Note mode: Mute held + a lane pad mutes that lane (the mixer's lane mute) */
+    lp.app.n.track = TRK_DRUM;
+    song.sel = TRK_DRUM;
+    lpt_steps(30);
+    lpt_cc(39, 127);
+    lpt_pad(0, 2, 100);
+    lpt_pad(0, 2, 0);
+    check(dlm_muted(2) && !dlm_muted(1) && !strcmp(lpt_said, "MUTE LANE 3") && lu.nheld == 0u, "launchpad: Mute + a lane pad: that lane muted (MUTE LANE 3), it does not play");
+    lpt_steps(30);
+    check(lpt_color(0, 2) == JLAPP_COLOR_MUTED_PAD, "launchpad: the muted lane's pad is dim red");
+    lpt_cc(39, 0);
+    lpt_pad(0, 2, 100);
+    check(lu.nheld == 1u, "launchpad: Mute let go: the muted lane's pad plays again (a muted lane is silent in the mix)");
+    lpt_pad(0, 2, 0);
+    lpt_cc(39, 127);
+    lpt_pad(0, 2, 100);
+    lpt_pad(0, 2, 0);
+    lpt_cc(39, 0);
+    check(!dlm_muted(2), "launchpad: unmuted again");
+    /* the drum step mode: a lane pad mutes the lane, it does not select it */
+    lpt_cc(97, 127);
+    lpt_cc(97, 0);
+    lpt_steps(30);
+    lpt_cc(39, 127);
+    lpt_pad(1, 1, 100);
+    lpt_pad(1, 1, 0);
+    check(dlm_muted(5) && lp.app.n.track == TRK_DRUM && !strcmp(lpt_said, "MUTE LANE 6") && lpt_color(1, 1) == JLST_COLOR_MUTED, "launchpad: drum step mode: Mute + a lane pad mutes the lane, the track chosen stays, the pad is dim red");
+    lpt_pad(1, 1, 100);
+    lpt_pad(1, 1, 0);
+    lpt_cc(39, 0);
+    check(!dlm_muted(5), "launchpad: ... and back");
+    /* Solo: a tap, the current track; a lane when a lane is the current track */
+    lpt_note_mode();
+    lp.app.n.track = 2;
+    song.sel = 2;
+    lpt_steps(30);
+    lpt_cc(29, 127);
+    lpt_cc(29, 0);
+    check((song.solo >> 2 & 1u) && !strcmp(lpt_said, "SOLO TRACK 3") && lpt_side(6) == JLAPP_COLOR_SOLO, "launchpad: Solo: T3 soloed, SOLO TRACK 3 said, the button blue");
+    lpt_cc(29, 127);
+    lpt_cc(29, 0);
+    check(!(song.solo >> 2 & 1u) && !strcmp(lpt_said, "UNSOLO TRACK 3") && lpt_side(6) == JLAPP_COLOR_SOLO_DIM, "launchpad: Solo again: off");
+    lp.app.n.track = TRK_DRUM;
+    lpt_steps(30);
+    lpt_cc(29, 127);
+    lpt_cc(29, 0);
+    check((song.solo >> TRK_DRUM & 1u) && !strcmp(lpt_said, "SOLO DRUM"), "launchpad: Solo in Note mode on the drum track: the whole drum track");
+    lpt_cc(29, 127);
+    lpt_cc(29, 0);
+    lpt_cc(97, 127);
+    lpt_cc(97, 0);
+    lp.app.n.track = LU_LANE0 + 4u;              /* a lane is the current track in the drum step mode: that lane */
+    lpt_steps(30);
+    lpt_cc(29, 127);
+    lpt_cc(29, 0);
+    check(dlm_solo >> 4 & 1u && !(song.solo >> TRK_DRUM & 1u) && !strcmp(lpt_said, "SOLO LANE 5") && lpt_side(6) == JLAPP_COLOR_SOLO, "launchpad: Solo in the drum step mode: that lane (the unit has lane solo)");
+    lpt_cc(29, 127);
+    lpt_cc(29, 0);
+    check(!(dlm_solo >> 4 & 1u), "launchpad: ... and off");
+    /* the panel's own mute moves what the next Mute press writes from (a whole mask is written: stale ones would clobber it) */
+    trk[0].p[P_MUTE] = 1;
+    lpt_note_mode();
+    lp.app.n.track = 1;
+    lpt_steps(30);
+    lpt_cc(39, 127);
+    lpt_pad(1, 1, 100);
+    lpt_pad(1, 1, 0);
+    lpt_cc(39, 0);
+    check(trk[0].p[P_MUTE] == 1 && trk[1].p[P_MUTE] == 1, "launchpad: a mute set at the panel is kept when the Launchpad mutes another track");
+    trk[0].p[P_MUTE] = 0;
+    trk[1].p[P_MUTE] = 0;
+#if FELUCCA_AUTO
+    /* a step's mute (the store's mute event, as the panel's SAVE held on the note): the step keeps its note, shows dim red, does not play; clearing the step drops it */
+    lp.app.n.track = 1;
+    song.sel = 1;
+    for (k = 0; k < NSTEP; k++)
+        trk[1].step[k].n = 0, trk[1].step[k].time = ST_REST;
+    trk[1].step[0] = (step_t){{60}, 1, ST_NOTE, 0, 100, 0, 0, {0}};
+    lpt_cc(97, 127);
+    lpt_cc(97, 0);
+    lpt_steps(300);
+    check(lpt_color(7, 0) == JLST_COLOR_ON, "launchpad: step mute: the note's step is green");
+    lpt_cc(39, 127);
+    lpt_pad(7, 0, 100);
+    lpt_pad(7, 0, 0);
+    lpt_cc(39, 0);
+    check(step_muted(&trk[1], 0, 0) && trk[1].step[0].n == 1u && trk[1].step[0].time == ST_NOTE && !strcmp(lpt_said, "MUTE STEP 1"), "launchpad: Mute + a step pad: the step's mute set, its note kept, MUTE STEP 1 said");
+    lpt_steps(300);
+    check(lpt_color(7, 0) == JLST_COLOR_MUTED, "launchpad: the muted step is dim red");
+    lpt_cc(89, 127);
+    lpt_cc(89, 0);
+    check(!step_muted(&trk[1], 0, 0), "launchpad: Undo takes the step mute back (one level)");
+    lpt_cc(79, 127);
+    lpt_cc(79, 0);
+    check(step_muted(&trk[1], 0, 0), "launchpad: Redo puts it back");
+    lpt_cc(39, 127);
+    lpt_pad(7, 1, 100);                          /* an empty step: nothing to mute, and Mute never sets a note */
+    lpt_pad(7, 1, 0);
+    check(trk[1].step[1].n == 0u && !step_muted(&trk[1], 1, 0), "launchpad: Mute + an empty step: nothing");
+    lpt_pad(7, 0, 100);
+    lpt_pad(7, 0, 0);
+    lpt_cc(39, 0);
+    check(!step_muted(&trk[1], 0, 0) && trk[1].step[0].n == 1u && !strcmp(lpt_said, "UNMUTE STEP 1"), "launchpad: the pad again: the step plays again");
+    lpt_cc(39, 127);
+    lpt_pad(7, 0, 100);
+    lpt_pad(7, 0, 0);
+    lpt_cc(39, 0);
+    lpt_toggle(7, 0);                            /* a plain press on a muted step clears it, and its mute with it (the panel's step_wipe) */
+    check(trk[1].step[0].n == 0u && !step_muted(&trk[1], 0, 0), "launchpad: a step press (no Mute) clears a muted step and drops its mute");
+    {                                            /* the act itself (the sequencer plays around a muted step: seq.c, auto.c auto_muted) */
+        trk[1].step[0] = (step_t){{60}, 1, ST_NOTE, 0, 100, 0, 0, {0}};
+        lp_act(&(struct jlapp_act){JLAPP_ACT_STEP_MUTE, 1, 0, 0, 0, 1, 0});
+        check(step_muted(&trk[1], 0, 0), "launchpad: JLAPP_ACT_STEP_MUTE op 1 sets the mute");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_STEP_MUTE, 1, 0, 0, 0, 0, 0});
+        check(!step_muted(&trk[1], 0, 0), "launchpad: op 0 clears it");
+        trk[1].step[0].n = 0;
+        trk[1].step[0].time = ST_REST;
+    }
+    /* a drum lane's hit */
+    lp.app.n.track = LU_LANE0 + 1u;
+    song.sel = TRK_DRUM;
+    dstep_set(&trk[TRK_DRUM].dstep[2], 1, LV_NORM, 0);
+    lpt_steps(300);
+    lpt_cc(39, 127);
+    lpt_pad(7, 2, 100);
+    lpt_pad(7, 2, 0);
+    lpt_cc(39, 0);
+    check(step_muted(&trk[TRK_DRUM], 2, 1) && !step_muted(&trk[TRK_DRUM], 2, 0) && (dstep_mask(&trk[TRK_DRUM].dstep[2]) >> 1 & 1u), "launchpad: drum step mode: Mute + a step pad mutes that lane's hit, the hit stays");
+    lp_act(&(struct jlapp_act){JLAPP_ACT_STEP, LU_LANE0 + 1u, 0, 255, 2, JDL_STEP_CLEAR, 255});
+    check(!step_muted(&trk[TRK_DRUM], 2, 1) && !(dstep_mask(&trk[TRK_DRUM].dstep[2]) >> 1 & 1u), "launchpad: clearing the hit drops its mute");
+    lp.app.n.track = TRK_DRUM;                   /* the drum track as a whole has no hit to name */
+    lpt_steps(30);
+    dstep_set(&trk[TRK_DRUM].dstep[3], 1, LV_NORM, 0);
+    lp_act(&(struct jlapp_act){JLAPP_ACT_STEP_MUTE, TRK_DRUM, 0, 0, 3, 1, 0});
+    check(!step_muted(&trk[TRK_DRUM], 3, 1), "launchpad: a step mute on the drum track as a whole: nothing");
+    memset(trk[TRK_DRUM].dstep, 0, sizeof trk[TRK_DRUM].dstep);
+#else
+    (void)k;
+#endif
+    lpt_note_mode();
+    lp.app.n.track = 0;
+    song.sel = 0;
+    song.solo = 0;
+    for (k = 0; k < NSTEP; k++)
+        trk[1].step[k].n = 0, trk[1].step[k].time = ST_REST;
     lpt_steps(1500);
 }
 
@@ -635,6 +860,7 @@ static void lpt_tests(void)
     lpt_loop_tests();
     lpt_view_tests();
     lpt_delete_undo_tests();
+    lpt_grid_mute_solo_tests();
     /* detach: what the pads held ends, nothing more goes out */
     lpt_pad(2, 2, 100);
     lp_detach();

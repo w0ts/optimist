@@ -71,6 +71,7 @@ struct jlmx {
     uint8_t view;                      /* enum jlmx_view */
     uint8_t bank;                      /* 0: tracks 1-8, 1: tracks 9-16 */
     uint8_t have;                      /* a MIXER answer has come */
+    uint8_t masks;                     /* the mute and solo masks are known (a MIXER answer, or jlmx_set_masks): a toggle writes the whole mask, so it needs them */
     uint8_t held;                      /* a press changed the local copy at hold_ms */
     uint32_t hold_ms;
     uint32_t slide_serial, tick_ms;
@@ -93,6 +94,14 @@ struct jlmx_write {
 void jlmx_init(struct jlmx *s);
 /* the Digitone's answer (jdl_take_mixer); within JLMX_HOLD_MS of a press it is not taken (the fader would jump back and forth), the next one is */
 void jlmx_on_mixer(struct jlmx *s, const struct jdl_mixer *m, uint32_t now_ms);
+/* the mute and solo masks alone (bit t = track t; a unit that keeps them itself says them every pass: the FM-1, which applies a write at once: no hold as jlmx_on_mixer has); the faders are not touched */
+void jlmx_set_masks(struct jlmx *s, uint32_t mute, uint32_t solo, uint32_t now_ms);
+/* one track's mute (solo 0) or solo (1) toggled (Note and the step modes' Mute and Solo buttons and pads, JLAPP_ACT_MUTE): 1 and *w filled (the whole new mask), the local copy changed at once; 0 when
+ * the masks are not known yet (the whole mask would clobber the others) or the track is past the unit's last one. The new state is (s->m.mute / solo >> track) & 1 */
+int jlmx_toggle(struct jlmx *s, unsigned track, int solo, uint32_t now_ms, struct jlmx_write *w);
+/* the track's mute / solo as last known */
+int jlmx_muted(const struct jlmx *s, unsigned track);
+int jlmx_soloed(const struct jlmx *s, unsigned track);
 /* A pad (x 0..7, y 0..7 from the bottom) pressed. Mute / solo (the 4-row screen, and the overview's rows 6 and 7): the pad's track toggles, 1 and *w filled, the local copy
  * changed at once. A fader pad (volume and the sends: the pad's step, the bottom pad 0; pan: the 8 positions, the two middle ones the centre) is only held: 0, the write comes
  * at its release (jlmx_release). 0 too when there is no answer from the Digitone yet, or for an overview pad that opens a view (jlmx_open) */
