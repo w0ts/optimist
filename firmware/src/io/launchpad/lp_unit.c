@@ -37,16 +37,9 @@ static uint32_t lu_len(uint32_t k)               /* a note's length as the DN2's
     uint32_t g = IS_DRUMK(k) ? 8u : (uint32_t)clamp(trk[k].p[P_SGATE], 0, 127) / 16u;
     return (g ? g : 1u) * 2u - 2u;               /* (eighths of a step e: code 2e - 2) */
 }
-static void lu_mark(const track_t *t)            /* an undo level, as ed_clip.c clip_mark (one a track within 800 ms) */
+static void lu_mark(const track_t *t)            /* an undo level of its own (the User 2026-11-29: Undo steps back one pad gesture): a step press, a clip lengthening; the panel's undo is the same history */
 {
-    static uint32_t last_ms, sess;
-    static uint8_t last_trk = 0xFF;
-    uint32_t k = trk_index(t) % NTRK;
-    if (last_trk != k || fm1_ms - last_ms > 800u || !sess)
-        sess = (undo_sess += 4u) | 3u;
-    last_trk = (uint8_t)k;
-    last_ms = fm1_ms;
-    undo_mark(t, sess);
+    undo_mark(t, (undo_sess += 4u) | 3u);
 }
 
 /* ------------------------------------------------------------------ play: jank's track jt, its note (pitch, or a lane's) --- */
@@ -287,6 +280,30 @@ static void lu_mute_set(uint32_t solo, uint32_t mask)   /* the whole new mask ov
         else
             dlm_set_mute(l, (int)(mask >> (LU_LANE0 + l) & 1u));
     }
+}
+
+/* ------------------------------------------------------------------ delete and undo --- */
+/* The Delete button (scene 6) held: the sequencer wipes the track's steps as it enters them, BEFORE they sound (seq.c seq_wipe_ext: the panel's SHIFT2 + REC wipe, which
+ * already runs in the sequencer's tick as a single flag test, one undo level for the pass). Jank's track jt: a part, its notes; the drum track as a whole, every lane; a lane, that lane's
+ * hits only. The wipe runs while the transport plays; stopped, it waits for the start. on 0 (let go, the Launchpad gone): it ends. */
+static void lu_erase(uint32_t jt, uint32_t on)
+{
+    uint32_t k = lu_trk(jt), l = lu_lane(jt);
+    if (!on || jt >= LU_TRACKS || (l != LU_NONE && l >= DRUM_LANES)) {
+        seq_wipe_ext(0, 0u, 0u);
+        return;
+    }
+    if (song.sel != k)
+        track_select(k);
+    seq_wipe_ext(1, k, l != LU_NONE ? 1u << l : ~0u);
+}
+/* UNDO / REDO (scenes 1 and 2): the panel's own history (op_input.c op_undo: SAVE then HOME / HOME then SAVE), so the screen and the web editor follow. The screen repaints in place (no black fill) */
+static void lu_undo(uint32_t redo)
+{
+    if (!undo_apply((int)redo))
+        return;
+    sync_reload = 1;
+    ui.redraw = 1;
 }
 
 /* ------------------------------------------------------------------ record --- */

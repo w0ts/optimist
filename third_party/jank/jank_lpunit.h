@@ -21,7 +21,10 @@
 #define JLAPP_RECORD 1                 /* scene 8 records (JLAPP_ACT_RECORD); 0: dark, does nothing, compiled away */
 #endif
 #ifndef JLAPP_ERASE
-#define JLAPP_ERASE 1                  /* scene 6 held erases (JLAPP_ACT_ERASE); 0: the same */
+#define JLAPP_ERASE 1                  /* scene 4 held erases (JLAPP_ACT_ERASE); 0: the same */
+#endif
+#ifndef JLAPP_UNDO
+#define JLAPP_UNDO 0                   /* scenes 1 and 2 are UNDO and REDO (JLAPP_ACT_UNDO / REDO) in Note and the step modes (the FM-1's own undo: the Digitone has no such command); 0: dark, do nothing, compiled away */
 #endif
 #ifndef JLX_ONLY_X
 #define JLX_ONLY_X 0                   /* 1: the Launchpad X alone (the FM-1): the other models' table, SysEx and code paths (jank_lpx.h) are compiled away */
