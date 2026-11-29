@@ -28,7 +28,9 @@
 
 ## Not checked
 
-- The room under J2: it is 2 mm tall, and the board hovers 0.8 mm over the FM-1's small parts there. The user fitted the earlier printed mockup with a connector on each side (2026-11-11); print the current one to check again.
+- ~~The room under J2~~ (2 mm tall, the board hovers 0.8 mm over the FM-1's small parts there): checked. The user
+  fitted the earlier printed mockup with a connector on each side (2026-11-11), then the current 1.6 mm
+  `mockup-printable.stl`: it fits (the user, 2026-11-26).
 - The cable: that it can arrive gold down on this route, and its left-to-right order (J12 pin n on J2's n-th
   contact). Check on a paper cable or a printed mockup before ordering.
 - JLCPCB's placement of the bottom part: `fab/cpl.csv` says Bottom, rotation 180 for J2; check the preview.
