@@ -201,6 +201,19 @@ void jlst_set_loop(struct jlst *s, uint16_t mask, uint32_t now_ms)
     view_into_loop(s);
 }
 
+static unsigned pattern_len(const struct jlst *s);
+
+int jlst_loop_valid(unsigned len, unsigned lo, unsigned hi)
+{
+    unsigned first = lo * 16u, end = (hi + 1u) * 16u, n;
+    if (!len || lo > hi || first >= len)
+        return 0;
+    if (lo == 0 && end >= len)
+        return 1;                      /* the whole pattern: no loop */
+    n = (end < len ? end : len) - first;
+    return len % n == 0;
+}
+
 /* pages lo..hi become the loop (all of the pattern's: no loop): asks the unit, shows it at once, and the view goes to its first page */
 static size_t loop_set(struct jlst *s, const struct jlst_ctx *c, unsigned lo, unsigned hi, struct jlapp_act *out, size_t max)
 {
@@ -209,6 +222,14 @@ static size_t loop_set(struct jlst *s, const struct jlst_ctx *c, unsigned lo, un
         return 0;
     if (m == whole)
         m = 0;
+    if (m && c->loop_whole && !jlst_loop_valid(pattern_len(s), lo, hi)) {   /* a range the unit would play wrongly: nothing is asked, the two pads flash RED */
+        s->refuse_on = 1;
+        s->refuse_ms = c->now_ms;
+        s->refuse_a = (uint8_t)lo;
+        s->refuse_b = (uint8_t)hi;
+        s->tap_pad = JLST_LOOP_NONE;
+        return 0;
+    }
     jlapp_act(out, JLAPP_ACT_LOOP, c->n->track, (uint8_t)(m ? lo : 0u));
     out->vel = m ? (uint8_t)hi : JLST_LOOP_NONE;
     out->op = c->loop_per_track != 0;
@@ -512,6 +533,8 @@ static uint8_t loop_colour(const struct jlst *s, const struct jlst_ctx *c, unsig
     int ph;
     if (i >= loop_pages(s))
         return 0;
+    if (s->refuse_on && (i == s->refuse_a || i == s->refuse_b) && (uint32_t)(c->now_ms - s->refuse_ms) < JLST_REFUSE_MS)
+        return JLST_COLOR_TRACK_PLAYING;   /* a refused range: its two pads flash RED */
     ph = playhead(s, c->now_ms);
     if (ph >= 0 && (unsigned)ph / 16u == i)
         return JLST_COLOR_PAGE_PLAY;

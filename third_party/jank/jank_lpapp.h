@@ -141,6 +141,7 @@ struct jlapp {
     uint8_t push;                      /* live control is on: the lights come from its note push */
     uint8_t can_play;                  /* live control is on and PLAY is there: a press can play */
     uint8_t loop_ok;                   /* the unit carries out JLAPP_ACT_LOOP (jlapp_set_loop_unit): else the step modes' loop pads only move the view */
+    uint8_t loop_whole;                /* ... only a range whose steps divide the pattern's length (jlapp_set_loop_whole) */
     uint8_t loop_per_track;            /* ... with a loop for each track in the drum mode (else one for the whole pattern) */
     uint8_t play_ok;                   /* PLAY has not been refused */
     uint8_t read_ok;                   /* the Digitone can be asked for its active track */
@@ -284,6 +285,9 @@ void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg);
  * each drum track has its own loop (per_track: the unit's, never the Digitone's); jlapp_on_loop: the loop the unit reports for the shown track (bit i = page i, 0 none: the
  * Digitone's STEPS, LIVE STATUS and PAGES answers, or the FM-1's sequencer each frame) */
 void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track);
+/* A unit that plays a loop right only when the steps of the range divide the pattern's length (the Digitone's page-set routine) declares it here (default 0: the loop is the unit's own and
+ * contiguous, any range goes). A range that does not divide is refused: nothing is asked of the unit and the two pads pressed flash RED (jlst_loop_valid) */
+void jlapp_set_loop_whole(struct jlapp *a, int whole);
 void jlapp_on_loop(struct jlapp *a, uint16_t mask);
 int jlapp_step_urgent(const struct jlapp *a);
 

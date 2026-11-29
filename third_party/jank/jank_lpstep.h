@@ -49,6 +49,7 @@
 #define JLST_COLOR_PAGE_PLAY 48u      /* the page with the playhead: Launchpad 95's PURPLE (SkinMK2.py LoopSelector.SelectedPlaying = Rgb.PURPLE, ColorsMK2.py Color(48)) */
 #define JLST_TAP_MS 250u              /* the same loop pad pressed twice within this: that page alone is the loop (Launchpad 95: 0.25 s) */
 #define JLST_LOOP_HOLD_MS 600u        /* a loop just asked for is not overwritten by a read of the old one for this long (the unit's write is queued) */
+#define JLST_REFUSE_MS 400u           /* a refused loop range: the two pads pressed flash RED (5) this long */
 #define JLST_LOOP_NONE 255u           /* JLAPP_ACT_LOOP's hi page: no loop (the whole pattern plays) */
 
 enum jlst_kind { JLST_MELODIC, JLST_DRUM };
@@ -66,6 +67,8 @@ struct jlst {
     uint32_t tap_ms;
     uint32_t loop_ms;                  /* a gesture set loop_mask at loop_ms (loop_local) */
     uint8_t loop_local;
+    uint32_t refuse_ms;                /* a loop range was refused at refuse_ms (refuse_on): its two pads flash RED for JLST_REFUSE_MS */
+    uint8_t refuse_on, refuse_a, refuse_b;
     uint32_t pages_ms;                 /* the last page accepted */
     uint32_t edit_ms;                  /* a press changed pg at edit_ms (edit_on) */
     uint8_t edit_on;
@@ -96,10 +99,15 @@ struct jlst_ctx {
     unsigned recent_n;
     uint8_t loop_ok;                   /* the unit can carry out a loop (JLAPP_ACT_LOOP): else the loop pads only move the view */
     uint8_t loop_per_track;            /* drum mode: the unit keeps a loop for each track (the act says so, op 1); else one for the whole pattern (op 0; the Digitone's) */
+    uint8_t loop_whole;                /* the unit plays a range right only when its steps divide the pattern's length (the Digitone's page-set routine): else the range is refused (jlst_loop_valid) */
     uint8_t deleting;                  /* the Delete scene button is held (owner 2026-11-24): a step pad press clears that step, whatever it held, and never sets one */
 };
 
 void jlst_init(struct jlst *s, enum jlst_kind kind);
+
+/* A loop of pages lo..hi (0-based, lo <= hi) in a pattern of `len` steps for a unit that needs whole repeats (jlst_ctx.loop_whole): its steps (the pages x 16, a last page cut to the
+ * length) must divide len. 1: allowed (the whole pattern always: it clears the loop); 0: refused, also when len is 0 (not known) */
+int jlst_loop_valid(unsigned len, unsigned lo, unsigned hi);
 
 /* a pad (x 0..7 left to right, y 0..7 from the bottom) pressed (value > 0) or released: acts for the Digitone, at most max (2 at most are made: a drum track pad
  * selects and plays). Returns how many. A press with no room (max < 2 for a drum pad) changes nothing */
