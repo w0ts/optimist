@@ -7,6 +7,8 @@
 A modular firmware for the M-VAVE FM-1, built in the browser from the parts you pick. Free software (GPL-3.0-only),
 built on [SLOOP](https://github.com/isod89/sloop-fm1), Felucca, Melodee, X0X and other FM-1 projects (see
 [Credits](#credits)).
+The release is an app on [fm1-base](https://github.com/charlesvestal/fm1-base), which runs on
+[felucca-bsp](https://github.com/hugelton/felucca-bsp), the FM-1's hardware layer.
 
 The user manual is on the site ([w0ts.github.io/optimist/webapp/manual](https://w0ts.github.io/optimist/webapp/manual/));
 its text is `site/manual/*.html`, made into pages by `site/site_manual.py`. The builder reference is
@@ -36,6 +38,7 @@ listed with its licence and commit in [LICENSING.md](LICENSING.md).
 
 - **[SLOOP](https://github.com/isod89/sloop-fm1)** by isod89 and contributors: the base of this firmware; Erick Buendia Barrientos (Erbubar23); [renebohne's SLOOP fork](https://github.com/renebohne/sloop-fm1).
 - **[Felucca](https://github.com/hugelton/Felucca)** by Leo Kuroshita (@kurogedelic), Hügelton Instruments: the platform, engines, sequencer, editor and installer SLOOP is built on, and many later features; [Felucca-Engines](https://github.com/hugelton/Felucca-Engines); [CrispyZebra](https://github.com/hugelton/CrispyZebra).
+- **[fm1-base](https://github.com/charlesvestal/fm1-base)** by Charles Vestal and contributors: the platform the release is an app on (host simulator, browser emulator, USB audio and network, Bluetooth MIDI, Wi-Fi, Ableton Link, the updater). **[felucca-bsp](https://github.com/hugelton/felucca-bsp)** by Hügelton Instruments and contributors: the hardware layer under it (boot, USB, flash, SD card, audio).
 - **[Melodee](https://github.com/keremimo/melodee)** by Kerem Kilic (Ellic Studio) and contributors: FM6, CZ, the PROPHET voice, USB audio, TRS MIDI in, clock follow, MIDI expression, inserts, the rescue tool's checks, the second core's fault handling.
 - **[Clipper](https://github.com/isod89/clipper-fm1)** by 3dSam: the STRINGS, VPS, TERRAIN, WSEQ, VECTOR and WAVE engines.
 - **[Mini-Tone](https://github.com/eldontyrellcorp/Mini-Tone)** by Stephane Schmitz: the SID engine (after reSID 0.16 by Dag Lem).
