@@ -1,12 +1,15 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- Launchpad: hardware: a page of the Launchpad pages (site/site_launchpad.py wraps it). -->
+<!-- Hardware: a page of the Link + Launchpad pages (site/site_launchpad.py wraps it), after dn2-wishes' controller hardware page: the jank board, its adapter and its box are out (the FM-1 hosts the Launchpad itself). -->
 <section>
+<h2>What to get</h2>
+<p>The FM-1 is the host: no extra board, no soldering. It gives its USB port no power, so the hub must bring it up the cable.</p>
 <ul>
-<li><strong>Novation Launchpad X.</strong> The X only: other Launchpad models are not supported.</li>
-<li><strong>A USB-C hub with a PD power input</strong> (a 4-in-1 hub, <a href="https://www.aliexpress.com/item/1005006955083287.html">AliExpress</a>, colour <em>TYPE C PD 60W</em>): its own USB-C plug for the FM-1, a PD power input, USB-A ports for the Launchpad. The FM-1 gives its USB port no power, so the hub's supply has to come up the cable to it.</li>
-<li><strong>A USB-C charger</strong> into the hub's PD input: the hub passes the power up its plug to the FM-1 and to the Launchpad on its ports. Any powered USB hub with its own supply does the same job.</li>
-<li><strong>Cables:</strong> the Launchpad's own USB cable, and the hub's cable to the FM-1's USB port.</li>
-<li><strong>A computer</strong> with Chrome or Edge, to build and install the firmware (<a href="setup.html">Setup</a>).</li>
+<li><strong>A 4-in-1 USB-C hub</strong> (<a href="https://www.aliexpress.com/item/1005006955083287.html">AliExpress</a>, colour <em>TYPE C PD 60W</em>): its own USB-C plug for the FM-1, a PD 60W USB-C power input, three USB-A ports for the Launchpad X.</li>
+<li><strong>A USB-C charger</strong> into the hub's PD input: the hub passes its power up its plug to the FM-1, and to the gear on its ports.</li>
+<li><strong>Novation Launchpad X:</strong> the X; other Launchpad models are not supported.</li>
+<li><strong>Cables:</strong> the Launchpad's own USB cable and the FM-1's own USB cable; a USB data cable to a computer for the install.</li>
+<li><strong>A computer</strong> with Chrome or Edge, for building and installing Optimist.</li>
+<li>And an FM-1 with Optimist, of course.</li>
 </ul>
-<p>Nothing else: no extra board. The FM-1 is the host, so the Launchpad needs no computer once the firmware is installed.</p>
+<p>The FM-1 takes a device directly or behind one hub of up to seven ports; it uses one device at a time, and a hub behind a hub is not supported. Other ways also work: a <strong>plain powered USB hub</strong> with USB ports only, or a <strong>small USB-C laptop dock</strong> with a PD input (the FM-1's cable into the dock's own plug).</p>
 </section>

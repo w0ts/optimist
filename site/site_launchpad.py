@@ -31,6 +31,7 @@ div.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); alig
 @media (max-width: 760px) { div.pair { grid-template-columns: 1fr; } }
 div.pair h2 { margin-top: 0; }
 div.pair .lp-wrap { zoom: 0.62; }
+img.board { display: block; width: 100%; max-width: 320px; height: auto; margin: var(--sp-2) 0; }   /* the XIAO: Seeed's picture, as on jank's site */
 div.pair ul.lp-legend { display: none; }   /* About shows the drawing alone; the Launchpad page keeps its legends */
 """ + launchpad_lp.css()
 
