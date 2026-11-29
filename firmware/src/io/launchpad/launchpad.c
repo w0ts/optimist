@@ -164,7 +164,7 @@ static void lp_messages(void)
 {
     static char m[JLAPP_MSG_MAX];
     if (jlapp_take_message(&lp.app, m, sizeof m))
-        ui_message(m);
+        ui_lpmsg(m);                             /* (full screen in the large face, about 1 s: ui/optimist/op_state.c) */
 }
 
 /* ------------------------------------------------------------------ the platform's calls --- */

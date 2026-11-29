@@ -6,7 +6,7 @@
 static uint8_t lpt_sel_calls;
 static void track_select(uint32_t i) { song.sel = (uint8_t)i; lpt_sel_calls++; }   /* (op_input.c's: what it does to the model) */
 static char lpt_said[32];
-static void ui_message(const char *m) { str_cpy(lpt_said, m, sizeof lpt_said); }
+static void ui_lpmsg(const char *m) { str_cpy(lpt_said, m, sizeof lpt_said); }   /* (the UI's full-screen Launchpad message: ui/optimist/op_state.c) */
 #include "../firmware/src/io/launchpad/launchpad.c"
 
 static uint32_t lpt_sysex, lpt_lights, lpt_other;  /* what the app sent since lpt_take's last reset */

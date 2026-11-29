@@ -213,6 +213,21 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
             screen[(y + j) * 240 + x + i] = p[j * w + i];
 }
 #include "../firmware/src/display/gfx.c"
+/* every cv_text call since txlog_reset: the face and the string (ui_optimist_lpmsg.h asserts a message is drawn in the large face) */
+static struct { const felucca_font_t *f; char s[48]; } txlog[24];
+static uint32_t txlog_n;
+static void txlog_reset(void) { txlog_n = 0; }
+static int32_t cv_text_logged(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
+{
+    if (txlog_n < sizeof txlog / sizeof txlog[0]) {
+        txlog[txlog_n].f = f;
+        strncpy(txlog[txlog_n].s, s, sizeof txlog[0].s - 1u);
+        txlog[txlog_n].s[sizeof txlog[0].s - 1u] = 0;
+    }
+    txlog_n++;
+    return cv_text(x, y, f, s, c);
+}
+#define cv_text cv_text_logged
 static uint32_t full_fills;                             /* the whole screen cleared (ui_optimist_master.h: ALGORITHM in place) */
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 {
@@ -549,6 +564,7 @@ static void reset_ui(void)
     glo_last = SCR_GLOBAL;                              /* (a power-on's: GLO opens GLOBAL first, op_global.c) */
     op_disarm();
     ui.msg_t = 0;
+    lpm_t = lpm_gap = lpm_has = 0;                      /* (no Launchpad message up: ui_optimist_lpmsg.h) */
     st.pk = PK_NONE;                                    /* (no note picked: its selection colour would show on the next roll) */
     smute_trk = 0;                                      /* (nothing muted: SHIFT + a key mutes since 2026-10-16) */
     smute_lane = 0;
@@ -4300,6 +4316,7 @@ static void preset_engine_tests(void)
 #include "ui_optimist_stepentry.h"                 /* 2026-11-01: STEP ENTRY, a synth track stopped with REC armed: the cursor, the keys toggle notes, PLAY arms */
 #include "ui_optimist_stepmode.h"                  /* 2026-11-03: the two modes of a synth track's STEP: ENTRY and MUTE, each track's own, the roll's edge and the off-screen triangles */
 #include "ui_optimist_lpflash.h"                    /* with FELUCCA_LAUNCHPAD: a Launchpad write never blacks the screen */
+#include "ui_optimist_lpmsg.h"                      /* a Launchpad pad action's message: full screen, the large face, no black flash */
 #include "ui_optimist_shiftcycle.h"                  /* 2026-10-31: REC on = the keys play, the last note entered picked, SAVE with no note picked */
 #include "ui_optimist_drumph.h"                    /* the drum playhead column, fills only with SEQ held, the automation dot */
 #include "ui_optimist_seqfill.h"                    /* SEQ held on STEP: the fill view, FILL ONLY / NO FILL per synth track and drum lane */
@@ -4476,6 +4493,9 @@ int main(int argc, char **argv)
     go_home();
     frames(3);
 #endif
+    lpm_tests();                                      /* (ui_optimist_lpmsg.h) */
+    go_home();
+    frames(3);
     if (getenv("BUS_COST")) {                         /* (alone: ui_optimist_buscost.h) */
         bus_cost_bench();
         return 0;

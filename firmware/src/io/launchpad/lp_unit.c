@@ -304,7 +304,7 @@ static void lu_rec(uint32_t on)
         rec_wait = 0;
     } else if (!song.rec && !rec_wait) {
         if (song.playing && arrangement_enabled) {
-            ui_message("STOP THE SONG FIRST");
+            ui_lpmsg("STOP THE SONG FIRST");
             return;
         }
         arrangement_enabled = 0;

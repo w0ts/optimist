@@ -301,6 +301,50 @@ static void ui_say(const char *a, const char *b)
     }
 }
 static void ui_message(const char *s) { ui_say(s, ""); }
+/* A Launchpad pad action's message (io/launchpad/: jank's core says SCALE DORIAN, OCTAVE 3 ... for what a pad does that is not
+ * evident), full screen in the large face (op_graph.c lpm_paint, op_overlay 7) for the Digitone's own time (live control MESSAGE,
+ * duration 0: 1 s), the newest replacing the one showing. A change of text waits at least OP_LPMSG_GAP frames behind the last one
+ * (a sweep over the scale pads shows the newest when the gap is up, never a flood of repaints); the same text again only keeps it
+ * showing. Nothing pending: lpm_t, lpm_gap and lpm_has all 0, one test a frame (ui_draw). The overlay is not drawn over a question,
+ * a hold ring, a Bluetooth code, the Link count or a screen that owns the panel (lpm_blocked, op_draw.c) */
+#define OP_LPMSG_FRAMES 60u           /* ~1 s at the UI's 60 frames a second */
+#define OP_LPMSG_GAP 9u              /* ~150 ms between two different texts */
+#define OP_LPMSG_MAX 21u             /* jank's JLAPP_MSG_MAX: 20 characters and the NUL */
+static char lpm_txt[OP_LPMSG_MAX], lpm_pend[OP_LPMSG_MAX];   /* the text showing; the newest one waiting for the gap */
+static uint8_t lpm_t, lpm_gap, lpm_has;                 /* frames left to show; frames until another text may replace it; a text waits */
+static int lpm_blocked(void);                           /* (op_draw.c) */
+static void lpm_show(const char *s)
+{
+    str_cpy(lpm_txt, s, sizeof lpm_txt);
+    lpm_t = (uint8_t)OP_LPMSG_FRAMES;
+    lpm_gap = (uint8_t)OP_LPMSG_GAP;
+    lpm_has = 0;
+}
+static void ui_lpmsg(const char *s)
+{
+    if (!s || !s[0] || lpm_blocked())
+        return;
+    if (lpm_t && str_eq(s, lpm_txt)) {                  /* (the same words again: they stay, their time starts afresh) */
+        lpm_t = (uint8_t)OP_LPMSG_FRAMES;
+        lpm_has = 0;
+    } else if (lpm_t && lpm_gap) {
+        str_cpy(lpm_pend, s, sizeof lpm_pend);          /* (too soon after the last: the newest waits, replacing a waiting one) */
+        lpm_has = 1;
+    } else {
+        lpm_show(s);
+    }
+}
+static void lpm_tick(void)                              /* (ui_draw: once a frame, only when something is up) */
+{
+    if (lpm_gap)
+        lpm_gap--;
+    if (lpm_has && !lpm_gap)
+        lpm_show(lpm_pend);
+    else if (lpm_t && !--lpm_t)
+        lpm_has = 0;
+    if (lpm_blocked())
+        lpm_t = lpm_has = 0;
+}
 static void ui_say_st(uint32_t st, const char *a, const char *b)
 {
     ui_say(a, b);

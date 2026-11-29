@@ -1764,6 +1764,8 @@ static void ui_draw(void)
         ui.msg_t--;
     if (ui.toast_t)
         ui.toast_t--;
+    if (lpm_t | lpm_gap | lpm_has)
+        lpm_tick();                                     /* (a Launchpad message: op_state.c) */
     if (ui.cards_t)
         ui.cards_t--;
     HL_TICK();                                          /* (the help line's time after a turn: op_help.c) */
