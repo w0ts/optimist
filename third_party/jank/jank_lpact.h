@@ -24,7 +24,9 @@ enum jlapp_act_kind {
     JLAPP_ACT_DN2_TRANSPORT,           /* start / stop while the Digitone leads: vel = the op (enum jdl_transport_op) (TRANSPORT, 61, provisional); no clock, no Start byte */
     JLAPP_ACT_CHAIN,                   /* the Session page's chain: vel = JDL_CHAIN_SET (the list: jlapp_chain_list) or JDL_CHAIN_CLEAR (CHAIN, 59, provisional) */
     JLAPP_ACT_CLIP,                    /* the clips page (JLAPP_CLIPS): track 0..JLCL_TRACKS-1, note = the slot 0..JLCL_SLOTS-1 or 255 stop, vel = when (0 the pattern's end, 1 the next bar, 2 now) */
-    JLAPP_ACT_SCENE                    /* ... a scene pad: note = the scene 0..JLCL_SLOTS-1 */
+    JLAPP_ACT_SCENE,                   /* ... a scene pad: note = the scene 0..JLCL_SLOTS-1 */
+    JLAPP_ACT_LOOP                     /* the step modes' loop selector (the owner 2026-11-29): note = the first page, vel = the last page (JLST_LOOP_NONE: no loop, play the whole), op = 1 the loop is
+                                        * this `track`'s (drum mode, a unit with a loop for each track), 0 the whole pattern's (the Digitone: always). Pages 0..; the unit carries it out */
 };
 
 struct jlapp_act {
@@ -34,6 +36,8 @@ struct jlapp_act {
 
 /* an act with kind, track and note, the rest 0 (the few with a vel, op ... set them after); returns 1, the acts made (jank_lpstep.c: every file that makes acts links it) */
 size_t jlapp_act(struct jlapp_act *o, uint8_t kind, uint8_t track, uint8_t note);
+/* a JLAPP_ACT_LOOP's pages as a mask (bit i = page i; 0: no loop, the whole pattern): what the Digitone's PAGES (67) sends. A range past 16 pages reads as no loop */
+uint16_t jlapp_loop_mask(const struct jlapp_act *a);
 
 /* the most acts one pad event makes: a drum track pad on another track while the transport is stopped selects the track AND plays it. A caller that gives room for
  * fewer drops such a press whole (nothing happens: owner 2026-11-24, "in drum step, i cannot change track when transport is stopped") */

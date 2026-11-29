@@ -139,6 +139,11 @@ static void lpt_tests(void)
     lp_act(&(struct jlapp_act){JLAPP_ACT_MUTE, 0, 0, 0, 0, 0, 0});
     dlm_pan[1] = 0;
 
+    /* the loop selector (jank's step modes, 2026-11-29): the FM-1's sequencer has no loop range yet, so the app does not offer one (the pads only move the view) and a LOOP act changes nothing */
+    check(!lp.app.loop_ok && !lp.app.loop_per_track, "launchpad: the FM-1 does not say it can loop: the loop pads are plain page pads");
+    lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 1, 3, 0, 0, 0});
+    check(trk[0].p[P_SLEN] == 16 && trk[0].seq_idx < 16u, "launchpad: a LOOP act is not carried out here: the track's length and position are as they were");
+
     /* detach: what the pads held ends, nothing more goes out */
     lpt_pad(2, 2, 100);
     lp_detach();

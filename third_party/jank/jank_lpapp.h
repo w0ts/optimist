@@ -140,6 +140,8 @@ struct jlapp {
     uint8_t live_state;                /* enum jdl_state, as the firmware last told (jlapp_set_live) */
     uint8_t push;                      /* live control is on: the lights come from its note push */
     uint8_t can_play;                  /* live control is on and PLAY is there: a press can play */
+    uint8_t loop_ok;                   /* the unit carries out JLAPP_ACT_LOOP (jlapp_set_loop_unit): else the step modes' loop pads only move the view */
+    uint8_t loop_per_track;            /* ... with a loop for each track in the drum mode (else one for the whole pattern) */
     uint8_t play_ok;                   /* PLAY has not been refused */
     uint8_t read_ok;                   /* the Digitone can be asked for its active track */
     uint8_t follow;                    /* FOLLOW is on */
@@ -278,6 +280,11 @@ int jlapp_dn2_leads(const struct jlapp *a);
 size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[2]);
 void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg);
 /* 1 while a step mode lacks the pages it shows (the track or the page was just switched): the firmware reads at once instead of at its next tick */
+/* The step modes' loop selector (jank_lpstep.h): jlapp_set_loop_unit says whether the unit can loop pages (loop_ok: 0 until it says; the Digitone: PAGES, jdl.pages_ok) and whether
+ * each drum track has its own loop (per_track: the unit's, never the Digitone's); jlapp_on_loop: the loop the unit reports for the shown track (bit i = page i, 0 none: the
+ * Digitone's STEPS, LIVE STATUS and PAGES answers, or the FM-1's sequencer each frame) */
+void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track);
+void jlapp_on_loop(struct jlapp *a, uint16_t mask);
 int jlapp_step_urgent(const struct jlapp *a);
 
 /* an end for every pad that is down (the Launchpad went away): acts, at most max; returns how many */
