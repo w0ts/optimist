@@ -933,7 +933,7 @@ typedef struct track {
     uint32_t rh_start_abs;       /* rh_start's step of the transport grid (the length lock: seq.c rec_len_end) */
     step_t rh_bak;
     uint32_t pass;               /* loops played since PLAY (a recording pass: one undo) */
-    uint8_t lp_start, lp_len;    /* the loop (runtime, never saved): its first page and its pages (16 steps each); lp_len 0: the whole pattern plays (seq.c trk_loop) */
+    uint8_t lp_start, lp_len;    /* the loop (runtime, never saved): its first step and its length in steps (the Launchpad's blocks of 8); lp_len 0: the whole pattern plays (seq.c trk_loop) */
     /* mono */
     uint8_t mono_stack[8];
     uint8_t nmono;

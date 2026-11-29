@@ -104,7 +104,7 @@ static void lu_play(uint32_t jt, uint32_t note, uint32_t vel, int on, int own)  
 /* ------------------------------------------------------------------ steps --- */
 static int lu_page(uint32_t jt, uint32_t page, struct jdl_page *o)   /* a page of 16 steps of jank's track jt; 0 when none */
 {
-    uint32_t k = lu_trk(jt), lane = lu_lane(jt), len, pages, i;
+    uint32_t k = lu_trk(jt), lane = lu_lane(jt), len, pages, i, first;
     const track_t *t = &trk[k];
     if (jt >= LU_TRACKS || (lane != LU_NONE && lane >= DRUM_LANES))
         return 0;                                /* (the ACCENT lane's steps: not shown yet) */
@@ -113,7 +113,9 @@ static int lu_page(uint32_t jt, uint32_t page, struct jdl_page *o)   /* a page o
     if (page >= pages)
         return 0;
     o->track = (uint8_t)jt, o->page = (uint8_t)page, o->pages = (uint8_t)pages, o->length = (uint8_t)len;
-    o->loop_mask = (uint8_t)trk_loop_mask(t);   /* (the track's own loop: the drum track's for its lanes) */
+    o->loop_mask = 0;                            /* (jank's page mask: not used; the loop is in steps) */
+    o->loop_len = (uint8_t)trk_loop_range(t, &first);   /* (the track's own loop: the drum track's for its lanes) */
+    o->loop_start = o->loop_len ? (uint8_t)first : 0u;
     for (i = 0; i < JDL_PAGE_STEPS; i++) {
         uint32_t x = page * JDL_PAGE_STEPS + i;
         struct jdl_step *s = &o->step[i];
@@ -142,19 +144,27 @@ static int lu_page(uint32_t jt, uint32_t page, struct jdl_page *o)   /* a page o
     }
     return 1;
 }
-/* the loop selector (JLAPP_ACT_LOOP): pages first .. last of jank's track jt play on a loop (last JLST_LOOP_NONE: the whole pattern again);
- * per_track 0: every track's (the core says so only for a unit with no loop of its own for each track) */
-static void lu_loop(uint32_t jt, uint32_t first, uint32_t last, uint32_t per_track)
+/* the loop selector (JLAPP_ACT_LOOP, in steps): `n` steps from step `start` of jank's track jt play on a loop (n 0: the whole pattern again). `ext` (when not 0): the track is
+ * lengthened to that many steps FIRST (the new steps empty, an undo level; never past NSTEP: the loop is cut to what exists). per_track 0: every track's (the core says so only for a unit
+ * with no loop of its own for each track) */
+static void lu_loop_one(track_t *t, uint32_t start, uint32_t n, uint32_t ext)
+{
+    if (ext > trk_len(t) && ext <= NSTEP) {
+        lu_mark(t);
+        trk_lengthen(t, ext);
+    }
+    trk_loop_steps(t, start, n);
+}
+static void lu_loop(uint32_t jt, uint32_t start, uint32_t n, uint32_t ext, uint32_t per_track)
 {
     uint32_t k;
     if (jt >= LU_TRACKS)
         return;
     if (per_track)
-        trk_loop_pages(&trk[lu_trk(jt)], first, last);
+        lu_loop_one(&trk[lu_trk(jt)], start, n, ext);
     else
         for (k = 0; k < NTRK; k++)
-            trk_loop_pages(&trk[k], first, last);
-    ui.force = 1;
+            lu_loop_one(&trk[k], start, n, ext);
 }
 enum { LU_CLEAR, LU_TRIG, LU_NOTE };              /* jank's jdl_step_op */
 /* a step of jank's track jt: LU_CLEAR (the drum track as a whole: the lane of `note`, every lane when it has none), LU_TRIG (note 60,
@@ -200,7 +210,6 @@ static void lu_step(uint32_t jt, uint32_t x, uint32_t op, uint32_t note, uint32_
         }
     }
     fm1_irq_on();
-    ui.force = 1;
 }
 
 /* ------------------------------------------------------------------ the mixer: jank's VOL PAN DEL REV CHR LEVEL --- */
@@ -245,7 +254,6 @@ static void lu_mix_set(uint32_t jt, uint32_t p, uint32_t v)
 #endif
     else if (s)
         *s = (int16_t)((int32_t)v - (p == 1u ? 64 : 0));
-    ui.force = 1;
 }
 static void lu_mixer(struct jdl_mixer *o)        /* every track's and lane's faders, the mute and solo masks over jank's tracks */
 {
@@ -275,7 +283,6 @@ static void lu_mute_set(uint32_t solo, uint32_t mask)   /* the whole new mask ov
         else
             dlm_set_mute(l, (int)(mask >> (LU_LANE0 + l) & 1u));
     }
-    ui.force = 1;
 }
 
 /* ------------------------------------------------------------------ transport, clips, scenes --- */

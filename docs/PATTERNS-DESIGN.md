@@ -189,21 +189,27 @@ flash, across launches, the song, projects and power cycles. The plan: `worktree
   bar, against an audio half of 5.8 ms: an estimate, not measured on hardware. Flash: a live record is written only when
   an edited pattern is left (page programs, LIVE_SAVE's windows), erases only by compaction.
 
-## 10. The loop range of a track (2026-11-29, the Launchpad's page selector)
+## 10. The loop range of a track (2026-11-29, the Launchpad's block selector, v2)
 
-A track plays a part of its pattern on a loop: `track_t.lp_start` / `lp_len`, in pages of 16 steps (`lp_len` 0: the whole pattern). Runtime only: never saved,
-never in a pattern record, never in the editor protocol. Set by the Launchpad's loop selector (`JLAPP_ACT_LOOP`, io/launchpad/lp_unit.c `lu_loop`: one
-track's, or every track's for the whole-pattern act); the STEPS page and the pads show it back (`jdl_page.loop_mask`).
+A track plays a part of its pattern on a loop: `track_t.lp_start` / `lp_len`, in STEPS (v1 was pages of 16; the Launchpad's loop pads are blocks of 8 steps, any start step works;
+`lp_len` 0: the whole pattern). Runtime only: never saved, never in a pattern record, never in the editor protocol. Set by the Launchpad's loop selector (`JLAPP_ACT_LOOP`,
+io/launchpad/lp_unit.c `lu_loop`: one track's, or every track's for the whole-pattern act); the STEPS page and the pads show it back (`jdl_page.loop_start` / `loop_len`).
 
 - **One map** (`seq.c`): `trk_idx(t, abs)` = loop start + (abs - org) mod loop length; `trk_next(t, idx)` the step after `idx` (the loop's top after its
-  last); `trk_top(t)` the step a pass starts on; `trk_loop(t, &n)` the range, cut to LEN. No loop: the same arithmetic as before (0, LEN).
+  last); `trk_top(t)` the step a pass starts on; `trk_loop(t, &n)` the range, cut to LEN. No loop: the same arithmetic as before (0, LEN). `trk_loop_steps(t, first, n)` sets it
+  (n 0, or all of the pattern from step 0: no loop; a first past LEN: nothing changes; a range past the end is cut); `trk_loop_range(t, &first)` reads it back (0 = none).
+- **Extending a clip** (the Launchpad's pads past the clip): `JLAPP_ACT_LOOP.len` = the new length in steps. `lu_loop` calls `trk_lengthen(t, len)` FIRST (an undo level; LEN = len;
+  the steps from the old LEN to the new are cleared: a rest with no note, every drum lane off, even over data an earlier longer LEN left there), then sets the loop. **The FM-1's
+  maximum is 64 steps (`NSTEP`, `LEN` max 64): the step and drum-step arrays have `NSTEP` entries in every track, so the storage exists; the core is told `loop_max` = NSTEP and
+  shows only 8 of its 16 pads as able to exist.** A length past NSTEP or not longer than LEN changes nothing. The whole-pattern act (op 0) lengthens every track shorter than it.
 - **Looped:** the playing step, `seq_idx`, the pass count and the step conditions' loop count (on the loop's top), the lookahead (a TIE or carry of the
   next step, the drum lanes' early hits), the MICRO nudge of the step that plays, live recording and motion / automation targets (a note goes where it is heard),
   the launch at the pattern's end (`PW_END` waits for the loop's top).
 - **Whole:** the pattern's data and every edit of it, LEN, undo, save / load, the generators, the length of a note (`note_span`), the UI's cursor and playhead
   (they read `seq_idx`, already the looped step).
-- **Rules:** a loop is a track's own (the drum track's loop is its lanes'). A loop cut by LEN is clamped to the pattern (the pages set stay: LEN longer again
-  gives the longer loop); LEN under the loop's first page drops it at the next step. A pattern launch, a song section and a project load drop every loop affected (the
-  new pattern plays whole). STOP and PLAY keep it. The loop phase counts from the pattern's start (`org`), so a loop of 2 pages starts on its top at
-  multiples of 32 steps after the pattern's step 1, not at the moment it was set. A TIE on the loop's top has nothing to hold (the note before it is outside the loop).
-- Tests: `tests/seq_loop_test.c`, the loop cases of `patterns_seq_test.c` and `launchpad_test.h`.
+- **Rules (the audit):** a loop is a track's own (the drum track's loop is its lanes'). **A LEN change with a loop:** a loop cut by a shorter LEN is clamped to the pattern (the range
+  set stays: LEN longer again gives the longer loop); LEN at or under the loop's first STEP drops it at the next step (`trk_loop_fit`, the ISR). A Launchpad extension keeps the loop
+  it sets or the one that was. A pattern launch, a song section and a project load drop every loop affected (`trk_loop_drop`: the new pattern plays whole). STOP and PLAY keep it.
+  The loop phase counts from the pattern's start (`org`), so a loop of 16 steps starts on its top at multiples of 16 steps after the pattern's step 1, not at the moment it was set.
+  A TIE on the loop's top has nothing to hold (the note before it is outside the loop). No new variable divide: the audit's list is unchanged.
+- Tests: `tests/seq_loop_test.c` (steps, any start, the extension), the loop cases of `patterns_seq_test.c` and `launchpad_test.h` (the acts, the extension, NSTEP).

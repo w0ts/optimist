@@ -320,7 +320,7 @@ int main(void)
     /* ---- the per-track loop (seq.c trk_loop): the pattern's "end" is the loop's top, and the launched pattern plays whole */
     play_from(0);
     t1(48, 40);                                        /* (T1 edited to 48 steps, notes 40..87: pages 0..2) */
-    trk_loop_pages(&trk[0], 1, 2);                     /* (steps 16..47) */
+    trk_loop_steps(&trk[0], 16, 32);                    /* (steps 16..47) */
     run_steps(3);
     pat_launch(0, 1, PW_END);
     run_steps(40);
@@ -333,7 +333,7 @@ int main(void)
     check("LOOP + END: the new pattern plays whole (the loop is dropped at the switch)", trk[0].lp_len == 0u && trk_top(&trk[0]) == 0u);
     play_from(0);
     t1(48, 40);
-    trk_loop_pages(&trk[0], 1, 2);
+    trk_loop_steps(&trk[0], 16, 32);
     run_steps(3);
     pat_launch(0, 1, PW_NOW);
     run_steps(2);

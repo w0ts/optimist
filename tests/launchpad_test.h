@@ -139,28 +139,47 @@ static void lpt_tests(void)
     lp_act(&(struct jlapp_act){JLAPP_ACT_MUTE, 0, 0, 0, 0, 0, 0});
     dlm_pan[1] = 0;
 
-    /* the loop selector (jank's step modes, 2026-11-29): the FM-1 loops pages for each track (seq.c trk_loop), the pads show it back */
-    check(lp.app.loop_ok && lp.app.loop_per_track, "launchpad: the FM-1 says it loops pages, a loop for each track");
+    /* the loop selector v2 (jank's step modes, 2026-11-29): the FM-1 loops a range of STEPS for each track (seq.c trk_loop) and can lengthen a clip up to NSTEP, the pads show it back */
+    check(lp.app.loop_ok && lp.app.loop_per_track && lp.app.loop_extend && lp.app.loop_max == NSTEP && NSTEP == 64, "launchpad: the FM-1 loops steps, a loop for each track, and lengthens a clip up to 64 steps");
     for (i = 0; i < NPART; i++)
         trk[i].p[P_SLEN] = 64;
     {
         struct jdl_page pg;
-        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 1, 2, 0, 1, 0});           /* T1: pages 1..2, its own (op 1) */
-        check(trk[0].lp_start == 1u && trk[0].lp_len == 2u && trk[1].lp_len == 0u, "launchpad: a LOOP act (pages 1..2, op 1) loops that track only");
-        check(lu_page(0, 1, &pg) && pg.loop_mask == 6u && pg.pages == 4u, "launchpad: its STEPS page reports the loop as a mask (0b110)");
-        check(lu_page(1, 0, &pg) && pg.loop_mask == 0u, "launchpad: another track reports no loop");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 16, 32, 0, 1, 0});         /* T1: steps 16..47, its own (op 1) */
+        check(trk[0].lp_start == 16u && trk[0].lp_len == 32u && trk[1].lp_len == 0u, "launchpad: a LOOP act (steps 16..47, op 1) loops that track only");
+        check(lu_page(0, 1, &pg) && pg.loop_start == 16u && pg.loop_len == 32u && pg.pages == 4u, "launchpad: its STEPS page reports the loop in steps (16, 32)");
+        check(lu_page(1, 0, &pg) && pg.loop_len == 0u && pg.loop_start == 0u, "launchpad: another track reports no loop");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 8, 8, 0, 1, 0});           /* one block of 8, on any step */
+        check(trk[0].lp_start == 8u && trk[0].lp_len == 8u, "launchpad: a loop of one block (8 steps from step 8)");
         trk[TRK_DRUM].p[P_SLEN] = 64;
-        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, LU_LANE0 + 1u, 3, 3, 0, 1, 0});   /* a lane track: the drum track's loop */
-        check(trk[TRK_DRUM].lp_start == 3u && trk[TRK_DRUM].lp_len == 1u && lu_page(LU_LANE0 + 1u, 3, &pg) && pg.loop_mask == 8u,
-              "launchpad: a lane's loop is the drum track's (page 3), and its pages say so");
-        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 0, JLST_LOOP_NONE, 0, 1, 0});
-        check(trk[0].lp_len == 0u && trk[TRK_DRUM].lp_len == 1u, "launchpad: a LOOP act with no loop (255) puts the track back to the whole pattern");
-        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 2, 3, 0, 0, 0});            /* op 0: the whole pattern's: every track */
-        check(trk[0].lp_start == 2u && trk[1].lp_start == 2u && trk[2].lp_len == 2u && trk[3].lp_len == 2u,
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, LU_LANE0 + 1u, 48, 16, 0, 1, 0});   /* a lane track: the drum track's loop */
+        check(trk[TRK_DRUM].lp_start == 48u && trk[TRK_DRUM].lp_len == 16u && lu_page(LU_LANE0 + 1u, 3, &pg) && pg.loop_start == 48u && pg.loop_len == 16u,
+              "launchpad: a lane's loop is the drum track's (steps 48..63), and its pages say so");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 0, 0, 0, 1, 0});
+        check(trk[0].lp_len == 0u && trk[TRK_DRUM].lp_len == 16u, "launchpad: a LOOP act with length 0 puts the track back to the whole pattern");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 8, 24, 0, 0, 0});          /* op 0: the whole pattern's: every track */
+        check(trk[0].lp_start == 8u && trk[1].lp_start == 8u && trk[2].lp_len == 24u && trk[3].lp_len == 24u,
               "launchpad: a LOOP act for the whole pattern (op 0) loops every track");
-        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 0, 3, 0, 1, 0});            /* all four pages: no loop */
-        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 9, 9, 0, 1, 0});            /* past the pattern: nothing changes */
-        check(trk[0].lp_len == 0u && trk[1].lp_len == 2u, "launchpad: all the pattern's pages clear the loop; a page past the length changes nothing");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 0, 64, 0, 1, 0});          /* all of the pattern: no loop */
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 100, 8, 0, 1, 0});         /* past the pattern: nothing changes */
+        check(trk[0].lp_len == 0u && trk[1].lp_len == 24u, "launchpad: all the pattern's steps clear the loop; a start past the length changes nothing");
+        for (i = 0; i < NTRK; i++)
+            trk[i].lp_len = 0;
+        /* the extension: LEN first, the new steps empty, then the loop */
+        trk[0].p[P_SLEN] = 16;
+        for (i = 0; i < NSTEP; i++)
+            trk[0].step[i].n = 1, trk[0].step[i].time = ST_NOTE;
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 16, 16, 0, 1, 32});        /* steps 16..31 of a clip that becomes 32 */
+        check(trk[0].p[P_SLEN] == 32 && trk[0].lp_start == 16u && trk[0].lp_len == 16u, "launchpad: a LOOP act with len 32 lengthens the track to 32 steps, then loops 16..31");
+        check(trk[0].step[15].n == 1u && trk[0].step[16].n == 0u && trk[0].step[31].n == 0u && trk[0].step[32].n == 1u, "launchpad: the new steps (16..31) are empty, the others as they were");
+        check(lu_page(0, 1, &pg) && pg.pages == 2u && pg.length == 32u && pg.loop_start == 16u, "launchpad: its STEPS page now has 2 pages of a 32-step clip");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 0, 0, 0, 1, 64});          /* the longest the FM-1 has: 64, no loop */
+        check(trk[0].p[P_SLEN] == 64 && trk[0].lp_len == 0u, "launchpad: LEN 64 (the longest), no loop");
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 0, 0, 0, 1, 72});          /* past NSTEP: refused */
+        check(trk[0].p[P_SLEN] == 64, "launchpad: a length past the FM-1's 64 steps changes nothing");
+        trk[1].p[P_SLEN] = 16;
+        lp_act(&(struct jlapp_act){JLAPP_ACT_LOOP, 0, 0, 0, 0, 0, 24});          /* op 0: every track whose clip is shorter than 24 */
+        check(trk[1].p[P_SLEN] == 24 && trk[0].p[P_SLEN] == 64, "launchpad: the whole pattern's extension (op 0) lengthens the shorter tracks and leaves the longer");
         for (i = 0; i < NTRK; i++)
             trk[i].lp_len = 0;
     }
