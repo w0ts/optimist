@@ -100,17 +100,24 @@ static int quad_lanes(const struct jlst *s, const struct jlst_ctx *c) { return s
 
 /* the track of the quadrant pad (x, y), JLST_PAD_NONE for a pad that stands for none. Reading order, track 1 top left of the quadrant; with the lanes layout the top row is the parts
  * (the 4th pad spare) and the rows below the lanes, the lowest lane (the kick) at the bottom left, reading left to right and then upward */
-static uint8_t quad_track(const struct jlst_ctx *c, uint8_t x, uint8_t y)
+uint8_t jlst_lanes_track(uint8_t x, uint8_t y)
 {
     unsigned i;
-    if (!c->lanes) {
-        uint8_t t = (uint8_t)((QUAD - 1u - y) * QUAD + x);
-        return JLN_NO_TRACK(t) ? JLST_PAD_NONE : t;
-    }
+    if (x >= QUAD || y >= QUAD)
+        return JLST_PAD_NONE;
     if (y == QUAD - 1u)
         return x < JLN_PARTS ? x : JLST_PAD_NONE;
     i = y * QUAD + x;
     return i < JLN_LANES ? (uint8_t)(JLN_LANE0 + i) : JLST_PAD_NONE;
+}
+
+static uint8_t quad_track(const struct jlst_ctx *c, uint8_t x, uint8_t y)
+{
+    if (!c->lanes) {
+        uint8_t t = (uint8_t)((QUAD - 1u - y) * QUAD + x);
+        return JLN_NO_TRACK(t) ? JLST_PAD_NONE : t;
+    }
+    return jlst_lanes_track(x, y);
 }
 
 /* the pads of the quadrant play (a track's own note) while the transport is stopped, and, with the lanes layout, while the unit records (the hits are to be recorded) */

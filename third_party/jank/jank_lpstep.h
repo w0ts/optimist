@@ -64,7 +64,7 @@
 #define JLST_TAP_MS 250u              /* the same loop pad pressed twice within this: that block alone is the loop (Launchpad 95: 0.25 s) */
 #define JLST_LOOP_HOLD_MS 600u        /* a loop just asked for is not overwritten by a read of the old one for this long (the unit's write is queued) */
 #define JLST_REFUSE_MS 400u           /* a refused loop range: the two pads pressed flash RED (5) this long */
-#define JLST_PAD_NONE 255u            /* no loop pad (tap_pad) */
+#define JLST_PAD_NONE 255u            /* no loop pad (tap_pad); also: a quadrant pad that stands for no track */
 
 enum jlst_kind { JLST_MELODIC, JLST_DRUM };
 
@@ -131,6 +131,9 @@ int jlst_loop_valid(unsigned len, unsigned start, unsigned n);
 
 /* a pad (x 0..7 left to right, y 0..7 from the bottom) pressed (value > 0) or released: acts for the Digitone, at most max (2 at most are made: a drum track pad
  * selects and plays). Returns how many. A press with no room (max < 2 for a drum pad) changes nothing */
+/* the parts and lanes layout's lower-left 4x4 (the drum step mode's and, on the drum track, Note mode's): the track of the pad (x, y), pad row 0 the bottom: row 3 the parts P1..P3, rows 2..0 the
+ * lanes (the kick at the bottom left, reading left to right then upward); JLST_PAD_NONE for a spare pad or one outside the 4x4 */
+uint8_t jlst_lanes_track(uint8_t x, uint8_t y);
 size_t jlst_pad(struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8_t y, uint8_t value, struct jlapp_act *out, size_t max);
 
 /* The loop the unit reports for the shown track, in steps (len 0: none), from its STEPS / status answer or its own sequencer. The view moves inside it (first_page);

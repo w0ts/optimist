@@ -102,9 +102,9 @@ static void lpt_tests(void)
 
     /* a lane track: a pad is that lane's hit whatever its pitch */
     lp.app.n.track = LU_LANE0 + 2u;
-    lpt_pad(1, 3, 90);
+    lpt_pad(1, 5, 90);   /* (outside the 4x4 of the drum quadrant, which Note mode shows on the drum track) */
     check(lu.nheld == 1u && lu.held[0].trk == TRK_DRUM && lu.held[0].note == 2u, "launchpad: on jank track 6 (lane 2) a pad hits the drum track's lane 2");
-    lpt_pad(1, 3, 0);
+    lpt_pad(1, 5, 0);
     lp.app.n.track = TRK_DRUM;                       /* the drum track as a whole: a note plays the lane whose instrument it is */
     lp_act(&(struct jlapp_act){JLAPP_ACT_NOTE_ON, TRK_DRUM, (uint8_t)LANE_NOTE_OF(1), 100, 0, 0, 0});
     check(lu.nheld == 1u && lu.held[0].note == 1u, "launchpad: on jank track 3 a note hits the lane of its instrument (lane 1's note)");
@@ -231,6 +231,30 @@ static void lpt_tests(void)
         /* the Record button (scene 8): the FM-1's own REC arm; its light is the FM-1's state */
         lpt_cc(96, 127);                             /* a tap on Note: back to Note mode */
         lpt_cc(96, 0);
+        /* Note mode on the drum track (the User 2026-11-29): the lower-left 4x4 is the drum step mode's quadrant: a lane pad hits the lane without selecting it, a part pad selects the part, a spare pad nothing */
+        check(lp.app.mode == JLAPP_MODE_NOTE && lp.app.n.track == TRK_DRUM, "launchpad: Note mode on the drum track");
+        jlapp_frame(&lp.app, &f);
+        check(f.led[JLX_PAD0 + 3u * 8u].color == JLST_COLOR_PART_DIM && f.led[JLX_PAD0].color == JLST_COLOR_TRACK_IDLE && f.led[JLX_PAD0 + 2u * 8u + 2u].color == 0,
+              "launchpad: Note mode's lower-left 4x4 on the drum track: the parts light blue on its top row, the lanes yellow, the spare pads dark");
+        lpt_pad(1, 2, 100);                          /* lane 7 (x 2, y 1) */
+        v14_blocks(2);
+        check(lp.app.n.track == TRK_DRUM && song.sel == TRK_DRUM && lu.nheld == 1u && lu.held[0].trk == TRK_DRUM && lu.held[0].note == 6u, "launchpad: Note mode: a lane pad hits the lane (not selected)");
+        lpt_pad(1, 2, 0);
+        v14_blocks(40);
+        check(lu.nheld == 0u, "launchpad: Note mode: the lane pad up: the hit ends");
+        lpt_pad(2, 3, 100);                          /* a spare pad */
+        lpt_pad(2, 3, 0);
+        check(lu.nheld == 0u && lp.app.n.track == TRK_DRUM, "launchpad: Note mode: a spare pad of the 4x4 does nothing");
+        lpt_pad(3, 0, 100);                          /* P1 */
+        lpt_pad(3, 0, 0);
+        check(lp.app.n.track == 0u && song.sel == 0u && lu.nheld == 0u, "launchpad: Note mode: a part pad selects the part, no sound");
+        lpt_cc(94, 127);                             /* right: P2, P3, the drum track again */
+        lpt_cc(94, 0);
+        lpt_cc(94, 127);
+        lpt_cc(94, 0);
+        lpt_cc(94, 127);
+        lpt_cc(94, 0);
+        check(lp.app.n.track == TRK_DRUM, "launchpad: Note mode: the arrows are back on the drum track");
         transport_req = 2;
         v14_blocks(4);
         song.rec = 0;
