@@ -86,6 +86,7 @@ static void lp_act(const struct jlapp_act *a)
         if (!IS_DRUMK(song.sel) && a->note < NSCALES && a->vel < 12u) {
             trk[song.sel].p[P_SCALE] = a->note;
             trk[song.sel].p[P_ROOT] = a->vel;
+            ui.redraw = 1;                       /* (every band again in place, no black fill: STEP's roll shades by the scale and its signature does not hold it) */
         }
         return;
     case JLAPP_ACT_MIX:
