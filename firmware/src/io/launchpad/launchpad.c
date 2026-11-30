@@ -28,7 +28,7 @@
 #define LP_ACK_TRIES 4u
 #define LP_SETTLE_MS 400u
 #define LP_REFRESH_MS 2000u
-#define LP_BATCH 16u                             /* lights a pass */
+#define LP_BATCH 16u                             /* lights a jlx_diff call (the call's buffer holds 24); a pass makes calls until the ring is full (LP_OUT) */
 #define LP_OUT 32u                               /* packets waiting for fm1-base's ring (a power of two): a batch of lights, or a SysEx */
 #define LP_NEWS_MS 100u                          /* the step pages, the mixer, the scale, the clips, the track: this often */
 
@@ -271,7 +271,7 @@ static void lp_lights(uint32_t now)              /* the Launchpad's side: its mo
 {
     uint8_t b[4u * 24u];
     struct jlx_frame want;
-    size_t n;
+    size_t n, room;
     if (lp.programmer_pending) {                 /* the whole message or none of it */
         if ((int32_t)(now - lp.try_at) < 0 || lp_room() < jlx_sysex(lp.m, lp.m->start, NULL) / 4u)
             return;
@@ -302,7 +302,12 @@ static void lp_lights(uint32_t now)              /* the Launchpad's side: its mo
         }
     }
     jlapp_frame(&lp.app, &want);
-    lp_send(b, 4u * jlx_diff(lp.m, &lp.shown, &want, b, LP_BATCH));
+    while ((room = lp_room()) != 0u) {           /* as many lights as the ring holds, not one bulk packet's 16: the unit's pass comes once in a frame (16 ms and more), jank's own task many times a ms, */
+        n = jlx_diff(lp.m, &lp.shown, &want, b, room < LP_BATCH ? room : LP_BATCH);   /* so 16 a pass made a repaint (a mode, a track, a page) four passes long */
+        if (!n)
+            break;
+        lp_send(b, 4u * n);
+    }
 }
 static void lp_step(uint32_t now)
 {

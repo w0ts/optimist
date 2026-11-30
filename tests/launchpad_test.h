@@ -692,6 +692,7 @@ static void lpt_rechold_tests(void)
     rec_wait = 0;
 }
 
+#include "launchpad_latency.h"
 static void lpt_tests(void)
 {
     uint32_t i;
@@ -1008,6 +1009,7 @@ static void lpt_tests(void)
     lpt_chord_tests();
     lpt_grid_mute_solo_tests();
     lpt_rechold_tests();
+    lat_tests();
     /* detach: what the pads held ends, nothing more goes out */
     lpt_pad(2, 2, 100);
     lp_detach();
