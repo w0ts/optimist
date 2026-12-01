@@ -60,6 +60,7 @@ int jlapp_played(const struct jlapp_recent *r, unsigned n, uint32_t now_ms, uint
 
 static int on_drum(const struct jlst_ctx *c);
 static unsigned lst_view(const struct jlst *s);
+static void lst_section(const struct jlst *s, unsigned *from, unsigned *to);
 static int lst_shown(const struct jlst *s, unsigned step);
 static uint8_t lst_kind(const struct jlst *s, const struct jlst_ctx *c);
 
@@ -422,6 +423,24 @@ static void view_to(struct jlst *s, unsigned page)
     s->edit_on = 0;
 }
 
+/* the section (the loop, or the whole clip) is longer than the pads: the window of JLST_VIEW_STEPS steps that holds block i, counted from the section's first block */
+static void view_window_to(struct jlst *s, unsigned i)
+{
+    unsigned from, to, step = i * JLST_BLOCK, base, w;
+    lst_section(s, &from, &to);
+    base = from & ~(JLST_BLOCK - 1u);
+    if (step < base || step >= to)
+        return;                        /* a block outside the section: nothing to show */
+    w = (step - base) / JLST_VIEW_STEPS;
+    if (w == s->win)
+        return;
+    s->win = (uint8_t)w;
+    for (unsigned k = 0; k < JLST_SLOTS; k++)
+        s->have[k] = 0;
+    s->edit_on = 0;
+    s->hold_on = 0;
+}
+
 /* a page holds a loop step: it may be shown (no loop: every page may) */
 static int page_in_loop(const struct jlst *s, unsigned page)
 {
@@ -458,7 +477,8 @@ static unsigned lst_view(const struct jlst *s)
     if (s->paged)
         return (unsigned)s->first_page * 16u;
     lst_section(s, &from, &to);
-    return from & ~(JLST_BLOCK - 1u);
+    from &= ~(JLST_BLOCK - 1u);
+    return from + (unsigned)s->win * JLST_VIEW_STEPS < to ? from + (unsigned)s->win * JLST_VIEW_STEPS : from;   /* (a section longer than the pads: a block pad moved the window, win) */
 }
 
 /* the step is on a lit pad of the view: in the window and in the section */
@@ -481,6 +501,7 @@ void jlst_set_loop(struct jlst *s, uint8_t start, uint8_t len, uint32_t now_ms)
         s->loop_start = start;
         s->loop_len = len;
         s->offset_src = 0;             /* the playhead's phase was learned for the old loop */
+        s->win = 0;                    /* (the window of the pads starts at the new loop's first step) */
     }
     if (s->paged)
         view_into_loop(s);
@@ -536,6 +557,7 @@ static size_t loop_set(struct jlst *s, const struct jlst_ctx *c, unsigned lo, un
         s->offset_src = 0;
     s->loop_start = (uint8_t)(whole ? 0u : start);
     s->loop_len = (uint8_t)(whole ? 0u : n);
+    s->win = 0;
     s->loop_local = 1;
     s->loop_ms = c->now_ms;
     s->tap_pad = JLST_PAD_NONE;
@@ -574,7 +596,9 @@ static size_t loop_pad(struct jlst *s, const struct jlst_ctx *c, unsigned i, uin
         s->tap_ms = c->now_ms;
     }
     if (s->paged && i < clip_blocks(s) && page_in_loop(s, i / 2u))
-        view_to(s, i / 2u);            /* a single press, paged view only: to the page that holds the block. With a loop unit a single press changes nothing (the loop is the view) */
+        view_to(s, i / 2u);            /* a single press, paged view only: to the page that holds the block */
+    else if (!s->paged && i < clip_blocks(s))
+        view_window_to(s, i);          /* a loop unit: the section may be longer than the 32 steps of the pads (the User 2026-12-01): a single press shows the window that holds the block */
     return 0;
 }
 

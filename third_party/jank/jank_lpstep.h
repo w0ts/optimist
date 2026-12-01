@@ -9,8 +9,8 @@
  *                        Note mode's layout, scale and octave): a press selects the note a step press places. Either way the pad also PLAYS (the track's own note /
  *                        the key) while the transport is STOPPED, and does not while it plays (the owner's rule); the start / stop scene button is the Note mode's.
  *   rows 4..1, right 4x4 Launchpad 95's LOOP SELECTOR in BLOCKS OF 8 STEPS (the User 2026-11-29, v2): pad i = (3 - y) * 4 + (x - 4), reading order, is the block of steps 8i .. 8i + 7 (16 pads
- *                        = up to 128 steps; two pads are one default 16-step pattern). A single press moves the view to the page of 16 that holds the block (only into the loop, when
- *                        there is one); a pad held and a second pressed sets the loop from the lower block to the higher (steps 8 min .. 8 max + 7, cut to the clip); the same pad
+ *                        = up to 128 steps; two pads are one default 16-step pattern). A single press moves the view to the window of 32 steps that holds the block (a loop unit: counted from the section's first block; only a section longer than
+ *                        the pads has more than one window; paged view: the page of 16, only into the loop); a pad held and a second pressed sets the loop from the lower block to the higher (steps 8 min .. 8 max + 7, cut to the clip); the same pad
  *                        pressed twice within JLST_TAP_MS loops that block alone (8 steps); a range that covers the whole clip clears the loop. Pads BEYOND the clip, up to the
  *                        unit's longest pattern (jlst_ctx.loop_max, a unit that can lengthen: loop_extend), are pressable and shown dim (JLST_COLOR_BLOCK_NEW): a range whose end block
  *                        lies past the clip EXTENDS it to that block's end (JLAPP_ACT_LOOP.len) and loops the range; the new steps are empty. Pads past the unit's longest pattern are
@@ -88,6 +88,7 @@ enum jlst_say { JLST_SAY_NONE, JLST_SAY_CHORD_FULL, JLST_SAY_NO_CHORD_EDIT };   
 
 struct jlst {
     uint8_t kind;                      /* enum jlst_kind */
+    uint8_t win;                       /* a loop unit: the section's window the pads show, counted in JLST_VIEW_STEPS from the section's first block (a block pad moves it) */
     uint8_t first_page;                /* PAGED view only (paged): the top rows show pages first_page and first_page + 1. Else the view is the loop's (view_of) and this is unused */
     uint8_t paged;                     /* the unit carries out no loop (jlst_ctx.loop_ok 0): the page pads of the old view. Set by every jlst_pad; a unit tells it at once with jlapp_set_loop_unit */
     int16_t note;                      /* melodic: the key a step press places; -1: none picked */
