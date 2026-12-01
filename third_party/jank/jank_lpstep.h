@@ -76,6 +76,7 @@
 #define JLST_COLOR_PAGE_ON 21u        /* PAGED view only (a unit with no loop): a page pad in the view GREEN; out of the view GREEN_THIRD; a block outside a reported loop dark (0) */
 #define JLST_COLOR_PAGE_LOOP 23u
 #define JLST_COLOR_PAGE_PLAY 48u      /* PAGED view only: the block with the playhead: Launchpad 95's PURPLE (SkinMK2.py LoopSelector.SelectedPlaying = Rgb.PURPLE, ColorsMK2.py Color(48)) */
+#define JLST_HOLD_TAP_MS 400u         /* a step pad let go within this with no key pressed is the plain press (the toggle); held longer it only showed the notes and changes nothing */
 #define JLST_TAP_MS 400u              /* the same loop pad pressed twice within this (press to press): that block alone is the loop (Launchpad 95: 0.25 s; a hand taps slower, and the FM-1 sees the events once a main-loop pass) */
 #define JLST_LOOP_HOLD_MS 600u        /* a loop just asked for is not overwritten by a read of the old one for this long (the unit's write is queued) */
 #define JLST_REFUSE_MS 400u           /* a refused loop range: the two pads pressed flash RED (5) this long */
@@ -108,6 +109,7 @@ struct jlst {
 #if JLAPP_CHORD_STEP
     uint8_t hold_on;                   /* the chord gesture: a step pad of the melodic mode is held (hold_k: its pad, 0..31, hold_step: its step, absolute) */
     uint8_t hold_k, hold_step;
+    uint32_t hold_ms;                  /* when it was pressed */
     uint8_t hold_keys;                 /* the keys that edited the step this hold (0: a let go step is a plain press) */
     uint8_t say;                       /* a message the app says and clears (enum jlst_say) */
 #endif
