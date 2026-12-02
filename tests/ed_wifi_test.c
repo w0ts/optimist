@@ -68,7 +68,7 @@ static void wa_set_channel(uint32_t ch) { wa_chsets++; wn_ap_set_channel(&wn_st,
 #define APB 2u                                             /* a build without MODE AP: cap 0 */
 #endif
 static uint32_t test_peers = 2;
-#define JANKB 2u                                            /* the state's end: MODE JANK's group and the FM-1s heard (0, 0 without JANK) */
+#define JANKB 3u                                            /* the state's end: MODE JANK's group and the FM-1s heard (0, 0 without JANK), the switches */
 #ifdef WIFI_ON_FM1B                                        /* (the trial's stack: MODE JANK and its GROUP, op 9) */
 static int test_group = 3, test_heard;
 static int plat_wifi_jank(void) { return test_heard; }
@@ -208,7 +208,7 @@ int main(void)
     ok(ed_out[1] == 1 && wn_st.mode == WN_MODE_OFF, "MODE 6 refused");
     q[0] = 0;
     cmd(q, 1);
-    ok(ed_out[ed_n - 2] == 0 && ed_out[ed_n - 1] == 0, "STATE ends with group 0, host 0: no JANK in this build");
+    ok(ed_out[ed_n - 3] == 0 && ed_out[ed_n - 2] == 0, "STATE ends with group 0, host 0 (no JANK in this build), then the switches");
     q[0] = 9; q[1] = 2;
     ok(cmd(q, 2) == 0, "GROUP (op 9): not an op without JANK");
     q[0] = 11; q[1] = 1;
@@ -220,32 +220,40 @@ int main(void)
     q[0] = 1;
 #else
     q[1] = WN_MODE_JANK_AUTO;
-    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && ed_out[2] == WN_MODE_JANK_AUTO && wn_st.mode == WN_MODE_JANK_AUTO, "MODE JANK (7): accepted");
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && ed_out[2] == WN_MODE_JANK_AUTO && wn_jank_on(&wn_st) && !wn_wifi_on(&wn_st), "MODE JANK (7): accepted (JANK alone)");
     q[1] = WN_MODE_JANK;
-    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_JANK_AUTO, "an older editor's JANK JOIN (5) is JANK (7)");
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_jank_on(&wn_st) && !wn_wifi_on(&wn_st), "an older editor's JANK JOIN (5) is JANK (7)");
     q[1] = WN_MODE_JANK_HOST;
-    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_JANK_AUTO, "an older editor's JANK HOST (6) is JANK (7)");
-    q[0] = 11; q[1] = 0;                                    /* the two switches (docs/netsplit.md) */
-    ok(cmd(q, 2) == 1 && ed_out[0] == 11 && ed_out[1] == 0 && wn_st.mode == WN_MODE_OFF, "JANK switch OFF (op 11)");
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_jank_on(&wn_st) && !wn_wifi_on(&wn_st), "an older editor's JANK HOST (6) is JANK (7)");
+    q[0] = 11; q[1] = 0;                                    /* the two switches (docs/netsplit.md): both may be ON */
+    ok(cmd(q, 2) == 1 && ed_out[0] == 11 && ed_out[1] == 0 && !wn_jank_on(&wn_st), "JANK switch OFF (op 11)");
     q[1] = 1;
-    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && ed_out[2] == WN_MODE_JANK_AUTO && wn_st.mode == WN_MODE_JANK_AUTO && settings_later, "JANK switch ON: mode 7");
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && ed_out[2] == WN_MODE_JANK_AUTO && wn_jank_on(&wn_st) && !wn_wifi_on(&wn_st) && settings_later, "JANK switch ON: JANK alone reads as mode 7");
     q[0] = 10; q[1] = 1;
-    ok(cmd(q, 2) == 1 && ed_out[0] == 10 && ed_out[1] == 0 && wn_st.mode == WN_MODE_AUTO, "WI-FI switch ON (op 10) turns JANK OFF: ROUTER");
-    q[0] = 11; q[1] = 1;
-    ok(cmd(q, 2) == 1 && wn_st.mode == WN_MODE_JANK_AUTO && enabled == 0, "JANK switch ON turns WI-FI OFF: the manager rests");
+    ok(cmd(q, 2) == 1 && ed_out[0] == 10 && ed_out[1] == 0 && wn_st.mode == WN_MODE_AUTO && wn_jank_on(&wn_st), "WI-FI switch ON (op 10): ROUTER, JANK stays ON: both");
+    ok(ed_out[2] == WN_MODE_AUTO, "... the mode reads as WI-FI's");
+    q[0] = 0;
+    cmd(q, 1);
+    ok(ed_out[ed_n - 1] == 3u, "the state's last byte: both switches (bit 0 WI-FI, bit 1 JANK)");
     q[0] = 10; q[1] = 0;
-    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_JANK_AUTO, "WI-FI switch OFF while it is already OFF: JANK stays ON");
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_OFF && wn_jank_on(&wn_st) && enabled == 0, "WI-FI switch OFF: JANK stays ON, the manager rests");
     q[1] = 2;
     ok(cmd(q, 2) == 1 && ed_out[1] == 1, "WI-FI switch: a value other than 0 or 1 is refused");
     q[0] = 11;
     ok(cmd(q, 2) == 1 && ed_out[1] == 1, "JANK switch: a value other than 0 or 1 is refused");
+    wn_set_mode(&wn_st, WN_MODE_AP);
+    q[1] = 1;
+    ok(cmd(q, 2) == 1 && ed_out[1] == 2 && !wn_jank_on(&wn_st), "JANK switch ON while WI-FI is the own network: rc 2, refused");
+    q[0] = 1;
+    q[1] = WN_MODE_JANK_AUTO;
+    cmd(q, 2);                                              /* (JANK alone again, as the checks below expect) */
     q[0] = 0;
     test_heard = -1;
     cmd(q, 1);
-    ok(ed_out[ed_n - 1] == 0, "STATE: not on the air yet: 0 heard");
+    ok(ed_out[ed_n - 2] == 0, "STATE: not on the air yet: 0 heard");
     test_heard = 2;
     cmd(q, 1);
-    ok(ed_out[1] == WN_MODE_JANK_AUTO && ed_out[ed_n - 2] == 3 && ed_out[ed_n - 1] == 2, "STATE ends with the group (3) and the FM-1s heard (2)");
+    ok(ed_out[1] == WN_MODE_JANK_AUTO && ed_out[ed_n - 3] == 3 && ed_out[ed_n - 2] == 2, "STATE: the group (3) and the FM-1s heard (2), then the switches");
     test_heard = 0;
     q[0] = 9; q[1] = 7;
     ok(cmd(q, 2) == 1 && ed_out[0] == 9 && ed_out[1] == 0 && ed_out[2] == 7 && test_group == 7 && settings_later, "GROUP 7: set, saved");

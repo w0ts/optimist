@@ -16,9 +16,10 @@
  *                                      group is not 0 (an older editor's 5 JANK JOIN and 6 JANK HOST are JANK too); the store's numbers);
  *                                      saved with the settings
  *             9, group              -> 9, rc, group: MODE JANK's GROUP 1..9 (rc 1: out of range, or no JANK in this build); saved
- *            10, on                 -> 10, rc, mode: the WI-FI switch (docs/netsplit.md): 1 ON (ROUTER: mode 1, JANK turned OFF), 0 OFF; saved
- *            11, on                 -> 11, rc, mode: the JANK switch: 1 ON (mode 7, WI-FI turned OFF: one radio until both can be ON), 0 OFF;
- *                                      rc 1: no JANK in this build, or on is not 0 or 1. The state's mode says both: 7 = JANK ON, 1..4 = WI-FI ON, 0 both OFF
+ *            10, on                 -> 10, rc, mode: the WI-FI switch (docs/netsplit.md): 1 ON (ROUTER, mode 1, when it was OFF), 0 OFF; JANK as it was; saved
+ *            11, on                 -> 11, rc, mode: the JANK switch (WI-FI as it was; both may be ON): 1 ON, 0 OFF; rc 1: on is not 0 or 1, rc 2: WI-FI is the
+ *                                      own network (AP): JANK refused. `mode` is WI-FI's (7 for JANK alone); the state ends with one more byte, the switches
+ *                                      (bit 0 WI-FI, bit 1 JANK)
  *             2, slot               -> 2, rc, slot: that saved network forgotten (its key too)
  *             3, slen, plen, pack7 SSID, password (plen bytes, 32..126; 0 = a saved network of that SSID by its stored key)
  *                                   -> 3, rc: the manager scans, joins the strongest AP of the SSID and saves the network once
@@ -102,11 +103,15 @@ static uint32_t edwf_ap_key(const uint8_t *a, uint32_t na)
 static void edwf_ap_block(void) { ed_b(0); }
 #endif
 
+static uint32_t edwf_mode(void)                         /* the mode the editor knows: 7 for JANK alone (WI-FI OFF), else WI-FI's */
+{
+    return wn_jank_on(&wn_st) && !wn_wifi_on(&wn_st) ? (uint32_t)WN_MODE_JANK_AUTO : wn_st.mode;
+}
 static void edwf_state(void)
 {
     uint32_t i, n = wn_count(&wn_st);
     int busy = wc.st >= WC_PMK && wc.st != WC_FAIL;          /* (PMK .. PRE, UP: wc.ap is the network in hand) */
-    ed_b4(0, wn_st.mode, wc.st, wc.fail);
+    ed_b4(0, edwf_mode(), wc.st, wc.fail);
     ed_b2(wc.joined_slot, wc.ch);
     ed_b32(wc.st == WC_UP ? wl.ip.ip : 0u, 5);
     ed_b(n);
@@ -128,6 +133,7 @@ static void edwf_state(void)
 #else
     ed_b2(0, 0);                                          /* (no JANK in this build) */
 #endif
+    ed_b((uint32_t)(wn_wifi_on(&wn_st) | wn_jank_on(&wn_st) << 1));   /* the two switches (bit 0 WI-FI, bit 1 JANK; both may be ON), last; an older firmware sends none: read the mode */
 }
 
 static void edwf_forget(uint32_t slot)                        /* wc.joined_slot is 1 + the slot: the rest close up */
@@ -193,38 +199,45 @@ static int ed_wifi(uint32_t cmd, const uint8_t *a, uint32_t na)
         uint32_t m = EDWF_JANK && (a[1] == WN_MODE_JANK || a[1] == WN_MODE_JANK_HOST) ? (uint32_t)WN_MODE_JANK_AUTO : a[1];   /* (one JANK since
                                                          * 2026-11-03: an older editor's JANK JOIN / JANK HOST is it) */
         if (m > (FELUCCA_WIFI_AP ? WN_MODE_AP_MAN : WN_MODE_MAN) && !(m == WN_MODE_JANK_AUTO && EDWF_JANK)) {
-            ed_b3(1, 1, wn_st.mode);
+            ed_b3(1, 1, edwf_mode());
             break;
         }
-        wn_st.mode = (uint8_t)m;
-        if (m == WN_MODE_OFF || m == WN_MODE_AP || m == WN_MODE_AP_MAN)   /* (as the page's MODE, op_wifi.c wf_mode_set) */
+        if (m == WN_MODE_JANK_AUTO) {                   /* (the one-mode editor's JANK: JANK alone) */
+            wn_st.mode = WN_MODE_OFF;
+            (void)wn_set_jank(&wn_st, 1);
+        } else {                                        /* (another mode: JANK off, as the one-mode editor meant) */
+            wn_set_mode(&wn_st, (uint8_t)m);
+            (void)wn_set_jank(&wn_st, 0);
+        }
+        if (m == WN_MODE_OFF || m == WN_MODE_AP || m == WN_MODE_AP_MAN || m == WN_MODE_JANK_AUTO)   /* (as the page's WI-FI knob, op_wifi.c wf_mode_set) */
             wc_enable(0);
         settings_later = 1;
-        ed_b3(1, 0, wn_st.mode);
+        ed_b3(1, 0, edwf_mode());
         break;
     }
-    case 10:                                            /* the WI-FI switch (as the page's WI-FI knob: ROUTER, or OFF) */
+    case 10:                                            /* the WI-FI switch (as the page's WI-FI knob: ROUTER, or OFF); JANK stays as it is */
         if (a[1] > 1u) {
-            ed_b3(10, 1, wn_st.mode);
+            ed_b3(10, 1, edwf_mode());
             break;
         }
         wn_set_wifi(&wn_st, (int)a[1]);
         if (!a[1])
             wc_enable(0);
         settings_later = 1;
-        ed_b3(10, 0, wn_st.mode);
+        ed_b3(10, 0, edwf_mode());
         break;
 #if EDWF_JANK
-    case 11:                                            /* the JANK switch */
+    case 11:                                            /* the JANK switch: WI-FI stays as it is; rc 2: WI-FI is the own network, JANK refused */
         if (a[1] > 1u) {
-            ed_b3(11, 1, wn_st.mode);
+            ed_b3(11, 1, edwf_mode());
             break;
         }
-        wn_set_jank(&wn_st, (int)a[1]);
-        if (a[1])
-            wc_enable(0);                               /* (WI-FI is OFF while JANK is ON: the manager rests) */
+        if (wn_set_jank(&wn_st, (int)a[1]) < 0) {
+            ed_b3(11, 2, edwf_mode());
+            break;
+        }
         settings_later = 1;
-        ed_b3(11, 0, wn_st.mode);
+        ed_b3(11, 0, edwf_mode());
         break;
     case 9:
         if (a[1] >= 1u && a[1] <= 9u) {

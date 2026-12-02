@@ -47,14 +47,16 @@ struct wn_store {
 _Static_assert(sizeof(struct wn_net) == 66u && sizeof(struct wn_apcfg) == 68u && sizeof(struct wn_store) == WN_STORE_SIZE,
                "the Wi-Fi store: 336 octets");
 
-/* WI-FI and JANK are two settings (docs/netsplit.md). In memory `mode` is still the one radio's mode (JANK_AUTO: JANK on): until the
- * radio can carry both (stage 2) turning one ON turns the other OFF. In the record they are two: mode is WI-FI's (OFF: WI-FI off),
- * rsv's WN_RSV_JANK is JANK's; wn_load / wn_save translate. A record from before (ver 1, 2): its mode JANK, JANK_HOST or
- * JANK_AUTO = JANK on and WI-FI off; any other mode = WI-FI on in that mode and JANK off. */
-int wn_wifi_on(const struct wn_store *s);                                           /* WI-FI is ON (a mode other than OFF and JANK) */
+/* WI-FI and JANK are two settings that may both be ON (docs/netsplit.md, stage 2). In memory and in the record alike: `mode` is WI-FI's
+ * (OFF: WI-FI off; never a JANK mode), rsv's WN_RSV_JANK is JANK's. A record from before (its mode JANK, JANK_HOST or JANK_AUTO) loads
+ * as JANK on and WI-FI off; any other mode as WI-FI on in that mode and JANK off. Own network (AP, AP_MAN) excludes JANK: a record
+ * with both loads as WI-FI only, and wn_set_jank refuses. */
+int wn_wifi_on(const struct wn_store *s);                                           /* WI-FI is ON (a mode other than OFF) */
 int wn_jank_on(const struct wn_store *s);                                           /* JANK is ON */
-void wn_set_wifi(struct wn_store *s, int on);                                       /* ON: ROUTER (AUTO), JANK OFF; OFF: no mode */
-void wn_set_jank(struct wn_store *s, int on);                                       /* ON: WI-FI OFF; OFF: no mode */
+int wn_ap_mode(const struct wn_store *s);                                           /* WI-FI is the own network (AP, AP_MAN): JANK cannot be ON */
+void wn_set_wifi(struct wn_store *s, int on);                                       /* ON: ROUTER (AUTO) when it was OFF; JANK as it was; OFF: no mode */
+void wn_set_mode(struct wn_store *s, uint8_t mode);                                 /* WI-FI's mode (OFF, AUTO, MAN, AP, AP_MAN); AP, AP_MAN turn JANK OFF */
+int wn_set_jank(struct wn_store *s, int on);                                        /* 0 done; -1 refused: WI-FI is the own network */
 void wn_reset(struct wn_store *s);
 /* from the settings record's octets (zeros: an older record) -> 1 something valid was there; damaged entries dropped */
 int wn_load(struct wn_store *s, const uint8_t raw[WN_STORE_SIZE]);

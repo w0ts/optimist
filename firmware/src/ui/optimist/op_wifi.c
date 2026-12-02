@@ -74,9 +74,10 @@ static uint32_t wf_ph(void)
     wfp.on = 0;
     return fm1_ms >> WF_PH_SH;
 }
+static int wf_page_is(const char *name);
 static int wf_st_turn(int32_t s)                        /* STATE's knob (K4): the line's next / previous item -> 1 taken */
 {
-    if (s == OP_RESET || wn_st.mode == WN_MODE_OFF)
+    if (s == OP_RESET || (wf_page_is("JANK") ? !wn_jank_on(&wn_st) : wn_st.mode == WN_MODE_OFF))
         return 0;
     wfp.ph = wf_ph() + (uint32_t)s;
     wfp.at = fm1_ms;
@@ -143,7 +144,8 @@ static const char *const WF_M[] = {"OFF", "SETUP", "ROUTER",
 #define WF_MODE_LAST ((int32_t)(sizeof WF_W / sizeof WF_W[0]) - 1)
 static int wf_is_ap_mode(uint8_t m) { return m == WN_MODE_AP || m == WN_MODE_AP_MAN; }
 #if WF_JANK
-static int wf_jank_mode(void) { return wn_st.mode == WN_MODE_JANK_AUTO; }
+static int wf_jank_mode(void) { return wn_jank_on(&wn_st); }   /* JANK's switch (WI-FI's may be ON too: the group is then beside the router, on its channel) */
+static int wf_jank_alone(void) { return wn_jank_on(&wn_st) && !wn_wifi_on(&wn_st); }   /* JANK ON, WI-FI OFF: the group's own air, Link on it */
 static int wf_grp_step(int32_t s)                       /* the GROUP's knob (K2 in MODE JANK): 1..9, stopping at the ends; SHIFT: 1 */
 {
     int32_t v = s == OP_RESET ? 1 : plat_wifi_group() + s;
@@ -171,13 +173,13 @@ static int wf_grp_turn(int32_t s) { (void)s; return 0; }
  * heard, another clock followed; HS_NONE no peer yet */
 static uint32_t wf_link_state(void)
 {
-    if (wn_st.mode == WN_MODE_OFF)
+    if (wn_st.mode == WN_MODE_OFF && !wf_jank_mode())
         return HS_OFF;
 #if WF_JANK
-    if (wf_jank_mode() && plat_wifi_jank() <= 0)          /* (JANK first: JANK is Link on, whatever LINK says) */
+    if (wf_jank_alone() && plat_wifi_jank() <= 0)         /* (JANK alone first: JANK is Link on, whatever LINK says) */
         return HS_BAD;
 #endif
-    if (link_eff() == LINK_OFF && !wf_jank_mode())
+    if (link_eff() == LINK_OFF && !wf_jank_alone())
         return HS_OFF;
     if (sy.src == MSRC_LINK)
         return HS_FOLLOW;
@@ -194,7 +196,7 @@ static uint32_t wf_mode_idx(void)
 }
 static int wf_pg_on(void)                               /* the list is what the page shows: a mode on, nothing joined, nothing joining */
 {
-    return wn_st.mode != WN_MODE_OFF && !wf_jank_mode() && !WF_AP_ON && !wf_joined() && !wf_joining() && !wf_nocal();   /* (JANK connects by itself: no list to pick from) */
+    return wn_st.mode != WN_MODE_OFF && !WF_AP_ON && !wf_joined() && !wf_joining() && !wf_nocal();   /* (JANK connects by itself: no list to pick from) */
 }
 static int wf_page_is(const char *name)                 /* SYSTEM shows that page (op_global.c bt_page's way) */
 {
@@ -413,9 +415,9 @@ static void wf_mode_set(int32_t s)                      /* a detent a mode, stop
     uint32_t m = wf_mode_idx(), n = (uint32_t)sys_step((int32_t)m, s, WF_MODE_LAST);
     if (WF_W[n] == wn_st.mode)
         return;
-    if (wf_jank_mode() && n != 0u)
-        ui_message("JANK OFF");                         /* (one radio until both can be ON: docs/netsplit.md) */
-    wn_st.mode = WF_W[n];
+    if (wf_jank_mode() && wf_is_ap_mode(WF_W[n]))
+        ui_message("OWN NET: JANK OFF");                /* (the own network excludes JANK: docs/netsplit.md) */
+    wn_set_mode(&wn_st, WF_W[n]);
     settings_later = 1;
     wfs.asked = 0;
     if (n == 0u || wf_is_ap_mode(WF_W[n])) {
@@ -669,7 +671,7 @@ static void wf_jk_sw_cell(cell_t *c)
     c->col = wf_jank_mode() ? C_OK : 0;
     cell_val(c, wf_jank_mode() ? "ON" : "OFF");
 }
-static void wf_jk_grp_cell(cell_t *c)                   /* the group, 1..9 (the knob turns it; the network's name and channel follow it) */
+static void wf_jk_grp_cell(cell_t *c)                   /* the group, 1..9 (the knob turns it); beside the router the line adds the channel (the router's) */
 {
     char b[WN_SSID_MAX + 1u];
     c->kind = wf_jank_mode() ? CK_VAL : CK_RO;
@@ -678,22 +680,33 @@ static void wf_jk_grp_cell(cell_t *c)                   /* the group, 1..9 (the 
     c->col = 0;
     b[0] = 0;
     fmt_app(b, (int32_t)plat_wifi_group());
+    if (wf_jank_mode() && wn_wifi_on(&wn_st) && plat_wifi_jank_ch()) {
+        str_app(b, "  CH ", sizeof b);               /* (the group's channel is the router's, whatever it is: the group names the session) */
+        fmt_app(b, plat_wifi_jank_ch());
+    }
     cell_val(c, b);
 }
-static void wf_jk_state_cell(cell_t *c)                 /* OFF, STARTING, NO CAL, ALONE, HEARD n, then the numbers' turns */
+static void wf_jk_state_cell(cell_t *c)                 /* OFF, its reason, STARTING, NO CAL, ALONE, HEARD n, then the numbers' turns */
 {
     const char *v = "OFF";
     uint16_t col = 0;
     char b[20];
     b[0] = 0;
-    if (wf_jank_mode()) {
+    c->wide = 1;                                        /* (the reasons have up to 15 characters) */
+    if (!wf_jank_mode() && wn_ap_mode(&wn_st)) {
+        v = "NOT IN OWN NET";                           /* (the own network excludes JANK) */
+        col = C_WARN;
+    } else if (wf_jank_mode()) {
         int n = plat_wifi_jank();
         v = "STARTING";
-        if (n == -2) {
+        if (plat_wifi_jank_why() == 1) {
+            v = "WAITING: WI-FI";                       /* (WI-FI is ON and not joined: the group follows the router's channel, never scans) */
+            col = C_WARN;
+        } else if (n == -2) {
             v = "NO CAL";
             col = C_WARN;
         } else if (n == 0) {
-            v = "ALONE";
+            v = plat_wifi_jank_locked() ? "LOCKED, ALONE" : "ALONE";
             col = C_WARN;
         } else if (n > 0) {
             str_cpy(b, "HEARD ", sizeof b);
@@ -710,22 +723,19 @@ static void wf_jk_state_cell(cell_t *c)                 /* OFF, STARTING, NO CAL
     }
     c->kind = wf_jank_mode() ? CK_VAL : CK_RO;          /* (K4 steps the line's items: wf_st_turn) */
     c->label = "STATE";
-    c->big = 1;
-    cell_val(c, v);
+    c->big = 0;                                         /* (15 characters: the small face) */
+    str_cpy(c->val, v, sizeof c->val);
     c->col = col;
 }
-static void wf_jk_set(int32_t s)                        /* the switch: a detent a step, stopping at the ends */
+static void wf_jk_set(int32_t s)                        /* the switch: a detent a step, stopping at the ends; WI-FI stays as it is (both may be ON) */
 {
     int on = sys_step(wf_jank_mode(), s, 1) != 0;
     if (on == wf_jank_mode())
         return;
-    if (on && wn_wifi_on(&wn_st)) {
-        wc_enable(0);                                   /* (a network joined is told; the radio, once started, stays up) */
-        memset(&wc_req, 0, sizeof wc_req);
-        wfs.asked = 0;
-        ui_message("WI-FI OFF");                        /* (one radio until both can be ON: docs/netsplit.md) */
+    if (wn_set_jank(&wn_st, on) < 0) {
+        ui_message("OWN NET: NO JANK");                 /* (the own network excludes JANK: turn WI-FI to ROUTER first) */
+        return;
     }
-    wn_set_jank(&wn_st, on);
     settings_later = 1;
 }
 #else
