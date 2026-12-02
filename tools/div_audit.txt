@@ -99,7 +99,7 @@ src/seq/seq.c:scale_map:count | count = notes in the scale mask: every SCALE_MAS
 src/seq/seq.c:seq_ratchets:hits | hits = 1 + (2 bits) >= 1
 src/seq/seq.c:seq_ratchets:slen | slen = u +- sw from grid_at with sw = swing_units <= u / 2: >= u / 2 > 0
 src/seq/seq.c:seq_step:hits | hits starts at 1 and only grows
-src/seq/seq.c:seq_step:trk_len(t) | TLEN
+src/seq/seq.c:trk_next:n | trk_loop gives n = trk_len(t) >= 1, or ln >= 1 with lo < len so len - lo >= 1; the divide runs only when n == trk_len(t)
 src/fx/slicer/slicer.c:sl_enter:(uint32_t)song.g[G_BPM] | BPM
 src/fx/slicer/slicer.c:slicer_track:bpm | bpm = song.g[G_BPM]: BPM
 src/core/arena.c:arn_plan:m | m >= 1: the loop over 3 m passes runs only while i < 3 m (m 0: no pass)
@@ -170,8 +170,6 @@ src/core/voice.c:mono_play:(int32_t)(nv-1u) | inside "if (nv > 1 && ...)"
 src/core/voice.c:track_render:(int32_t)(n-o) | o <= n - 1 (o = ofs < n ? ofs : n - 1)
 src/core/voice.c:voice_alloc:np | np = trk_nvoice() = poly in 1..NPOLY-1, else NPOLY
 src/engines/acid/eng_acid.c:acid_generate:len | len = P_SLEN if > 0, else 1 (as trk_len): >= 1
-src/seq/motion.c:motion_knob:trk_len(t) | TLEN
-src/seq/auto_lane.c:lane_knob:trk_len(t) | TLEN
 src/engines/phys/phys_dsp.c:__attribute__:v | px_udiv's divisor, never 0 at any caller (every 64-bit divide of PHYS goes through it, 2026-10-30): px_svf_coef q8 >= 179 (179 / 384 for the exciter, 256 + a non-negative term for the modes) and d24 = (den + 15) >> 4 with den >= 2^28; px_csvf_coef fr guarded by "if (fr > 0)"; Dust's dust_thr = df * 19661, df >= 3 (both sites); the strike's cut clamped to 65536 .. 2143260078 just before; NthHarmonicCompensation 65536 + stiff + stiff * 0.93 >= 57,631 (px_stiff >= -4096); MEMB's r = IDEAL + harm (LOADED - IDEAL) >= 65536 (both TABLEs >= 65536); px_period f >= 2^16 (every caller clamps it); src_ratio only below 1 << 30, = delay * f >> 18 >= 65536; the OnePole's sin + cos of df / 2 < 0.25 turn: >= 1; 2^(dcut / 12) with dcut >= 12 st: >= 2; 9830 + nl with nl made non-negative; phys_symp.c f[k] >= 65536 (smaller ones continue the loop)
 src/engines/phys/phys_dsp.c:__attribute__:vn1 | px_udiv: v (> 0) is shifted left by its leading zeros, so its top bit is set and vn1 = v >> 16 >= 32768 (both sites)
 src/engines/plaits/eng_plaits.c:pl_wsh:((pw>>16)|1u) | an or with 1: >= 1
@@ -202,7 +200,6 @@ src/ble/ble_prim.c:ble_csa1_next:m->n | CSA #1 remapping: returned before the di
 src/ble/ble_hw_wl82_central.c:hw_scan_backoff:drv.bo_upper | the active-scan backoff's upperLimit: 1 at every scan start (hw_scan_backoff_reset), doubled only below 256, halved only when above 1 (else 1): always 1..256
 src/ble/ble_scan.c:ble_scan_bars:(hi-lo) | returned before the divide when hi == lo (3 bars); hi is the largest metric and lo the smallest of the same list, so otherwise hi > lo
 src/ble/ble_ll_central.c:llc_cind:(iv-iv/2u) | iv is BLE_CENTRAL_INTERVAL, a build constant of 6..3200 (ble_cfg.h checks it; 9 by default): iv - iv / 2 >= 3
-src/seq/seq.c:rec_chord_share:len | trk_len(t): P_SLEN is clamped to 1..NSTEP and trk_len returns 1 for anything below 1
 src/seq/seq.c:rec_up_at:u | guarded: the divide runs only when u (slen >> 7) is not 0 (`u ? ... : 64`)
 src/seq/seq.c:note_span:len | trk_len(t): P_SLEN is clamped to 1..NSTEP and trk_len returns 1 for anything below 1
 src/ui/optimist/op_stepdraw.c:roll_carried:len | trk_len(t): P_SLEN is clamped to 1..NSTEP and trk_len returns 1 for anything below 1
@@ -229,7 +226,6 @@ src/engines/juno/juno_dsp.h:juno_res_at:(uint32_t)r->fb | FB_SCALE_T, a table of
 
 src/fx/fx.c:__attribute__:e | the return feedback send's limiter: the divide (RS_FBT << 15) / e is the true arm of "e > RS_FBT", so e is above the threshold, never 0 (div_audit reads rs_fb_level's function as __attribute__)
 src/engines/fm6/eng_fm6.c:fm6_pk:(FM6_NPACKS?FM6_NPACKS:1u) | a constant: the packs built (the number of packs, 1 when there is none: the 0 entry of FM6_PACK)
-src/seq/auto_slot.c:sa_knob:trk_len(t) | trk_len (seq.c) returns P_SLEN when above 0, else 1: never 0
 src/storage/project.c:dly_map:(a[i+1u]-a[i]) | a is DLYC_X or DLYC_Y (dly_freq_in / dly_freq_out), both strictly rising: neighbouring entries differ
 src/drums/lane_play.c:denv_fix:c->atk | guarded on the same line (c->atk ? 32768u / c->atk : 0u)
 src/drums/lane_play.c:denv_fix:c->dec | guarded on the same line (c->dec ? 32768u / c->dec : 0u)
@@ -275,7 +271,6 @@ src/seq/gen.c:gr_eu_hit:n | n = gr_eu_len() = (gr_u7(v) >> 3) + 1 with gr_u7 0..
 src/seq/seq.c:arp_next:no | BASS: guarded "(q & 1u) && no ?"
 src/seq/seq.c:live_block:ll | guarded: "ll < 2u || live_nbar % ll" (short-circuit); ll is one read of the volatile live_len (the UI, op_layers.c, may write it at any time: two reads of the volatile could have seen 2 then 0)
 src/seq/seq.c:step_add:len | TLEN (len = trk_len(t))
-src/seq/lane_fx.c:lfx_ahead:len | TLEN (seq_ratchets passes trk_len(t) >= 1)
 src/seq/lane_fx.c:lfx_every_miss:COND_B[c] | COND_B is 2..4 and c is taken % AUTO_NCOND (its 9 entries)
 src/seq/lane_fx.c:lfx_sound:(2u*(uint32_t)x+1u) | >= 1 (x a VRAND 1..64; the divide only when x != 0)
 src/seq/lane_fx.c:lfx_sound:(int32_t)(n-1u) | guarded: "r && n > 1u"
