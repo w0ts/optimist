@@ -66,6 +66,30 @@ SYSTEM > WI-FI page: OFF, MAN, AUTO, **AP MAN** (`wn_st.mode` 4), **AP AUTO** (3
 - From the computer: the web editor's Wi-Fi tab (cmd 112, ops 5 password and name, 6 channel, 7 clear key; the state ends
   with the AP block).
 
+## SYSTEM > USB ETH, the third switch (the user, 2026-12-02; the release's USB network, builder item USB_NET)
+WI-FI, JANK and USB ETH are three switches, each its own page in SYSTEM (in that order) and each stored on its own; all three may be
+ON together. USB ETH: **ON** the computer sees a network adapter on the FM-1's USB cable (CDC-NCM; Link runs over the cable; in MODE JANK
+the computer is one more unit of the group, `fm1base/wifi/wifi_usbnet.h`); **OFF** it sees none (`plat_usb_net_present(0)`: MIDI, and the
+rest of the USB port, are as they are). Turning it re-enumerates the port: the FM-1 drops off USB for about a second.
+- **The page** (`op_project.c`, `fm1base/optimist/ui/opt_unet.h`): two lines. USB ETH, OFF / ON (a knob step, or SAVE tapped, as the JANK
+  page; SHIFT + the knob: OFF). STATE: `OFF`; `WAITING FOR PC` (the switch is ON, no computer's adapter up yet); the FM-1's link-local
+  address on the cable (`169.254.x.y`, green); `WI-FI IS ON` (amber: the cable carries nothing while WI-FI is ON in a mode of its own,
+  the reason; JANK alone does not stop it). A build without the USB network (`USB_NET` off, or Optimist's own Wi-Fi stack, which
+  refuses it) has no such page; the build says why in the builder (`USB_NET` needs `WIFI_LINK` and the release's stack `own`).
+- **Stored** with the other two, in the Wi-Fi record's spare byte: `WN_RSV_USBNET` 0x40 (`wifi/wifi_nets.h`, both copies; JANK's is 0x20,
+  the Wi-Fi tuning's bits 0..4 and 7). No new record version: a record without the bit reads OFF, an older build ignores it, and
+  `flash --keep-settings` carries the record as it is. The old SYSTEM > USB NETWORK (the settings word's bit 31, until 2026-12-02) is read
+  once: ON there is ON here; the bit is not written again.
+- **Applied** at boot before USB starts (`unet_boot`) and when it is turned (`plat_usb_net_set`, fm1-base `plat.h`). The switch does not
+  move the other two: WI-FI and JANK as they were. The radio part is as it was: the cable's service runs while WI-FI is OFF (alone or with
+  JANK); with WI-FI ON the cable carries nothing yet (STATE says so). The three legs as one Link session (jank's `docs/netsplit.md`,
+  decision 1) are NOT built on the FM-1.
+- **The web editor** (`site/editor.html`, the Wi-Fi tab) has the same switch, editor op 12 (`site/EDITOR_PROTOCOL.md`); the state's last
+  byte holds the three switches (bit 2 USB ETH ON) and bit 3 says the build has it.
+- **Tests:** `fm1base/tests/wifi/wifi_nets_test.c` and `tests/wifi_nets_test.c` (the bit, with the other two and the tuning's, old
+  records), `fm1base/tests/wifi/usbnet_own_test.c` (switch OFF: no adapter, no service, WI-FI and JANK as they were; ON again),
+  `tests/ed_wifi_test.c` (op 12, the state's bits; built with `-DUNET_UI=1`), `site/test_web.mjs` (editorWifiUsb).
+
 ## Builder items (the user, 2026-10-27)
 Two: **Wi-Fi + Link** (the client, the SYSTEM > WI-FI page, saved networks, Link as a clock source; replaces the
 `OPTIMIST_WIFI=1` build switch and its dropped engines) and **Wi-Fi AP** (MODE AP, child of the first). Each needs a

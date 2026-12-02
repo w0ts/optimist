@@ -9,7 +9,7 @@
   - Loop selector: the loop in steps, clips up to 64 steps, a block pad pages the 32-step window.
   - Record arms the FM-1's own record, Delete, Undo and Redo, grid speed, Mute and Solo scenes.
   - Pad messages show full screen on the FM-1.
-- **USB network** (builder item USB_NET, off by default): the FM-1 is also a network adapter on the computer, so Ableton Link runs over the cable.
+- **USB network** (builder item USB_NET, off by default): the FM-1 is also a network adapter on the computer, so Ableton Link runs over the cable. **SYSTEM > USB ETH** (after WI-FI and JANK) is its own switch: ON the computer sees a network adapter, OFF none (the old SYSTEM > USB NETWORK is this switch now); the web editor has it too.
 - **USB port mode is automatic**: no SYSTEM > USB MODE / DEVICE rows.
 - **SD card page** on the site: order the board from JLCPCB, print the tray, fit it. The editor, installer and builder share one header and style.
 

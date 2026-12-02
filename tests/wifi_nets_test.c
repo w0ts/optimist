@@ -333,6 +333,43 @@ static void t_netsplit(void)                          /* WI-FI and JANK as two s
     ok(wn_load(&r, raw) && wn_count(&r) == 1u && r.ap.grp == 4u && wn_jank_on(&r) && wn_wifi_on(&r), "network and group kept beside both switches");
 }
 
+static void t_usbnet(void)                            /* USB ETH, the third switch: its own rsv bit, independent of the other two */
+{
+    struct wn_store s, r;
+    uint8_t raw[WN_STORE_SIZE];
+    uint32_t m;
+    wn_reset(&s);
+    ok(!wn_usbnet_on(&s), "a fresh store: USB ETH OFF");
+    wn_set_usbnet(&s, 1);
+    ok(wn_usbnet_on(&s) && !wn_wifi_on(&s) && !wn_jank_on(&s), "USB ETH ON alone: WI-FI and JANK stay OFF");
+    wn_save(&s, raw);
+    ok((raw[3] & WN_RSV_USBNET) && !(raw[3] & WN_RSV_JANK) && wn_load(&r, raw) && wn_usbnet_on(&r) && !wn_jank_on(&r) && !wn_wifi_on(&r), "round trip: its bit only");
+    wn_set_jank(&s, 1);
+    wn_set_wifi(&s, 1);
+    ok(wn_usbnet_on(&s) && wn_jank_on(&s) && wn_wifi_on(&s), "all three ON together");
+    wn_save(&s, raw);
+    ok(wn_load(&r, raw) && wn_usbnet_on(&r) && wn_jank_on(&r) && wn_wifi_on(&r) && r.mode == WN_MODE_AUTO, "all three round trip");
+    wn_set_usbnet(&s, 0);
+    ok(!wn_usbnet_on(&s) && wn_jank_on(&s) && wn_wifi_on(&s), "USB ETH OFF leaves the other two");
+    wn_set_usbnet(&s, 1);
+    wn_set_jank(&s, 0);
+    wn_set_wifi(&s, 0);
+    ok(wn_usbnet_on(&s), "WI-FI and JANK OFF leave USB ETH ON");
+    wn_set_mode(&s, WN_MODE_AP);                      /* the own network turns JANK off; USB ETH is no part of that */
+    wn_set_jank(&s, 0);
+    ok(wn_usbnet_on(&s) && wn_ap_mode(&s), "the own network keeps USB ETH as it is");
+    wn_save(&s, raw);
+    ok(wn_load(&r, raw) && wn_usbnet_on(&r) && r.mode == WN_MODE_AP, "own network with USB ETH ON round trip");
+    /* an older record: no such bit, every mode (also an old JANK mode) reads USB ETH OFF; a store built before is read as it was */
+    for (m = 0; m <= 7u; m++) {
+        wn_reset(&s);
+        s.mode = (uint8_t)m;
+        wn_save(&s, raw);
+        raw[3] = 0;
+        ok(wn_load(&r, raw) && !wn_usbnet_on(&r), "an older record: USB ETH reads OFF");
+    }
+}
+
 int main(void)
 {
     t_store();
@@ -340,6 +377,7 @@ int main(void)
     t_beacon();
     t_scan();
     t_netsplit();
+    t_usbnet();
     printf("wifi_nets_test: %d checks, %d failed\n", checks, fails);
     return fails;
 }

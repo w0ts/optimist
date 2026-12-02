@@ -81,7 +81,7 @@ static void gl_lrow(const cell_t *c, int32_t y, gl_lrow_t *r)
 {
     char lv[14];
     cut(r->nm, nm_card(c->label ? c->label : "", 0, r->nm, sizeof r->nm), 12);
-#if WIFI_UI
+#if WIFI_UI || UNET_UI
     cut(r->v, gl_text(c, lv), c->wide ? 15u : 13u);
 #else
     cut(r->v, gl_text(c, lv), 13);

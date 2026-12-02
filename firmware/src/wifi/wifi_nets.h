@@ -18,6 +18,8 @@
                                           * two switches (WI-FI, JANK) need no new version: JANK's is rsv's bit WN_RSV_JANK, WI-FI's is mode != OFF,
                                           * and a build from before reads such a record as WI-FI OFF (no record is lost on a downgrade) */
 #define WN_RSV_JANK 0x20u                /* the record's spare byte: the JANK switch is ON (bits 0..4 and 7 are the Wi-Fi tuning's, wifi_tune.h) */
+#define WN_RSV_USBNET 0x40u              /* the spare byte: the USB ETH switch (usbnet) is ON; a record without it reads OFF (the adapter is not presented) */
+#define WN_RSV_SW (WN_RSV_JANK | WN_RSV_USBNET)   /* the switches' bits: not the Wi-Fi tuning's */
 #define WN_STORE_SIZE 336u               /* header 4 + 4 entries x 66 + the access point's 68 */
 enum { WN_MODE_OFF = 0, WN_MODE_AUTO = 1, WN_MODE_MAN = 2, WN_MODE_AP = 3, WN_MODE_AP_MAN = 4, WN_MODE_JANK = 5, WN_MODE_JANK_HOST = 6, WN_MODE_JANK_AUTO = 7 };   /* JANK_AUTO: JANK that also becomes the host when none of its group is heard (the trial's stack only) */   /* JANK_HOST: AP AUTO under the automatic name FM1-xxxx and its default password only (never a typed one: so JANK finds and joins it), Link kept on (the user, 2026-11-03) */   /* JANK: AUTO, and an Optimist access point (FM1-xxxx) is joined with its default password when no saved network is heard (the trial's stack only) */   /* as the Bluetooth pages: OFF the radio stays off;
                                                                   * MAN it joins when told (the page's SAVE); AUTO the best saved network
@@ -56,6 +58,8 @@ int wn_jank_on(const struct wn_store *s);                                       
 int wn_ap_mode(const struct wn_store *s);                                           /* WI-FI is the own network (AP, AP_MAN): JANK cannot be ON */
 void wn_set_wifi(struct wn_store *s, int on);                                       /* ON: ROUTER (AUTO) when it was OFF; JANK as it was; OFF: no mode */
 void wn_set_mode(struct wn_store *s, uint8_t mode);                                 /* WI-FI's mode (OFF, AUTO, MAN, AP, AP_MAN); AP, AP_MAN turn JANK OFF */
+int wn_usbnet_on(const struct wn_store *s);                                         /* USB ETH (usbnet) is ON: a third switch, independent of the two (any WI-FI mode, JANK on or off) */
+void wn_set_usbnet(struct wn_store *s, int on);
 int wn_set_jank(struct wn_store *s, int on);                                        /* 0 done; -1 refused: WI-FI is the own network */
 void wn_reset(struct wn_store *s);
 /* from the settings record's octets (zeros: an older record) -> 1 something valid was there; damaged entries dropped */

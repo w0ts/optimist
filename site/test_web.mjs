@@ -1549,6 +1549,31 @@ async function editorV14() {
   teardown();
 }
 
+/* ------------------------------------------------ USB ETH, the third switch (cmd 112 op 12; the state's last byte) --- */
+async function editorWifiUsb() {
+  const C = E.CMD;
+  let h = attachMock({ wifi: true, wifiap: true });   /* (a build without USB ETH: no op 12, no bit) */
+  let s = E.parse[C.WIFI](await h.rq(E.req.wifiState()));
+  ok(s.usbBuilt === false && s.usbnet === false, "wifi usb: a build without USB ETH: the state has no such bit");
+  ok(await h.rq(E.req.wifiUsbnet(1), { timeout: 60, retries: 0, quiet: true }).then(() => false, () => true), "wifi usb: op 12 is not an op there");
+  h.teardown();
+  h = attachMock({ wifi: true, wifiap: true, usbnet: true });
+  s = E.parse[C.WIFI](await h.rq(E.req.wifiState()));
+  ok(s.usbBuilt === true && s.usbnet === false, "wifi usb: with USB ETH: built in, OFF at first");
+  let r = E.parse[C.WIFI](await h.rq(E.req.wifiUsbnet(1)));
+  ok(r.op === 12 && r.rc === 0, "wifi usb: switch ON accepted");
+  s = E.parse[C.WIFI](await h.rq(E.req.wifiState()));
+  ok(s.usbnet === true && s.usbBuilt === true && s.mode === 2, "wifi usb: the state says ON, WI-FI's mode as it was");
+  r = E.parse[C.WIFI](await h.rq(E.req.wifiMode(7)));       /* JANK ON beside it: independent */
+  s = E.parse[C.WIFI](await h.rq(E.req.wifiState()));
+  ok(r.rc === 0 && s.usbnet === true && s.mode === 7, "wifi usb: JANK ON beside USB ETH: both stay");
+  r = E.parse[C.WIFI](await h.rq([C.WIFI, [12, 2]]));
+  ok(r.op === 12 && r.rc === 1, "wifi usb: a value other than 0 or 1 refused");
+  r = E.parse[C.WIFI](await h.rq(E.req.wifiUsbnet(0)));
+  s = E.parse[C.WIFI](await h.rq(E.req.wifiState()));
+  ok(r.rc === 0 && s.usbnet === false && s.usbBuilt === true && s.mode === 7, "wifi usb: switch OFF leaves the mode");
+  h.teardown();
+}
 /* ------------------------------------------------ the Wi-Fi networks (cmd 112; ed_wifi.c, INFO tag 67 opti_wifi_1) --- */
 async function editorWifi() {
   const C = E.CMD, W = E.WIFI, enc = (x) => new TextEncoder().encode(x);
@@ -3889,7 +3914,7 @@ const SUITE = [
   editorMock, editorMirror, editorLibrarian, editorFM6Engine, editorDX7, editorDX7Transfer,
   editorFM6Sysex, editorCZ, editorLive, editorTracks, editorMixer, editorTrackParam, editorV5,
   editorDrums, editorKitEditor, editorMixSends, editorPages, editorFxSlots, editorFxp,
-  editorV13Optional, editorMacro, editorAuto, editorWifi, editorV14, editorStepx, editorDaw, editorBackup,
+  editorV13Optional, editorMacro, editorAuto, editorWifi, editorWifiUsb, editorV14, editorStepx, editorDaw, editorBackup,
   editorSnapshots, editorPatterns, editorV9, editorNoteEnds,
   editorTabs, editorKeys, editorSetGate, masterStrip, reverbType, midiSettings, editorUiPass,
   editorPianoRoll, editorIcons, editorParamHelp, samplesMatch, chopTests, packages, updater, dropped, checkBar, loaderPoll,

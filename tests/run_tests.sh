@@ -646,6 +646,8 @@ job; ( jobin
     run "Optimist UI with WIFI_UI: SYSTEM > WI-FI (MODE, the list, SAVE / SAVE held, failures said once) and the password entry; the rest as ever" "$OUT/ui_optimist_wifi_test" "$OUT/optimist-wifi"
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DFELUCCA_BLE=1 -DFELUCCA_CDC=1 -DFELUCCA_WIFI=1 -DFELUCCA_WIFI_AP=1 -DBLE_HW_WL82=1 $SEC4 -o "$OUT/ui_optimist_wifiap_test" tests/ui_optimist_test.c -lm
     run "Optimist UI with WIFI_UI and MODE AP: MODE AP, NAME / CHANNEL / STATE, the AP's password entry, CLEAR KEY, leaving AP" "$OUT/ui_optimist_wifiap_test" "$OUT/optimist-wifi"
+    $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DUNET_TEST=1 $SEC4 -o "$OUT/ui_optimist_unet_test" tests/ui_optimist_test.c -lm
+    run "Optimist UI with the release's USB network: SYSTEM > USB ETH (the switch, STATE and its reasons, the old NETWORK read once)" "$OUT/ui_optimist_unet_test" "$OUT/optimist-unet"
 ) >"$U.out" 2>&1 & jobbg
 job; ( jobin
     $CC -O2 -w -Ifirmware/src -o "$OUT/ed_wifi_test" tests/ed_wifi_test.c
@@ -654,6 +656,8 @@ job; ( jobin
     run "editor cmd 112 with MODE AP: the AP block of the state, MODE 3, the AP's password (wiped, refusals), the channel, the key cleared" "$OUT/ed_wifiap_test"
     $CC -O2 -w -Ifirmware/src -DWIFI_ON_FM1B -DFELUCCA_WIFI_AP=1 -o "$OUT/ed_wifijank_test" tests/ed_wifi_test.c
     run "editor cmd 112 with MODE JANK (the release's Wi-Fi stack): MODE 7, an older editor's 5 and 6 are JANK, GROUP (op 9) 1..9, the state's group and hosting" "$OUT/ed_wifijank_test"
+    $CC -O2 -w -Ifirmware/src -DWIFI_ON_FM1B -DFELUCCA_WIFI_AP=1 -DUNET_UI=1 -o "$OUT/ed_wifiunet_test" tests/ed_wifi_test.c
+    run "editor cmd 112 with USB ETH (the release's USB network): the third switch (op 12), the state's bits 2 and 3, independent of WI-FI and JANK" "$OUT/ed_wifiunet_test"
 ) >"$U.out" 2>&1 & jobbg
 job; ( jobin
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -o "$OUT/clock_out_test" tests/clock_out_test.c -lm

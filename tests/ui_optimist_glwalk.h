@@ -40,6 +40,9 @@ static uint32_t glw_state(void)                        /* every setting a GLOBAL
 #if WIFI_UI
     h = glw_mix(h, &wn_st.mode, 1);                     /* (WI-FI's MODE: wn_st) */
 #endif
+#ifdef UNET_TEST
+    h = glw_mix(h, &ue_sw, sizeof ue_sw);                /* (SYSTEM > USB ETH's switch: ui_optimist_unet_stubs.h) */
+#endif
 #if FELUCCA_MIDI_CLKOUT
     h = glw_mix(h, &clko_on, 1);
 #endif
@@ -151,7 +154,7 @@ static const struct { const char *label, *val; } GLW_FACTORY[] = {
     {"MASTER", "NONE"}, {"T1", "1"}, {"T2", "2"}, {"T3", "3"}, {"DRUMS", "4"}, {"DRUM BUS", "NONE"}, {"DR1", "NONE"},
     {"DR2", "NONE"}, {"DR3", "NONE"}, {"DR4", "NONE"}, {"DR5", "NONE"}, {"DR6", "NONE"}, {"DR7", "NONE"}, {"DR8", "NONE"},
     {"DR9", "NONE"}, {"DR10", "NONE"}, {"RET A", "NONE"}, {"RET B", "NONE"},
-    {"RET C", "NONE"}};                                 /* (SYSTEM > USB AUDIO: the routing before the setting) */
+    {"RET C", "NONE"}, {"USB ETH", "OFF"}};             /* (SYSTEM > USB AUDIO: the routing before the setting; USB ETH: off) */
 static const char *glw_factory(const char *label)      /* its factory text, 0: none in the table */
 {
     uint32_t i;

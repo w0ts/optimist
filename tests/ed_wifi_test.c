@@ -75,6 +75,11 @@ static int plat_wifi_jank(void) { return test_heard; }
 static int plat_wifi_group(void) { return test_group; }
 static void plat_wifi_set_group(int g) { test_group = g; }
 #endif
+#if defined(UNET_UI) && UNET_UI                            /* (the release's USB ETH: ui/opt_unet.h's switch, here the record's bit and a count of the applications) */
+static int unet_applied, unet_last;
+static uint32_t unet_sw(void) { return (uint32_t)wn_usbnet_on(&wn_st); }
+static void unet_set(uint32_t on) { unet_applied++; unet_last = (int)on; wn_set_usbnet(&wn_st, (int)on); }
+#endif
 static uint32_t wl_peers(void) { return test_peers; }
 static uint8_t ed_out[640];
 static uint32_t ed_n;
@@ -213,6 +218,8 @@ int main(void)
     ok(cmd(q, 2) == 0, "GROUP (op 9): not an op without JANK");
     q[0] = 11; q[1] = 1;
     ok(cmd(q, 2) == 0, "JANK switch (op 11): not an op without JANK");
+    q[0] = 12; q[1] = 1;
+    ok(cmd(q, 2) == 0, "USB ETH switch (op 12): not an op without the release's stack");
     q[0] = 10; q[1] = 1;
     ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_AUTO, "WI-FI switch ON (op 10): ROUTER");
     q[1] = 0;
@@ -234,7 +241,7 @@ int main(void)
     ok(ed_out[2] == WN_MODE_AUTO, "... the mode reads as WI-FI's");
     q[0] = 0;
     cmd(q, 1);
-    ok(ed_out[ed_n - 1] == 3u, "the state's last byte: both switches (bit 0 WI-FI, bit 1 JANK)");
+    ok((ed_out[ed_n - 1] & 3u) == 3u, "the state's last byte: both switches (bit 0 WI-FI, bit 1 JANK)");
     q[0] = 10; q[1] = 0;
     ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_OFF && wn_jank_on(&wn_st) && enabled == 0, "WI-FI switch OFF: JANK stays ON, the manager rests");
     q[1] = 2;
@@ -244,6 +251,37 @@ int main(void)
     wn_set_mode(&wn_st, WN_MODE_AP);
     q[1] = 1;
     ok(cmd(q, 2) == 1 && ed_out[1] == 2 && !wn_jank_on(&wn_st), "JANK switch ON while WI-FI is the own network: rc 2, refused");
+#if defined(UNET_UI) && UNET_UI
+    wn_set_mode(&wn_st, WN_MODE_AUTO);                      /* USB ETH, the third switch (op 12): independent of the other two */
+    (void)wn_set_jank(&wn_st, 1);
+    q[0] = 0;
+    cmd(q, 1);
+    ok((ed_out[ed_n - 1] & 0xFu) == 0xBu, "the state's last byte with USB ETH built in: WI-FI, JANK, bit 3 (built), bit 2 (ON) clear");
+    q[0] = 12; q[1] = 1;
+    ok(cmd(q, 2) == 1 && ed_out[0] == 12 && ed_out[1] == 0 && ed_out[2] == WN_MODE_AUTO && wn_usbnet_on(&wn_st) && unet_applied == 1 && unet_last == 1 && settings_later,
+       "USB ETH switch ON (op 12): kept, applied once, the mode reads as WI-FI's");
+    ok(wn_wifi_on(&wn_st) && wn_jank_on(&wn_st), "... WI-FI and JANK as they were: all three ON");
+    q[0] = 0;
+    cmd(q, 1);
+    ok(ed_out[ed_n - 1] == 15u, "the state's last byte: all three switches ON and USB ETH built in (bits 0..3)");
+    q[0] = 12; q[1] = 0;
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && !wn_usbnet_on(&wn_st) && unet_applied == 2 && unet_last == 0 && wn_wifi_on(&wn_st) && wn_jank_on(&wn_st),
+       "USB ETH switch OFF: the other two stay ON");
+    q[1] = 2;
+    ok(cmd(q, 2) == 1 && ed_out[1] == 1 && unet_applied == 2, "USB ETH switch: a value other than 0 or 1 is refused, nothing applied");
+    ok(cmd(q, 1) == 0, "USB ETH switch without its argument: no reply");
+    wn_set_mode(&wn_st, WN_MODE_AP);                         /* the own network excludes JANK, not USB ETH */
+    q[1] = 1;
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_usbnet_on(&wn_st), "USB ETH switch ON beside the own network: allowed");
+    q[1] = 0;
+    cmd(q, 2);
+#else
+    q[0] = 12; q[1] = 1;
+    ok(cmd(q, 2) == 0, "USB ETH switch (op 12): not an op in a build without USB ETH");
+    q[0] = 0;
+    cmd(q, 1);
+    ok((ed_out[ed_n - 1] & 12u) == 0, "the state's last byte: no USB ETH bits (not built)");
+#endif
     q[0] = 1;
     q[1] = WN_MODE_JANK_AUTO;
     cmd(q, 2);                                              /* (JANK alone again, as the checks below expect) */
@@ -340,7 +378,7 @@ int main(void)
     wc.st = WC_UP;
     cmd(q, 1);
     ok(left == 1, "DISCONNECT when joined");
-    q[0] = 12;
+    q[0] = 13;
     ok(cmd(q, 2) == 0, "an unknown op: no reply");
     ok(ed_wifi(111, q, 1) == 0, "another command: not ours");
     ok(ed_wifi(ED_WIFI, q, 0) == 0, "no op: no reply");
