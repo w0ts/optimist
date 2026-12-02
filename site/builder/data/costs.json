@@ -1,6 +1,6 @@
 {
  "base": {
-  "flash": 754892,
+  "flash": 754896,
   "ram": 99452,
   "pool": 357936,
   "ramtext": 60164
@@ -1877,7 +1877,7 @@
    }
   }
  },
- "measured": "2026-12-01 21:21",
+ "measured": "2026-12-02 08:29",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
@@ -2292,7 +2292,7 @@
    },
    "built_hash": "614282e8",
    "sizes": {
-    "flash": 817120,
+    "flash": 817116,
     "ram": 115324,
     "pool": 62556,
     "ramtext": 54176
@@ -2300,7 +2300,7 @@
    "contexts": {}
   },
   "sd-card-mots": {
-   "hash": "15a563d4",
+   "hash": "26748891",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -2319,7 +2319,6 @@
     "ENG_DRONE": 1,
     "ENG_PLAITS": 2,
     "ENG_STRINGS": 2,
-    "ENG_PROPHET": 3,
     "DS_KAWA": 0,
     "DRUM_X0X909": 1,
     "X909_CYM": 0,
@@ -2405,12 +2404,12 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "78379ae9",
+   "built_hash": "2550463c",
    "sizes": {
-    "flash": 824860,
-    "ram": 132728,
+    "flash": 818292,
+    "ram": 126028,
     "pool": 105384,
-    "ramtext": 66324
+    "ramtext": 63160
    },
    "contexts": {}
   },
@@ -2830,7 +2829,7 @@
    },
    "built_hash": "6ef526ed",
    "sizes": {
-    "flash": 631264,
+    "flash": 631268,
     "ram": 105820,
     "pool": 302288,
     "ramtext": 34100
@@ -3028,7 +3027,7 @@
    },
    "built_hash": "612e7b03",
    "sizes": {
-    "flash": 635236,
+    "flash": 635232,
     "ram": 135652,
     "pool": 244816,
     "ramtext": 56328
@@ -3329,7 +3328,7 @@
    "contexts": {}
   },
   "sd-card-mots~": {
-   "hash": "66aa64bf",
+   "hash": "521dd34c",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -3347,7 +3346,6 @@
     "ENG_DRONE": 1,
     "ENG_PLAITS": 2,
     "ENG_STRINGS": 2,
-    "ENG_PROPHET": 3,
     "DS_KAWA": 0,
     "DRUM_X0X909": 1,
     "X909_CYM": 0,
@@ -3430,12 +3428,12 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "52e808f0",
+   "built_hash": "4c64aa5b",
    "sizes": {
-    "flash": 830752,
-    "ram": 134804,
+    "flash": 824184,
+    "ram": 128112,
     "pool": 105856,
-    "ramtext": 66340
+    "ramtext": 63176
    },
    "contexts": {}
   },
@@ -3537,7 +3535,7 @@
    },
    "built_hash": "4957ff8c",
    "sizes": {
-    "flash": 710892,
+    "flash": 710888,
     "ram": 119044,
     "pool": 293600,
     "ramtext": 54688
@@ -3547,7 +3545,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -44064,
+      "flash": -44060,
       "ram": -2992,
       "pool": -14220,
       "ramtext": 0
