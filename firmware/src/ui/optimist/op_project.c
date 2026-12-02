@@ -388,11 +388,12 @@ static int ble_forget_yes(uint32_t r, uint32_t k, uint32_t ok)   /* FORGET LAST:
 /* SYSTEM > WI-FI and the password entry (op_wifi.c). That file drives the Wi-Fi manager (wifi/wifi_conn.c), whose state is
  * defined after the UI in the unity build, so it is included late (felucca.c, after io/console.c); the UI above it knows only
  * these. Without WIFI_UI each folds to nothing and the pages are as they were. */
-static void wf_cell(uint32_t it, cell_t *c);            /* a WI-FI line: MODE, NETWORK, SIGNAL, STATE */
+static void wf_cell(uint32_t it, cell_t *c);            /* a WI-FI line: MODE, NETWORK, SIGNAL, STATE; a JANK line: SWITCH, GROUP, PEERS, STATE */
 static void wf_mode_set(int32_t s);
+static void wf_jk_set(int32_t s);                       /* the JANK switch's knob: OFF / ON (WI-FI turned OFF while it is ON) */
 static int wf_turn(int32_t s);                          /* NETWORK's knob: the list's cursor -> 1 when the list is shown */
 static int wf_ch_turn(int32_t s);                       /* CHANNEL's knob in MODE AP -> 1 taken */
-static int wf_grp_turn(int32_t s);                      /* GROUP's knob in the JANK modes -> 1 taken */
+static int wf_grp_turn(int32_t s);                      /* GROUP's knob on the JANK page -> 1 taken */
 static int wf_st_turn(int32_t s);                       /* STATE's knob: the line's items, the cycling held 30 s -> 1 taken */
 static void wf_save(void);                              /* SAVE tapped on the page */
 static void wf_forget_do(void);                         /* the FORGET question answered YES */
@@ -426,7 +427,8 @@ enum { SI_NONE, SI_TUNE, SI_RECQ, SI_PUNCH, SI_OUT, SI_SYNC, SI_CH1, SI_CH2,
        SI_SDRING,                                       /* SD CARD: SMPL RING, the KB a streaming voice keeps ahead (core/sdring.h) */
 #endif
        SI_SMRATE, SI_SMSTRM, SI_SMBUF, SI_SMDRY,        /* SYSTEM > SD STREAM (op_sdmon.c): READ, STREAMS, BUFFER, DRY */
-       SI_WFMODE, SI_WFNET, SI_WFSIG, SI_WFST,           /* SYSTEM > WI-FI (op_wifi.c): MODE, NETWORK, SIGNAL, STATE */
+       SI_WFMODE, SI_WFNET, SI_WFSIG, SI_WFST,           /* SYSTEM > WI-FI (op_wifi.c): the WI-FI switch and its MODE, NETWORK, SIGNAL, STATE */
+       SI_JKSW, SI_JKGRP, SI_JKPEERS, SI_JKST,           /* SYSTEM > JANK (op_wifi.c): the JANK switch, GROUP, LINK PEERS, STATE (docs/netsplit.md) */
        SI_RAM,                                          /* INFO: the SRAM free at link, the stacks' least room left (stackmark.h) */
        SI_DUALT,                                        /* SYSTEM > CPU TIMES: the dual render's times (SYS_DEBUG, the second core) */
        SI_BTSTAT,                                       /* SYSTEM > BT STATS: the Bluetooth audio stream's counters (SYS_DEBUG) */
@@ -527,7 +529,11 @@ static const struct { const char *name; uint8_t it[4]; } SYS[] = {
     {"BT AUDIO", {SI_BTA, SI_BTAPEER, SI_BTAFMT, SI_BTAST}},   /* MODE, DEVICE, FORMAT, STATE */
 #endif
 #if WIFI_UI
-    {"WI-FI", {SI_WFMODE, SI_WFNET, SI_WFSIG, SI_WFST}},   /* the same pattern as the Bluetooth pages (the user, 2026-10-27: "it should be very similar") */
+    {"WI-FI", {SI_WFMODE, SI_WFNET, SI_WFSIG, SI_WFST}},   /* the same pattern as the Bluetooth pages (the user, 2026-10-27: "it should be very similar"); its first line
+                                                         * is the switch and the mode in one knob (OFF, ROUTER, ..: the page has four lines) */
+#ifdef WIFI_ON_FM1B
+    {"JANK", {SI_JKSW, SI_JKGRP, SI_JKPEERS, SI_JKST}},    /* the FM-1s of a GROUP on the air, its own page and switch (the user, 2026-12-02: two settings) */
+#endif
 #endif
 #if UNET_UI
     {"USB", {SI_UNET, SI_UNST}},                        /* the network adapter's rows (USB_NET: ui/opt_unet.h, 2026-11-25); the port's mode
@@ -858,6 +864,10 @@ static void sys_it_cell(uint32_t it, cell_t *c)     /* the cell of setting it */
     case SI_WFNET:
     case SI_WFSIG:
     case SI_WFST:
+    case SI_JKSW:
+    case SI_JKGRP:
+    case SI_JKPEERS:
+    case SI_JKST:
         wf_cell(it, c);
         break;
 #endif
@@ -1683,8 +1693,11 @@ static void sys_set(uint32_t it, int32_t s)
         bt_mode_set(BT_AUD, s);
         break;
 #if WIFI_UI
-    case SI_WFMODE:                                     /* WI-FI's MODE: OFF, MAN, AUTO (kept in the settings record, wn_st.mode) */
+    case SI_WFMODE:                                     /* WI-FI's switch and MODE: OFF, SETUP, ROUTER, .. (kept in the settings record, wn_st.mode) */
         wf_mode_set(s);
+        break;
+    case SI_JKSW:                                       /* JANK's switch: OFF / ON (the record's rsv bit, wifi_nets.h) */
+        wf_jk_set(s);
         break;
 #endif
 #if BLE_CENTRAL
@@ -1780,9 +1793,11 @@ static void sys_turn(uint32_t r, uint32_t k, int32_t s, int fine)
 #if WIFI_UI
     if (it == SI_WFNET && wf_turn(s))
         return;                                         /* (the WI-FI page's NETWORK knob: the cursor through the networks heard) */
-    if (it == SI_WFSIG && (wf_grp_turn(s) || wf_ch_turn(s)))
-        return;                                         /* (the JANK modes: the group; MODE AP: the channel) */
-    if (it == SI_WFST && wf_st_turn(s))
+    if (it == SI_WFSIG && wf_ch_turn(s))
+        return;                                         /* (MODE AP: the channel) */
+    if (it == SI_JKGRP && wf_grp_turn(s))
+        return;                                         /* (the JANK page: the group) */
+    if ((it == SI_WFST || it == SI_JKST || it == SI_JKPEERS) && wf_st_turn(s))
         return;                                         /* (STATE: the line's next item, the cycling held 30 s) */
 #endif
     if (s == OP_RESET && !d) {                          /* SHIFT held: no descriptor, the factory value */
@@ -1813,7 +1828,7 @@ static int sys_yes(uint32_t r, uint32_t k, uint32_t ok)
         return 1;
     }
 #if WIFI_UI
-    if (it == SI_WFMODE || it == SI_WFNET || it == SI_WFSIG || it == SI_WFST) {   /* the WI-FI page, any line */
+    if (it == SI_WFMODE || it == SI_WFNET || it == SI_WFSIG || it == SI_WFST || it == SI_JKSW || it == SI_JKGRP || it == SI_JKPEERS || it == SI_JKST) {   /* the WI-FI or JANK page, any line */
         if (ok)
             wf_forget_do();                             /* (the FORGET question, asked by SAVE held: op_wifi.c wf_forget) */
         else

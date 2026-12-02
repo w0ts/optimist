@@ -31,6 +31,10 @@ int wn_load(struct wn_store *s, const uint8_t raw[WN_STORE_SIZE])
     if (t.mark != WN_MARK || t.ver < 1u || t.ver > WN_VER)
         return 0;
     s->mode = t.mode <= WN_MODE_MAN || ((t.mode == WN_MODE_AP || t.mode == WN_MODE_AP_MAN || t.mode == WN_MODE_JANK || t.mode == WN_MODE_JANK_HOST || t.mode == WN_MODE_JANK_AUTO) && t.ver >= 2u) ? t.mode : WN_MODE_OFF;
+    if ((t.rsv & WN_RSV_JANK) && s->mode == WN_MODE_OFF)
+        s->mode = WN_MODE_JANK_AUTO;                    /* (the JANK switch ON, WI-FI off; both ON is for the radio that can carry both: WI-FI is kept) */
+    if (s->mode == WN_MODE_JANK || s->mode == WN_MODE_JANK_HOST)
+        s->mode = WN_MODE_JANK_AUTO;                    /* (one JANK: a record from before, JANK or JANK HOST, is JANK on) */
     for (i = 0; i < WN_SLOTS; i++)
         if (wn_entry_ok(&t.n[i]))
             s->n[j++] = t.n[i];                         /* (damaged ones dropped, the rest closed up in order) */
@@ -49,7 +53,39 @@ int wn_load(struct wn_store *s, const uint8_t raw[WN_STORE_SIZE])
 
 void wn_save(const struct wn_store *s, uint8_t raw[WN_STORE_SIZE])
 {
-    memcpy(raw, s, sizeof *s);
+    struct wn_store t = *s;
+    t.rsv = (uint8_t)(t.rsv & (uint8_t)~WN_RSV_JANK);
+    if (t.mode == WN_MODE_JANK || t.mode == WN_MODE_JANK_HOST || t.mode == WN_MODE_JANK_AUTO) {
+        t.mode = WN_MODE_OFF;                           /* (the record keeps two switches: WI-FI's mode, JANK's bit) */
+        t.rsv |= WN_RSV_JANK;
+    }
+    memcpy(raw, &t, sizeof t);
+}
+
+int wn_jank_on(const struct wn_store *s)
+{
+    return s->mode == WN_MODE_JANK || s->mode == WN_MODE_JANK_HOST || s->mode == WN_MODE_JANK_AUTO;
+}
+
+int wn_wifi_on(const struct wn_store *s)
+{
+    return s->mode != WN_MODE_OFF && !wn_jank_on(s);
+}
+
+void wn_set_wifi(struct wn_store *s, int on)
+{
+    if (on && !wn_wifi_on(s))
+        s->mode = WN_MODE_AUTO;
+    else if (!on && wn_wifi_on(s))
+        s->mode = WN_MODE_OFF;
+}
+
+void wn_set_jank(struct wn_store *s, int on)
+{
+    if (on)
+        s->mode = WN_MODE_JANK_AUTO;
+    else if (wn_jank_on(s))
+        s->mode = WN_MODE_OFF;
 }
 
 uint32_t wn_count(const struct wn_store *s)

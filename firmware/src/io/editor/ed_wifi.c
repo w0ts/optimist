@@ -16,6 +16,9 @@
  *                                      group is not 0 (an older editor's 5 JANK JOIN and 6 JANK HOST are JANK too); the store's numbers);
  *                                      saved with the settings
  *             9, group              -> 9, rc, group: MODE JANK's GROUP 1..9 (rc 1: out of range, or no JANK in this build); saved
+ *            10, on                 -> 10, rc, mode: the WI-FI switch (docs/netsplit.md): 1 ON (ROUTER: mode 1, JANK turned OFF), 0 OFF; saved
+ *            11, on                 -> 11, rc, mode: the JANK switch: 1 ON (mode 7, WI-FI turned OFF: one radio until both can be ON), 0 OFF;
+ *                                      rc 1: no JANK in this build, or on is not 0 or 1. The state's mode says both: 7 = JANK ON, 1..4 = WI-FI ON, 0 both OFF
  *             2, slot               -> 2, rc, slot: that saved network forgotten (its key too)
  *             3, slen, plen, pack7 SSID, password (plen bytes, 32..126; 0 = a saved network of that SSID by its stored key)
  *                                   -> 3, rc: the manager scans, joins the strongest AP of the SSID and saves the network once
@@ -176,14 +179,14 @@ static uint32_t edwf_join(const uint8_t *a, uint32_t na)
 static int ed_wifi(uint32_t cmd, const uint8_t *a, uint32_t na)
 {
     uint32_t op = na ? a[0] : 127u;
-    if (cmd != ED_WIFI || op > 9u || (op >= 5u && op <= 8u && !FELUCCA_WIFI_AP) || (op == 9u && !EDWF_JANK))
+    if (cmd != ED_WIFI || op > 11u || (op >= 5u && op <= 8u && !FELUCCA_WIFI_AP) || (op == 9u && !EDWF_JANK) || (op == 11u && !EDWF_JANK))
         return 0;
     if (op == 0u) {
         edwf_state();
         return 1;
     }
     if ((op == 1u && na < 2u) || (op == 2u && na < 2u) || (op == 3u && na < 3u) || (op == 5u && na < 3u) || (op == 6u && na < 2u) ||
-        (op == 8u && na < 2u) || (op == 9u && na < 2u))
+        (op == 8u && na < 2u) || (op == 9u && na < 2u) || (op == 10u && na < 2u) || (op == 11u && na < 2u))
         return 0;
     switch (op) {
     case 1: {
@@ -200,7 +203,29 @@ static int ed_wifi(uint32_t cmd, const uint8_t *a, uint32_t na)
         ed_b3(1, 0, wn_st.mode);
         break;
     }
+    case 10:                                            /* the WI-FI switch (as the page's WI-FI knob: ROUTER, or OFF) */
+        if (a[1] > 1u) {
+            ed_b3(10, 1, wn_st.mode);
+            break;
+        }
+        wn_set_wifi(&wn_st, (int)a[1]);
+        if (!a[1])
+            wc_enable(0);
+        settings_later = 1;
+        ed_b3(10, 0, wn_st.mode);
+        break;
 #if EDWF_JANK
+    case 11:                                            /* the JANK switch */
+        if (a[1] > 1u) {
+            ed_b3(11, 1, wn_st.mode);
+            break;
+        }
+        wn_set_jank(&wn_st, (int)a[1]);
+        if (a[1])
+            wc_enable(0);                               /* (WI-FI is OFF while JANK is ON: the manager rests) */
+        settings_later = 1;
+        ed_b3(11, 0, wn_st.mode);
+        break;
     case 9:
         if (a[1] >= 1u && a[1] <= 9u) {
             plat_wifi_set_group((int)a[1]);

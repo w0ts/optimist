@@ -211,6 +211,12 @@ int main(void)
     ok(ed_out[ed_n - 2] == 0 && ed_out[ed_n - 1] == 0, "STATE ends with group 0, host 0: no JANK in this build");
     q[0] = 9; q[1] = 2;
     ok(cmd(q, 2) == 0, "GROUP (op 9): not an op without JANK");
+    q[0] = 11; q[1] = 1;
+    ok(cmd(q, 2) == 0, "JANK switch (op 11): not an op without JANK");
+    q[0] = 10; q[1] = 1;
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_AUTO, "WI-FI switch ON (op 10): ROUTER");
+    q[1] = 0;
+    ok(cmd(q, 2) == 1 && wn_st.mode == WN_MODE_OFF, "WI-FI switch OFF (op 10)");
     q[0] = 1;
 #else
     q[1] = WN_MODE_JANK_AUTO;
@@ -219,6 +225,20 @@ int main(void)
     ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_JANK_AUTO, "an older editor's JANK JOIN (5) is JANK (7)");
     q[1] = WN_MODE_JANK_HOST;
     ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_JANK_AUTO, "an older editor's JANK HOST (6) is JANK (7)");
+    q[0] = 11; q[1] = 0;                                    /* the two switches (docs/netsplit.md) */
+    ok(cmd(q, 2) == 1 && ed_out[0] == 11 && ed_out[1] == 0 && wn_st.mode == WN_MODE_OFF, "JANK switch OFF (op 11)");
+    q[1] = 1;
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && ed_out[2] == WN_MODE_JANK_AUTO && wn_st.mode == WN_MODE_JANK_AUTO && settings_later, "JANK switch ON: mode 7");
+    q[0] = 10; q[1] = 1;
+    ok(cmd(q, 2) == 1 && ed_out[0] == 10 && ed_out[1] == 0 && wn_st.mode == WN_MODE_AUTO, "WI-FI switch ON (op 10) turns JANK OFF: ROUTER");
+    q[0] = 11; q[1] = 1;
+    ok(cmd(q, 2) == 1 && wn_st.mode == WN_MODE_JANK_AUTO && enabled == 0, "JANK switch ON turns WI-FI OFF: the manager rests");
+    q[0] = 10; q[1] = 0;
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_JANK_AUTO, "WI-FI switch OFF while it is already OFF: JANK stays ON");
+    q[1] = 2;
+    ok(cmd(q, 2) == 1 && ed_out[1] == 1, "WI-FI switch: a value other than 0 or 1 is refused");
+    q[0] = 11;
+    ok(cmd(q, 2) == 1 && ed_out[1] == 1, "JANK switch: a value other than 0 or 1 is refused");
     q[0] = 0;
     test_heard = -1;
     cmd(q, 1);
@@ -312,7 +332,7 @@ int main(void)
     wc.st = WC_UP;
     cmd(q, 1);
     ok(left == 1, "DISCONNECT when joined");
-    q[0] = 10;
+    q[0] = 12;
     ok(cmd(q, 2) == 0, "an unknown op: no reply");
     ok(ed_wifi(111, q, 1) == 0, "another command: not ours");
     ok(ed_wifi(ED_WIFI, q, 0) == 0, "no op: no reply");

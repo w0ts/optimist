@@ -130,20 +130,14 @@ static void wf_q_text(char *b, uint32_t which, uint16_t *col)   /* which 0 the s
     *col = pct >= (which == 1u ? 30u : 10u) ? C_ERR : pct >= (which == 1u ? 10u : 2u) ? C_WARN : C_OK;
 }
 #endif
-static const uint8_t WF_W[] = {WN_MODE_OFF, WN_MODE_MAN, WN_MODE_AUTO,   /* the modes in the knob's order, and their words */
-#if WF_JANK
-                               WN_MODE_JANK_AUTO,
-#endif
+static const uint8_t WF_W[] = {WN_MODE_OFF, WN_MODE_MAN, WN_MODE_AUTO,   /* the WI-FI knob's steps in order (OFF is the switch), and their words; JANK has its own page and switch */
 #if FELUCCA_WIFI_AP
                                WN_MODE_AP_MAN, WN_MODE_AP,
 #endif
 };
-static const char *const WF_M[] = {"OFF", "MAN", "AUTO",
-#if WF_JANK
-                                   "JANK",               /* (the FM-1s of its GROUP, on their channel, no access point; Link on: the user, 2026-11-03: "just jam") */
-#endif
+static const char *const WF_M[] = {"OFF", "SETUP", "ROUTER",
 #if FELUCCA_WIFI_AP
-                                   "AP MAN", "AP AUTO",
+                                   "OWN NET MAN", "OWN NET",   /* (the FM-1 is the access point: SAVE starts it / it starts by itself) */
 #endif
 };
 #define WF_MODE_LAST ((int32_t)(sizeof WF_W / sizeof WF_W[0]) - 1)
@@ -157,7 +151,7 @@ static int wf_grp_step(int32_t s)                       /* the GROUP's knob (K2 
     settings_later = 1;
     return 1;
 }
-static int wf_grp_turn(int32_t s) { return wf_jank_mode() && wf_st_turn(s); }   /* K3 in MODE JANK: STATE is its line */
+static int wf_grp_turn(int32_t s) { return wf_jank_mode() && wf_grp_step(s); }   /* the JANK page's GROUP knob (K2): 1..9, only while JANK is ON */
 #else
 #define wf_jank_mode() 0
 #define wf_grp_step(s) 0
@@ -202,15 +196,16 @@ static int wf_pg_on(void)                               /* the list is what the 
 {
     return wn_st.mode != WN_MODE_OFF && !wf_jank_mode() && !WF_AP_ON && !wf_joined() && !wf_joining() && !wf_nocal();   /* (JANK connects by itself: no list to pick from) */
 }
-static int wf_page(void)                                /* SYSTEM shows the WI-FI page (op_global.c bt_page's way) */
+static int wf_page_is(const char *name)                 /* SYSTEM shows that page (op_global.c bt_page's way) */
 {
     uint32_t e;
     if (ui.scr != SCR_SYSTEM || GL_DEV || ui.row[SCR_SYSTEM] >= gl_n(1))
         return 0;
     e = gl_ent(1, ui.row[SCR_SYSTEM]);
-    return str_eq(SYS[(e >> 2) % NSYS].name, "WI-FI");
+    return str_eq(SYS[(e >> 2) % NSYS].name, name);
 }
-static uint32_t wf_pg_shown(void) { return wf_page() && wf_pg_on() && !pws.on; }
+static int wf_page(void) { return wf_page_is("WI-FI") || wf_page_is("JANK"); }   /* either of the two pages: SAVE, the measuring */
+static uint32_t wf_pg_shown(void) { return wf_page_is("WI-FI") && wf_pg_on() && !pws.on; }   /* the list is the WI-FI page's only */
 
 /* a name as the screen draws it: the characters the font has, '?' for the rest (an SSID is 32 bytes of anything) */
 static void wf_txt(char *b, const uint8_t *s, uint32_t len)
@@ -372,8 +367,6 @@ static uint32_t wf_pg_sig(void)                         /* what the list shows, 
 static int wf_turn(int32_t s)                           /* NETWORK's knob: the cursor through the list, stopping at the ends -> 1 */
 {
     uint32_t c;
-    if (wf_jank_mode())
-        return wf_grp_step(s);                          /* (MODE JANK: this line is GROUP) */
     if (!wf_pg_on())
         return 0;
     if (s != OP_RESET) {
@@ -410,7 +403,7 @@ static void wf_mode_cell(cell_t *c)
     uint32_t m = wf_mode_idx();
     int bad = (wf_nocal() && m) || WF_AP_NOCAL;
     c->kind = CK_VAL;
-    c->label = "MODE";
+    c->label = "WI-FI";                                 /* (the switch and the mode in one knob: OFF, SETUP, ROUTER, OWN NET) */
     c->big = 1;
     cell_val(c, bad ? "NO CAL" : WF_M[m]);
     c->col = bad ? C_WARN : 0;
@@ -420,6 +413,8 @@ static void wf_mode_set(int32_t s)                      /* a detent a mode, stop
     uint32_t m = wf_mode_idx(), n = (uint32_t)sys_step((int32_t)m, s, WF_MODE_LAST);
     if (WF_W[n] == wn_st.mode)
         return;
+    if (wf_jank_mode() && n != 0u)
+        ui_message("JANK OFF");                         /* (one radio until both can be ON: docs/netsplit.md) */
     wn_st.mode = WF_W[n];
     settings_later = 1;
     wfs.asked = 0;
@@ -473,18 +468,6 @@ static void wf_ip_text(char *b, uint32_t ip)            /* a.b.c.d (host order),
 static void wf_sig_cell(cell_t *c)
 {
     char b[WN_SSID_MAX + 1u];
-    if (wf_jank_mode()) {                                /* MODE JANK: the group, 1..9 (the knob turns it; the network's name and channel follow it) */
-        c->kind = CK_VAL;
-        c->label = "GROUP";
-        c->big = 1;
-        c->col = 0;
-        b[0] = 0;
-#if WF_JANK
-        fmt_app(b, (int32_t)plat_wifi_group());
-#endif
-        cell_val(c, b);
-        return;
-    }
 #if FELUCCA_WIFI_AP
     if (WF_AP_ON) {                                     /* MODE AP: the channel (its knob turns it) */
         c->kind = CK_VAL;
@@ -638,25 +621,8 @@ static void wf_state_cell(cell_t *c)
             v = "CONNECTING";
             break;
         }
-#if WF_JANK
-    if (wf_jank_mode()) {                                /* MODE JANK: how many FM-1s of the group are heard */
-        int n = plat_wifi_jank();
-        if (n == -2) {
-            v = "NO CAL";
-            col = C_WARN;
-        } else if (n == 0) {
-            v = "ALONE";
-            col = C_WARN;
-        } else if (n > 0) {
-            str_cpy(b, "HEARD ", sizeof b);
-            fmt_app(b, n);
-            v = b;
-            col = C_OK;
-        }
-    }
-#endif
 #if WF_Q
-    if ((wc.st == WC_UP || (wf_jank_mode() && plat_wifi_jank() > 0)) && wfq_ok && (wf_ph() & 3u) != 0u) {   /* the numbers' turns: signal, RETRY, LOST */
+    if (wc.st == WC_UP && wfq_ok && (wf_ph() & 3u) != 0u) {   /* the numbers' turns: signal, RETRY, LOST */
         wf_q_text(b, (wf_ph() & 3u) - 1u, &col);
         v = b;
     }
@@ -693,17 +659,96 @@ static void wf_peers_cell(cell_t *c)                    /* MODE JANK's last line
     cell_val(c, b);
 }
 #endif
+#if WF_JANK
+/* ---- SYSTEM > JANK: the switch, GROUP, LINK PEERS, STATE (docs/netsplit.md; the user, 2026-12-02: two settings) */
+static void wf_jk_sw_cell(cell_t *c)
+{
+    c->kind = CK_VAL;
+    c->label = "JANK";
+    c->big = 1;
+    c->col = wf_jank_mode() ? C_OK : 0;
+    cell_val(c, wf_jank_mode() ? "ON" : "OFF");
+}
+static void wf_jk_grp_cell(cell_t *c)                   /* the group, 1..9 (the knob turns it; the network's name and channel follow it) */
+{
+    char b[WN_SSID_MAX + 1u];
+    c->kind = wf_jank_mode() ? CK_VAL : CK_RO;
+    c->label = "GROUP";
+    c->big = 1;
+    c->col = 0;
+    b[0] = 0;
+    fmt_app(b, (int32_t)plat_wifi_group());
+    cell_val(c, b);
+}
+static void wf_jk_state_cell(cell_t *c)                 /* OFF, STARTING, NO CAL, ALONE, HEARD n, then the numbers' turns */
+{
+    const char *v = "OFF";
+    uint16_t col = 0;
+    char b[20];
+    b[0] = 0;
+    if (wf_jank_mode()) {
+        int n = plat_wifi_jank();
+        v = "STARTING";
+        if (n == -2) {
+            v = "NO CAL";
+            col = C_WARN;
+        } else if (n == 0) {
+            v = "ALONE";
+            col = C_WARN;
+        } else if (n > 0) {
+            str_cpy(b, "HEARD ", sizeof b);
+            fmt_app(b, n);
+            v = b;
+            col = C_OK;
+        }
+#if WF_Q
+        if (n > 0 && wfq_ok && (wf_ph() & 3u) != 0u) {   /* the numbers' turns: signal, RETRY, LOST */
+            wf_q_text(b, (wf_ph() & 3u) - 1u, &col);
+            v = b;
+        }
+#endif
+    }
+    c->kind = wf_jank_mode() ? CK_VAL : CK_RO;          /* (K4 steps the line's items: wf_st_turn) */
+    c->label = "STATE";
+    c->big = 1;
+    cell_val(c, v);
+    c->col = col;
+}
+static void wf_jk_set(int32_t s)                        /* the switch: a detent a step, stopping at the ends */
+{
+    int on = sys_step(wf_jank_mode(), s, 1) != 0;
+    if (on == wf_jank_mode())
+        return;
+    if (on && wn_wifi_on(&wn_st)) {
+        wc_enable(0);                                   /* (a network joined is told; the radio, once started, stays up) */
+        memset(&wc_req, 0, sizeof wc_req);
+        wfs.asked = 0;
+        ui_message("WI-FI OFF");                        /* (one radio until both can be ON: docs/netsplit.md) */
+    }
+    wn_set_jank(&wn_st, on);
+    settings_later = 1;
+}
+#else
+static void wf_jk_set(int32_t s) { (void)s; }
+#endif
 static void wf_cell(uint32_t it, cell_t *c)
 {
 #if WF_JANK
-    if (wf_jank_mode() && it != SI_WFMODE) {             /* MODE, GROUP, STATE, LINK PEERS (the user, 2026-11-04) */
-        if (it == SI_WFNET)
-            wf_sig_cell(c);
-        else if (it == SI_WFSIG)
-            wf_state_cell(c);
-        else
-            wf_peers_cell(c);
+    switch (it) {
+    case SI_JKSW:
+        wf_jk_sw_cell(c);
         return;
+    case SI_JKGRP:
+        wf_jk_grp_cell(c);
+        return;
+    case SI_JKPEERS:
+        wf_peers_cell(c);
+        return;
+    case SI_JKST:
+        wf_jk_state_cell(c);
+        return;
+    default:
+        break;
     }
 #endif
     switch (it) {
@@ -751,6 +796,11 @@ static void wf_save(void)                               /* SAVE tapped on the pa
     uint32_t len;
     const uint8_t *ssid;
     char nm[WN_SSID_MAX + 1u];
+    if (wf_page_is("JANK")) {                           /* the JANK page: SAVE tapped flips the switch */
+        wf_jk_set(wf_jank_mode() ? -1 : 1);
+        ui_message(wf_jank_mode() ? "JANK ON" : "JANK OFF");
+        return;
+    }
 #if FELUCCA_WIFI_AP
     if (WF_AP_ON) {                                     /* MODE AP: SAVE is the access point's password */
         uint8_t raw[WN_SSID_MAX];
@@ -816,6 +866,8 @@ static void wf_forget(void)
     char nm[WN_SSID_MAX + 1u];
     const uint8_t *ssid;
     uint32_t len;
+    if (wf_page_is("JANK"))
+        return;                                         /* (nothing to forget on the JANK page) */
     wfs.fg_ap = 0;
 #if FELUCCA_WIFI_AP
     if (WF_AP_ON) {                                     /* MODE AP: the key goes (ask first, as a network's forget) */

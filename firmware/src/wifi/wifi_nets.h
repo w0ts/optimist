@@ -14,7 +14,10 @@
 #define WN_GROUPS 9u                     /* JANK groups 1..WN_GROUPS */
 #define WN_SSID_MAX 32u
 #define WN_MARK 0xA7u                    /* a valid store */
-#define WN_VER 2u                        /* 1: the saved networks only (a record of 268 octets, read as the first part of this) */
+#define WN_VER 2u                        /* 1: the saved networks only (a record of 268 octets, read as the first part of this); the
+                                          * two switches (WI-FI, JANK) need no new version: JANK's is rsv's bit WN_RSV_JANK, WI-FI's is mode != OFF,
+                                          * and a build from before reads such a record as WI-FI OFF (no record is lost on a downgrade) */
+#define WN_RSV_JANK 0x20u                /* the record's spare byte: the JANK switch is ON (bits 0..4 and 7 are the Wi-Fi tuning's, wifi_tune.h) */
 #define WN_STORE_SIZE 336u               /* header 4 + 4 entries x 66 + the access point's 68 */
 enum { WN_MODE_OFF = 0, WN_MODE_AUTO = 1, WN_MODE_MAN = 2, WN_MODE_AP = 3, WN_MODE_AP_MAN = 4, WN_MODE_JANK = 5, WN_MODE_JANK_HOST = 6, WN_MODE_JANK_AUTO = 7 };   /* JANK_AUTO: JANK that also becomes the host when none of its group is heard (the trial's stack only) */   /* JANK_HOST: AP AUTO under the automatic name FM1-xxxx and its default password only (never a typed one: so JANK finds and joins it), Link kept on (the user, 2026-11-03) */   /* JANK: AUTO, and an Optimist access point (FM1-xxxx) is joined with its default password when no saved network is heard (the trial's stack only) */   /* as the Bluetooth pages: OFF the radio stays off;
                                                                   * MAN it joins when told (the page's SAVE); AUTO the best saved network
@@ -44,6 +47,14 @@ struct wn_store {
 _Static_assert(sizeof(struct wn_net) == 66u && sizeof(struct wn_apcfg) == 68u && sizeof(struct wn_store) == WN_STORE_SIZE,
                "the Wi-Fi store: 336 octets");
 
+/* WI-FI and JANK are two settings (docs/netsplit.md). In memory `mode` is still the one radio's mode (JANK_AUTO: JANK on): until the
+ * radio can carry both (stage 2) turning one ON turns the other OFF. In the record they are two: mode is WI-FI's (OFF: WI-FI off),
+ * rsv's WN_RSV_JANK is JANK's; wn_load / wn_save translate. A record from before (ver 1, 2): its mode JANK, JANK_HOST or
+ * JANK_AUTO = JANK on and WI-FI off; any other mode = WI-FI on in that mode and JANK off. */
+int wn_wifi_on(const struct wn_store *s);                                           /* WI-FI is ON (a mode other than OFF and JANK) */
+int wn_jank_on(const struct wn_store *s);                                           /* JANK is ON */
+void wn_set_wifi(struct wn_store *s, int on);                                       /* ON: ROUTER (AUTO), JANK OFF; OFF: no mode */
+void wn_set_jank(struct wn_store *s, int on);                                       /* ON: WI-FI OFF; OFF: no mode */
 void wn_reset(struct wn_store *s);
 /* from the settings record's octets (zeros: an older record) -> 1 something valid was there; damaged entries dropped */
 int wn_load(struct wn_store *s, const uint8_t raw[WN_STORE_SIZE]);
