@@ -1,6 +1,6 @@
 {
  "base": {
-  "flash": 754896,
+  "flash": 754868,
   "ram": 99452,
   "pool": 357936,
   "ramtext": 60164
@@ -1800,8 +1800,8 @@
   },
   "USB_NET": {
    "1": {
-    "flash": 4708,
-    "ram": 5416,
+    "flash": 8796,
+    "ram": 5632,
     "pool": 0,
     "ramtext": 0
    }
@@ -1877,7 +1877,7 @@
    }
   }
  },
- "measured": "2026-12-02 08:29",
+ "measured": "2026-12-02 21:25",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
@@ -1992,7 +1992,7 @@
    },
    "built_hash": "6254e726",
    "sizes": {
-    "flash": 633568,
+    "flash": 633560,
     "ram": 118128,
     "pool": 277584,
     "ramtext": 55956
@@ -2096,7 +2096,7 @@
    },
    "built_hash": "0954f867",
    "sizes": {
-    "flash": 674880,
+    "flash": 674884,
     "ram": 128052,
     "pool": 297500,
     "ramtext": 57100
@@ -2170,7 +2170,7 @@
    },
    "built_hash": "211bedb0",
    "sizes": {
-    "flash": 653108,
+    "flash": 653072,
     "ram": 101776,
     "pool": 177916,
     "ramtext": 39240
@@ -2292,8 +2292,8 @@
    },
    "built_hash": "614282e8",
    "sizes": {
-    "flash": 817116,
-    "ram": 115324,
+    "flash": 820360,
+    "ram": 115516,
     "pool": 62556,
     "ramtext": 54176
    },
@@ -2406,8 +2406,8 @@
    },
    "built_hash": "2550463c",
    "sizes": {
-    "flash": 818292,
-    "ram": 126028,
+    "flash": 821884,
+    "ram": 126204,
     "pool": 105384,
     "ramtext": 63160
    },
@@ -2509,7 +2509,7 @@
    },
    "built_hash": "566bd7a6",
    "sizes": {
-    "flash": 711820,
+    "flash": 711824,
     "ram": 119036,
     "pool": 295372,
     "ramtext": 55600
@@ -2519,7 +2519,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -44088,
+      "flash": -44080,
       "ram": -2960,
       "pool": -14220,
       "ramtext": 0
@@ -2627,7 +2627,7 @@
    },
    "built_hash": "7cd8627a",
    "sizes": {
-    "flash": 675472,
+    "flash": 675476,
     "ram": 128440,
     "pool": 297500,
     "ramtext": 57156
@@ -2734,7 +2734,7 @@
    },
    "built_hash": "23561f88",
    "sizes": {
-    "flash": 667588,
+    "flash": 667600,
     "ram": 116076,
     "pool": 281152,
     "ramtext": 55600
@@ -2829,7 +2829,7 @@
    },
    "built_hash": "6ef526ed",
    "sizes": {
-    "flash": 631268,
+    "flash": 631284,
     "ram": 105820,
     "pool": 302288,
     "ramtext": 34100
@@ -2927,7 +2927,7 @@
    },
    "built_hash": "6ff8b28b",
    "sizes": {
-    "flash": 605660,
+    "flash": 605672,
     "ram": 114644,
     "pool": 240352,
     "ramtext": 51672
@@ -3027,7 +3027,7 @@
    },
    "built_hash": "612e7b03",
    "sizes": {
-    "flash": 635232,
+    "flash": 635240,
     "ram": 135652,
     "pool": 244816,
     "ramtext": 56328
@@ -3131,7 +3131,7 @@
    },
    "built_hash": "556b7e10",
    "sizes": {
-    "flash": 655228,
+    "flash": 655236,
     "ram": 127880,
     "pool": 294124,
     "ramtext": 65920
@@ -3203,7 +3203,7 @@
    },
    "built_hash": "203e2214",
    "sizes": {
-    "flash": 613000,
+    "flash": 612976,
     "ram": 101800,
     "pool": 172572,
     "ramtext": 39268
@@ -3320,8 +3320,8 @@
    },
    "built_hash": "2a1104ed",
    "sizes": {
-    "flash": 772536,
-    "ram": 107156,
+    "flash": 775792,
+    "ram": 107320,
     "pool": 57224,
     "ramtext": 53616
    },
@@ -3430,8 +3430,8 @@
    },
    "built_hash": "4c64aa5b",
    "sizes": {
-    "flash": 824184,
-    "ram": 128112,
+    "flash": 827756,
+    "ram": 128288,
     "pool": 105856,
     "ramtext": 63176
    },
@@ -3535,7 +3535,7 @@
    },
    "built_hash": "4957ff8c",
    "sizes": {
-    "flash": 710888,
+    "flash": 710900,
     "ram": 119044,
     "pool": 293600,
     "ramtext": 54688
@@ -3545,7 +3545,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -44060,
+      "flash": -44080,
       "ram": -2992,
       "pool": -14220,
       "ramtext": 0
@@ -3760,7 +3760,7 @@
    },
    "built_hash": "2f5225c7",
    "sizes": {
-    "flash": 666584,
+    "flash": 666608,
     "ram": 115300,
     "pool": 281288,
     "ramtext": 53020
@@ -3851,7 +3851,7 @@
    },
    "built_hash": "68259b73",
    "sizes": {
-    "flash": 626200,
+    "flash": 626228,
     "ram": 105132,
     "pool": 304284,
     "ramtext": 35492
@@ -3952,7 +3952,7 @@
    },
    "built_hash": "7691240a",
    "sizes": {
-    "flash": 615748,
+    "flash": 615744,
     "ram": 123756,
     "pool": 242192,
     "ramtext": 54592
