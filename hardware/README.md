@@ -21,7 +21,7 @@ Turn on **SD card mode** in the builder. If the screen stays black with the boar
 
 ## Order it on JLCPCB
 
-1. Download [`sd-board-gerbers.zip`](https://github.com/w0ts/optimist/raw/main/hardware/sd-board/fab/sd-board-gerbers.zip)
+1. Download [`sd-board-gerbers.zip`](https://github.com/w0ts/Optimist/raw/main/hardware/sd-board/fab/sd-board-gerbers.zip)
    and upload it on [jlcpcb.com](https://jlcpcb.com).
 2. Change these settings. Leave the rest at the defaults.
 
@@ -31,8 +31,8 @@ Turn on **SD card mode** in the builder. If the screen stays black with the boar
    | Thickness | 1.6 mm |
    | Surface finish | HASL |
    | PCB Assembly | On, Standard, **Both Sides** |
-   | BOM | [`bom.csv`](https://github.com/w0ts/optimist/raw/main/hardware/sd-board/fab/bom.csv) |
-   | Pick and place | [`cpl.csv`](https://github.com/w0ts/optimist/raw/main/hardware/sd-board/fab/cpl.csv) |
+   | BOM | [`bom.csv`](https://github.com/w0ts/Optimist/raw/main/hardware/sd-board/fab/bom.csv) |
+   | Pick and place | [`cpl.csv`](https://github.com/w0ts/Optimist/raw/main/hardware/sd-board/fab/cpl.csv) |
 
 3. In the preview, check J2 sits on the bottom side.
 

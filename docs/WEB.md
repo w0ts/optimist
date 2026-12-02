@@ -1,6 +1,6 @@
 # The web site, the web builder, cloud builds and the simulator
 
-Everything a user reaches at <https://w0ts.github.io/optimist/>: how the site is made and published, the builder that
+Everything a user reaches at <https://w0ts.github.io/Optimist/>: how the site is made and published, the builder that
 runs in the browser, the cloud builds it requests, releases, and the firmware compiled for the browser's Simulator tab.
 The user's view of all of it is the README.
 
@@ -177,7 +177,7 @@ before a build (the cloud build's answer has them).
 Anyone with a GitHub account can build a firmware from the web builder without installing anything: **Build in the
 cloud** sends the configuration to this repository's GitHub Actions, which build it with the same toolchain as CI.
 
-1. Open the builder (the Firmware tab's **Build your own…**, or <https://w0ts.github.io/optimist/webapp/builder/>) and make
+1. Open the builder (the Firmware tab's **Build your own…**, or <https://w0ts.github.io/Optimist/webapp/builder/>) and make
    a configuration.
 2. **Build**. Through the relay (below) it needs no GitHub account and the page follows it to the end; without the relay
    it opens a filled-in GitHub issue: press **Submit new issue**. The same cloud key (the site's commit and the canonical

@@ -1,6 +1,6 @@
 # Wi-Fi + Ableton Link: handover (2026-10-26)
 
-Work in progress on branch `link` (w0ts/optimist). Not for main. Goal: Ableton Link sync on the FM-1 over Wi-Fi, with a
+Work in progress on branch `link` (w0ts/Optimist). Not for main. Goal: Ableton Link sync on the FM-1 over Wi-Fi, with a
 Wi-Fi driver of our own: a reverse-engineered implementation with captured vendor initialisation data (JieLi's
 Apache-2.0 AC79 SDK, read as LLVM IR and run in the emulator; LICENSING.md). Details: `docs/LINK-DESIGN.md` (Link) and
 `docs/WIFI-HW-FACTS.md` (the hardware, every measurement).

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Live patterns (issue w0ts/optimist#142, docs/PATTERNS-DESIGN.md 9; firmware/src/storage/sections/pat.c) on a simulated NOR:
+/* Live patterns (issue w0ts/Optimist#142, docs/PATTERNS-DESIGN.md 9; firmware/src/storage/sections/pat.c) on a simulated NOR:
  * every pattern keeps its own edits, in flash, next to its saved version.
  *   - stopped: a launch (or a stop) keeps the outgoing pattern's edits as its live record; the pattern launched again plays
  *     them; edited back to the saved one, the live record goes; a restart keeps them;

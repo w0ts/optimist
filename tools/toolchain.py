@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # pi32v2-llvm 4f631b31b, pi32v2-isa e575321, built from pinned commits (BUILDING.md "The compiler") and kept as release
 # assets of this repository (Apache-2.0 with LLVM exceptions, MIT-0: the licences inside each archive)
 LLVM_VERSION = "4f631b31b-e575321"
-LLVM_RELEASE_URL = f"https://github.com/w0ts/optimist/releases/download/toolchain-pi32v2-llvm-{LLVM_VERSION}"
+LLVM_RELEASE_URL = f"https://github.com/w0ts/Optimist/releases/download/toolchain-pi32v2-llvm-{LLVM_VERSION}"
 # (system, machine) -> (asset, SHA-256, size in MB); the archive's one top directory is pi32v2-llvm-dropin-<version>
 LLVM_ASSETS = {
     ("linux", "x86_64"): (f"pi32v2-llvm-dropin-{LLVM_VERSION}.tar.xz",

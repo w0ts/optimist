@@ -3,10 +3,10 @@
 // The cloud build relay's settings (cloud-build.php, docs/WEB.md). Copy to cloud-relay-config.php one directory above
 // the web root's cloud-build.php (or next to it), fill in, and keep it out of git: it holds the token.
 return [
-  // a fine-grained token: Repository access = only w0ts/optimist, Permissions = Issues: Read and write, nothing else.
+  // a fine-grained token: Repository access = only w0ts/Optimist, Permissions = Issues: Read and write, nothing else.
   // Its account is the issues' author: a maintainer's, which the workflow's per-author limit does not count.
   'token' => 'github_pat_...',
-  'repo' => 'w0ts/optimist',
+  'repo' => 'w0ts/Optimist',
   // the pages allowed to call the relay (the browser's Origin header)
   'origins' => ['https://w0ts.github.io'],
   // Cloudflare Turnstile (dash.cloudflare.com > Turnstile, free): the widget's secret key; its site key goes in

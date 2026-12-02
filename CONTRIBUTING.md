@@ -193,7 +193,7 @@ change runs it. Again: no plugin or layout file, you change the C.
 
 ## Pull requests
 
-1. Fork `w0ts/optimist` on GitHub, branch from `main`, one feature per pull request.
+1. Fork `w0ts/Optimist` on GitHub, branch from `main`, one feature per pull request.
 2. Keep it behind a builder item, off by default, unless it is a fix. Change no profile in `config/profiles/`: they
    are the maintainer's (a profile you want for yourself lives in the git-ignored `config/my-profiles/`).
 3. `python3 tools/optimist.py test` green (or `make test`), less the cost checks if you could not measure; say which.
@@ -207,7 +207,7 @@ change runs it. Again: no plugin or layout file, you change the C.
 
 ## Where to ask
 
-The issues of [github.com/w0ts/optimist](https://github.com/w0ts/optimist/issues): to propose a piece before writing
+The issues of [github.com/w0ts/Optimist](https://github.com/w0ts/Optimist/issues): to propose a piece before writing
 it (and claim its ids), to ask how something works, to report a bug (the build, where it happened: simulator,
 emulator or FM-1, and how to reproduce it). The repository's only issue form is the cloud build request; open a blank
 issue for anything else.

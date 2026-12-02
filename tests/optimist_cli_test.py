@@ -314,8 +314,8 @@ with tempfile.TemporaryDirectory() as d:
         site = Path(d) / "site"
         page = (site / "webapp/installer/index.html").read_text(encoding="utf-8")
         check("notices: the site root carries LICENSE, LICENSING.md and every LICENSES/ text", all((site / n).is_file() for n in NOTICES))
-        check("notices: the flasher's Source link is w0ts/optimist at the tag, not Felucca",
-              '"source": "v9.9-test"' in page and 'REPO = "https://github.com/w0ts/optimist"' in page and "/tree/${source}" in page
+        check("notices: the flasher's Source link is w0ts/Optimist at the tag, not Felucca",
+              '"source": "v9.9-test"' in page and 'REPO = "https://github.com/w0ts/Optimist"' in page and "/tree/${source}" in page
               and "hugelton/Felucca" not in page)
         check("installer: the standalone page inlines the module (fm1ota.js, fm1pkg.js, its CSS); the module and site.json shipped for the one-page app",
               "mountInstaller(document.getElementById" in page and "class Updater" in page and "function productOf" in page and "const BUNDLED_CSS = \"" in page

@@ -178,7 +178,7 @@ static void to_part(uint32_t i)
     for (g = 0; g < 80000u && arrangement_clock.index != i; g++)
         run_block(), sec_service();
 }
-/* ---- the drum track's patterns switched while playing (issue w0ts/optimist#234: "Drum Machine patterns disappear when
+/* ---- the drum track's patterns switched while playing (issue w0ts/Optimist#234: "Drum Machine patterns disappear when
  * switching clips during playback"; stopped they did not). Slot 0: lane 0 on every 4th step, ACCENT on step 1; slot 1:
  * lane 1 on every 2nd step (the ACCENT lane only where it is stored: FELUCCA_DRUM_ACCENT, an automation build) */
 static uint32_t drum_hits(uint32_t lane)               /* the working drum track's steps with lane on */

@@ -747,7 +747,7 @@
       "default": 0,
       "group": "sequencer",
       "source": {
-        "repo": "https://github.com/w0ts/optimist",
+        "repo": "https://github.com/w0ts/Optimist",
         "commit": "feat/grids-euclid (2026-10-23)",
         "author": "Optimist",
         "licence": "GPL-3.0-only",
@@ -770,7 +770,7 @@
       "default": 0,
       "group": "sequencer",
       "source": {
-        "repo": "https://github.com/w0ts/optimist",
+        "repo": "https://github.com/w0ts/Optimist",
         "commit": "fix/grids-step-redraw (2026-10-23)",
         "author": "Optimist",
         "licence": "GPL-3.0-only",

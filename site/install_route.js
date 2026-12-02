@@ -50,7 +50,7 @@ export function installedEndOf(caps) {
   return bits.length > Math.floor(410 / 7) && !layoutOn ? 0x93000 : null;
 }
 export const MFLASHER_URL ="https://github.com/jvitkauskas/m-flasher/releases";   // (the fallback: the pinned release page is in the site's data, MFLASHER)
-export const PATHS_URL = "https://github.com/w0ts/optimist/blob/main/docs/INSTALL-PATHS.md";
+export const PATHS_URL = "https://github.com/w0ts/Optimist/blob/main/docs/INSTALL-PATHS.md";
 
 const KEYS = {
   stock: "", baudgirl: "", open: "", felucca: "hold OCT- and OCT+ for 5 s", sloop: "hold OCT- and OCT+ for 5 s",

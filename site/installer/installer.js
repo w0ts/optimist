@@ -31,7 +31,7 @@ import { DROPPED, SOFT_KEY, fm1Devices, notChosen, resumePlan, askBoot, mbootPre
 
 const STYLE_ID = "optimist-installer-style";
 const BUNDLED_CSS = null;                           /* make_site.py puts site/installer/installer.css here */
-const REPO = "https://github.com/w0ts/optimist";
+const REPO = "https://github.com/w0ts/Optimist";
 const LOADER_MARK = "FELUCCA-LOADER-1";
 /* the identities this page takes from a file of the user's or a cloud build (make_site.py SITE_ID, tools/flash.py
    OPTIMIST_ID): Optimist's own FM-1_7NN, SLOOP / Felucca FM-1_9NN, the fm1-base release FM-1_709NN[NNNN] (0.3: FM-1_79NN[NNNN]) */
@@ -367,7 +367,7 @@ export function mountInstaller(container, opts = {}) {
                                                        development build of main is not offered: the user, 2026-10-25) */
   const version = opts.version || "";
   const source = opts.source || "";
-  const links = { ...DEFAULT_LINKS, docs: "https://w0ts.github.io/optimist/webapp/manual/getting-back.html", ...(opts.links || {}) };
+  const links = { ...DEFAULT_LINKS, docs: "https://w0ts.github.io/Optimist/webapp/manual/getting-back.html", ...(opts.links || {}) };
   const nav = (typeof navigator !== "undefined" && navigator) || {};
   const midiOf = opts.midi || (typeof nav.requestMIDIAccess === "function" ? (o) => nav.requestMIDIAccess(o) : null);
   const secure = typeof isSecureContext === "undefined" || isSecureContext;

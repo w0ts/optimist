@@ -44,7 +44,7 @@ final class OfflineNotice: NSObject, WKNavigationDelegate {
 @MainActor
 final class WebEditor: ObservableObject {
     /// the site's editor: the Simulator loads it (its firmware builds are on the site, not bundled)
-    static let site = URL(string: "https://w0ts.github.io/optimist/webapp/editor/")!
+    static let site = URL(string: "https://w0ts.github.io/Optimist/webapp/editor/")!
     let view: WKWebView
     let local: Bool
     let schemeHandler = EditorSchemeHandler()

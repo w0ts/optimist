@@ -107,7 +107,7 @@ const TEMPLATE = `
 
 
   <footer class="ob-foot">
-    Optimist is GPL-3.0-only, no warranty. Source: <a href="https://github.com/w0ts/optimist" rel="noopener" target="_blank">github.com/w0ts/optimist</a>.
+    Optimist is GPL-3.0-only, no warranty. Source: <a href="https://github.com/w0ts/Optimist" rel="noopener" target="_blank">github.com/w0ts/Optimist</a>.
     Python in the page: Pyodide <span id="pyver"></span> (MPL-2.0), loaded from cdn.jsdelivr.net.
     Licences: <a href="../../LICENSE">LICENSE</a>, <a href="../../LICENSING.md">LICENSING.md</a>.
   </footer>
@@ -188,7 +188,7 @@ async function latestRelease() {
     return r.ok ? latestOf(await r.json()) : null;
   } catch (e) { return null; }
 }
-const dataBase = () => (REF ? rawDataUrl(S.repo || "w0ts/optimist", REF, SITE_DIR) : new URL("./data/", import.meta.url).href);
+const dataBase = () => (REF ? rawDataUrl(S.repo || "w0ts/Optimist", REF, SITE_DIR) : new URL("./data/", import.meta.url).href);
 const CARRY = "optimist-builder-carry";      // the configuration carried over a change of version (sessionStorage)
 /** another version (MAIN_REF or a commit): the page again with its ?ref (none: the latest release), the configuration carried */
 function switchRef(value) {
@@ -751,7 +751,7 @@ async function start() {
   ({ ref: REF, value: CUR } = pickRef(asked, latest));
   S.repo = repoOf(info);
   S.siteCommit = commitOf(info);
-  if (REF) SITE_DIR = await siteDirAt(S.repo || "w0ts/optimist", REF, fetch);
+  if (REF) SITE_DIR = await siteDirAt(S.repo || "w0ts/Optimist", REF, fetch);
   const json = (f) => fetch(dataBase() + f).then((r) => { if (!r.ok) throw new Error(`${f} of this version: HTTP ${r.status}`); return r.json(); });
   const [desc, prof] = await Promise.all([json("registry.json"), json("profiles.json")]);
   S.reg = indexRegistry(desc);

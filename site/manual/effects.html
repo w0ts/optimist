@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Effects: insert slots, sends, returns and the master: a page of the user manual (site/site_manual.py wraps it). -->
 <section>
-<p>Everything that changes the sound after the engine: the insert slots, the send buses and their returns, the master, and the punch-in effects. The numbers are the ones in the firmware (ranges, defaults, lists). CPU and memory costs are in <a href="https://github.com/w0ts/optimist/blob/main/docs/BUILDER.md">BUILDER.md</a>. What a build contains depends on its builder items: a type that is not built is not in the lists.</p>
+<p>Everything that changes the sound after the engine: the insert slots, the send buses and their returns, the master, and the punch-in effects. The numbers are the ones in the firmware (ranges, defaults, lists). CPU and memory costs are in <a href="https://github.com/w0ts/Optimist/blob/main/docs/BUILDER.md">BUILDER.md</a>. What a build contains depends on its builder items: a type that is not built is not in the lists.</p>
 </section>
 <section id="the-signal-path">
 <h2>The signal path</h2>
@@ -189,7 +189,7 @@
 </tbody>
 </table></div>
 <p>A drum lane can hold DIST, DYN (its compressor, with the drum track's RATIO ATK REL and no CEIL), FILT, DUST, FOLD, FUZZ, PHSR, FRMT, EQ3 and the shapers SFLD, RECT, HARM, RING and SLEW. Its amount belongs to the slot, not to the type: changing the type resets the amount to 0.</p>
-<p>Each type is a builder item (names in <a href="https://github.com/w0ts/optimist/blob/main/docs/BUILDER.md">BUILDER.md</a>); TAPE and SPIT are off by default (the Synth build has them). A project that names a type this build lacks keeps it, unheard.</p>
+<p>Each type is a builder item (names in <a href="https://github.com/w0ts/Optimist/blob/main/docs/BUILDER.md">BUILDER.md</a>); TAPE and SPIT are off by default (the Synth build has them). A project that names a type this build lacks keeps it, unheard.</p>
 </div>
 <div class="card" id="dyn-compressor-and-limiter">
 <h3>DYN: compressor and limiter</h3>

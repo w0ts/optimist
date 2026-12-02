@@ -256,7 +256,7 @@ static int gls_about_info(void)
     gl_ptitle(1, f, nm, sizeof nm);
     ok &= !strcmp(nm, "About") && gl_end(1, f) - f == 3u && !strcmp(v.label, "VERSION") && !strcmp(b.label, "BUILD");
     ok &= !strcmp(b.val, __DATE__) && !strcmp(b.unit, __TIME__) && strlen(b.val) >= 10u && strlen(b.unit) == 8u;   /* (the date and time) */
-    ok &= rp.kind == CK_RO && !strcmp(rp.unit, "github.com/w0ts/optimist");
+    ok &= rp.kind == CK_RO && !strcmp(rp.unit, "github.com/w0ts/Optimist");
     ok &= v.kind == CK_RO && b.kind == CK_RO;
     for (i = 0; i < 3u; i++) {                          /* the date, the time and the link fit their line */
         gl_cell(1, f + i, &c);

@@ -18,11 +18,11 @@ struct FlashEntry: Identifiable, Equatable, Hashable {
 }
 
 enum FlashCatalog {
-    static let repo = "w0ts/optimist"
-    static let site = URL(string: "https://w0ts.github.io/optimist/webapp/installer/site.json")!
+    static let repo = "w0ts/Optimist"
+    static let site = URL(string: "https://w0ts.github.io/Optimist/webapp/installer/site.json")!
     /// the web builder's page for this app (site/builder/app.html: no site header or menu; the app adds its look), started on
     /// a flavour; its Build in the cloud goes through the relay, which opens the issue
-    static let builder = URL(string: "https://w0ts.github.io/optimist/webapp/builder/app.html")!
+    static let builder = URL(string: "https://w0ts.github.io/Optimist/webapp/builder/app.html")!
     static func builder(flavour: String) -> URL {
         var c = URLComponents(url: builder, resolvingAgainstBaseURL: false)!
         if !flavour.isEmpty { c.queryItems = [URLQueryItem(name: "flavour", value: flavour)] }

@@ -27,7 +27,7 @@ each track keeps its mode until power-off.
 - **Built on the latest fm1-base**, the shared FM-1 platform.
 - **An open-source compiler**: the firmware is built with Julius Vitkauskas's ([@jvitkauskas](https://github.com/jvitkauskas)) pi32v2-llvm instead of JieLi's proprietary compiler, natively on Linux and macOS, with no Docker. Builds are 14 to 30 KB smaller. Thank you, Julius!
 - USB audio: RET A / B / C as separate sources for recording stems.
-- GRAIN has 12 more presets, at least two on each sample set, so every build with a sample set lists some ([#147](https://github.com/w0ts/optimist/issues/147)).
+- GRAIN has 12 more presets, at least two on each sample set, so every build with a sample set lists some ([#147](https://github.com/w0ts/Optimist/issues/147)).
 - **SD card mode**: a microSD card on the FM-1's LCD bus holds projects, presets, kits and samples, and samples stream from the card. It is in the release. The card is built with the SD board in `hardware/` or a board like it. Measured on hardware: the card runs at 12 MHz on two FM-1s (10 MHz with the stock resistors on one), reading 1,147 KB/s, and 8 voices play from the card's path. In SD card mode PROJECT has no MEMORY, TOOLS or USER pages. SYSTEM > SD CARD and SD STREAM show the card's state and read rate.
 
 ## Changed
@@ -36,7 +36,7 @@ each track keeps its mode until power-off.
 - USB MASTER is the mix at unity, before the volume knob.
 - Cursor moves during playback are silent. Notes can be moved into chords and lengthened over other notes. Held steps have a GLIDE card.
 - Shortcuts (R SHIFT + GLO, EDIT, FX…) work from the pattern page and SONG.
-- Every track starts on pattern 1, so edits are never outside a pattern ([#142](https://github.com/w0ts/optimist/issues/142)).
+- Every track starts on pattern 1, so edits are never outside a pattern ([#142](https://github.com/w0ts/Optimist/issues/142)).
 - The keys play the selected track on pages that don't use them.
 - Drum presets are dry by default. Engines and presets are sorted A–Z.
 - The speaker low cut is always on; the headphone correction is automatic.
@@ -45,7 +45,7 @@ each track keeps its mode until power-off.
 - A 16-row screen canvas option frees up to 52 KB of RAM.
 - The Mirror scales by whole multiples, with smoothed text. The app opens .fwsc files from Files and AirDrop.
 - Installs work from any firmware, resume after a dropped cable, and send only changed sectors.
-- The FM-1 is named FM1-XXXX on USB, MIDI, Bluetooth and Wi-Fi, so M-Flasher and other tools find it ([#138](https://github.com/w0ts/optimist/issues/138)). If the FM-1 refuses a package (M-VAVE's firmware over m-bootloader), the installer says nothing was written and switches to download mode.
+- The FM-1 is named FM1-XXXX on USB, MIDI, Bluetooth and Wi-Fi, so M-Flasher and other tools find it ([#138](https://github.com/w0ts/Optimist/issues/138)). If the FM-1 refuses a package (M-VAVE's firmware over m-bootloader), the installer says nothing was written and switches to download mode.
 - With several FM-1s connected, the builder and `make flash` ask which one, or flash them all one after the other.
 - MAIN page only for engines with 3+ pages.
 - Drum lane sends: FX page only.
@@ -63,8 +63,8 @@ each track keeps its mode until power-off.
 ## Fixed
 
 - A crash in ANALOG 2.
-- An FM6 patch copied to the library and back came out as a plain sine. The library now keeps the DX7 voice both ways, and imported DX7 .syx voices can be dropped onto a user slot ([#133](https://github.com/w0ts/optimist/issues/133)).
-- Receiving DX7 voices made the screen flash ([#133](https://github.com/w0ts/optimist/issues/133)).
+- An FM6 patch copied to the library and back came out as a plain sine. The library now keeps the DX7 voice both ways, and imported DX7 .syx voices can be dropped onto a user slot ([#133](https://github.com/w0ts/Optimist/issues/133)).
+- Receiving DX7 voices made the screen flash ([#133](https://github.com/w0ts/Optimist/issues/133)).
 - Builds with a single synth engine could fail to link.
 - Builds with the USB MIDI host failed their final check.
 - Restoring a backup from the web editor turned a project's unsaved pattern edits into saved patterns.

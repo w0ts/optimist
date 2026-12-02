@@ -234,15 +234,15 @@ const cb = await run(`${U} const realFetch = window.fetch, opened = []; const re
     u = String(u);
     if (u.startsWith("https://motscousus.com/")) {
       if (relay !== "up") return Promise.reject(new TypeError("down"));
-      if (o && o.method === "POST") { posted.push(JSON.parse(o.body)); return json({ issue: "https://github.com/w0ts/optimist/issues/99", number: 99 }, 201); }
+      if (o && o.method === "POST") { posted.push(JSON.parse(o.body)); return json({ issue: "https://github.com/w0ts/Optimist/issues/99", number: 99 }, 201); }
       polled.push(u);
-      return json({ issue: 99, url: "https://github.com/w0ts/optimist/issues/99", stage: "queued" });
+      return json({ issue: 99, url: "https://github.com/w0ts/Optimist/issues/99", stage: "queued" });
     }
     if (u.startsWith("https://api.github.com/") && u.endsWith("/branches/cloud-builds")) return hit ? json({ commit: { sha: "a".repeat(40) } }) : json({}, 404);
     if (u.startsWith("https://raw.githubusercontent.com/") && u.endsWith("/index.json")) return json({ builds: [{ id: ev.key.slice(0, 16), name: "pad", sim: "x.wasm" }] });
     return realFetch(u, o);
   };
-  $("#build").click(); await until(() => $("#buildwatch").querySelector("a[href='https://github.com/w0ts/optimist/issues/99']") && polled.length);
+  $("#build").click(); await until(() => $("#buildwatch").querySelector("a[href='https://github.com/w0ts/Optimist/issues/99']") && polled.length);
   const sent = posted[0], openedOnSend = opened.length, steps = [...$("#buildwatch").querySelectorAll(".steps li")].map((li) => li.dataset.st).join();
   [...$("#buildwatch").querySelectorAll("button")].find((x) => /Stop following/.test(x.textContent)).click();
   relay = "down"; $("#build").click(); await until(() => /did not answer/.test($("#buildmsg").textContent), 30000);
@@ -523,7 +523,7 @@ const openAt = async (path) => {
 writeFileSync(SITE_JSON, JSON.stringify({ version: "0.2", packages: [], sims: [], latest: REL }) + "\n");
 const rl = await openAt("/webapp/builder/");
 ok(rl.ready && rl.value === REL.sha && rl.text === "v0.2 (latest release)" && rl.commit === REL.sha && rl.search === "" && !rl.errors
-  && rl.data.length >= 2 && rl.data.every((u) => u.startsWith(`https://raw.githubusercontent.com/w0ts/optimist/${REL.sha}/web/builder/data/`))   /* (v0.2: before site/ was web/, logic.js siteDirAt) */
+  && rl.data.length >= 2 && rl.data.every((u) => u.startsWith(`https://raw.githubusercontent.com/w0ts/Optimist/${REL.sha}/web/builder/data/`))   /* (v0.2: before site/ was web/, logic.js siteDirAt) */
   && rl.options.some(([v, t]) => v === "main" && t === "main (development)"),
   `Build from: no ?ref opens the latest release, ${REL.tag} (its data from that commit, ${rl.data.length} files; the key at its commit), main offered${rl.ready ? "" : ": " + rl.load}`);
 const rm = await openAt(null);                       /* (main picked in the select: the page again, on main) */

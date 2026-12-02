@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 CACHE = ROOT / "build" / "sd-firmwares"
 HUB = "https://thefirmwarehub.com"
-OPTIMIST_RELEASE = "https://api.github.com/repos/w0ts/optimist/releases/latest"
+OPTIMIST_RELEASE = "https://api.github.com/repos/w0ts/Optimist/releases/latest"
 AGENT = "optimist-sd-firmwares"
 FOLDER = "FIRMWARES"                    # (s2_card.c)
 MANIFEST = "_manifest.json"             # (a name s2_is_firmware does not list)

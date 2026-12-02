@@ -184,7 +184,7 @@ ok(L.commitOf({ commit: SHA }) === SHA && L.commitOf({ commit: "HEAD" }) === nul
     && same(L.pickRef("main", latest), { ref: null, value: "main" }) && same(L.pickRef(SHA, latest), { ref: SHA, value: SHA })
     && same(L.pickRef("v0.2", latest), { ref: REL, value: REL }) && same(L.pickRef("", null), { ref: null, value: "main" }),
     "Build from: no ?ref = the latest release; ?ref=main = the site's own copy; ?ref=<commit> = that commit; no release known = main");
-  const at = "https://w0ts.github.io/optimist/webapp/builder/?cloud=x";
+  const at = "https://w0ts.github.io/Optimist/webapp/builder/?cloud=x";
   ok(L.refUrl(at, "main", latest) === at + "&ref=main" && L.refUrl(at, SHA, latest) === `${at}&ref=${SHA}` && L.refUrl(`${at}&ref=main`, REL, latest) === at
     && L.refUrl(at, REL, null) === `${at}&ref=${REL}`, "Build from: main kept in the URL (?ref=main), a commit too, the latest release = no ?ref");
   ok(L.buildCommit("main", SHA) === SHA && L.buildCommit("main", null) === "" && L.buildCommit(REL, SHA) === REL && L.buildCommit("", SHA) === "" && L.buildCommit("x", SHA) === "",
@@ -192,10 +192,10 @@ ok(L.commitOf({ commit: SHA }) === SHA && L.commitOf({ commit: "HEAD" }) === nul
   /* a commit's data: site/builder/data/, or web/builder/data/ in a commit before the folder's rename (the latest release may be one) */
   const has = (dirs) => { const asked = []; return { asked, fetch: async (url, o) => { asked.push([o && o.method, url]); return { ok: dirs.some((d) => url.includes(`/${REL}/${d}/builder/data/registry.json`)) }; } }; };
   const [now, old, none, down] = [has(["site", "web"]), has(["web"]), has([]), { fetch: async () => { throw new Error("offline"); } }];
-  ok(L.rawDataUrl("w0ts/optimist", REL, "site") === `https://raw.githubusercontent.com/w0ts/optimist/${REL}/site/builder/data/`
-    && await L.siteDirAt("w0ts/optimist", REL, now.fetch) === "site" && same(now.asked.map(([m]) => m), ["HEAD"])
-    && await L.siteDirAt("w0ts/optimist", REL, old.fetch) === "web" && same(old.asked.map(([, u]) => u.split(`/${REL}/`)[1]), ["site/builder/data/registry.json", "web/builder/data/registry.json"])
-    && await L.siteDirAt("w0ts/optimist", REL, none.fetch) === "site" && await L.siteDirAt("w0ts/optimist", REL, down.fetch) === "site",
+  ok(L.rawDataUrl("w0ts/Optimist", REL, "site") === `https://raw.githubusercontent.com/w0ts/Optimist/${REL}/site/builder/data/`
+    && await L.siteDirAt("w0ts/Optimist", REL, now.fetch) === "site" && same(now.asked.map(([m]) => m), ["HEAD"])
+    && await L.siteDirAt("w0ts/Optimist", REL, old.fetch) === "web" && same(old.asked.map(([, u]) => u.split(`/${REL}/`)[1]), ["site/builder/data/registry.json", "web/builder/data/registry.json"])
+    && await L.siteDirAt("w0ts/Optimist", REL, none.fetch) === "site" && await L.siteDirAt("w0ts/Optimist", REL, down.fetch) === "site",
     "Build from: a commit's data from its site/ folder, from web/ before the rename; neither or offline: site/ (its error says so)");
 }
 ok(L.pyodideBase("/pyodide/") === "/pyodide/" && L.pyodideBase("https://evil.example/") === L.PYODIDE_CDN && L.pyodideBase("/../x/") === L.PYODIDE_CDN
@@ -269,7 +269,7 @@ ok(/<title>w0ts \/ Optimist<\/title>/.test(landing) && landing.includes('<a href
   "About page: w0ts / Optimist title bar on the shared style, About first and current, no redirect, no entry cards for the apps (the tabs link to them), the sections (features, flavours, first install, the app, credits, licence) with the manual and local build as folds");
 ok(creditUrls.length >= 15 && creditUrls.every((u) => pageCredits.includes(`href="${u}"`)) && ["isod89", "Hügelton", "Kerem Kilic", "Charles Vestal", "bonszaimusic", "GPL-3.0-only"].every((w) => landing.includes(w) && readme.includes(w))
   && ["Four tracks", "Many synth engines", "SD card mode", "JANK mode", "Back up", "synths-2", "drum machine", "mots-config"].every((w) => landing.includes(w))
-  && readme.includes("> ## [→ w0ts.github.io/optimist](https://w0ts.github.io/optimist/)") && !readme.includes("## Your first install"),
+  && readme.includes("> ## [→ w0ts.github.io/Optimist](https://w0ts.github.io/Optimist/)") && !readme.includes("## Your first install"),
   `About page and README agree: all ${creditUrls.length} credit links of the README are on the page; the features, flavours and install steps are on the page, and the README points to the site and keeps no user section`);
 
 /* the title bar's text stays selectable (the owner, 2026-11-21): no rule of a page's style turns user-select off on the page chrome
