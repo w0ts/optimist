@@ -879,7 +879,7 @@ static void sys_it_cell(uint32_t it, cell_t *c)     /* the cell of setting it */
         c->big = 1;
         c->col = unet_sw() ? C_OK : 0;
         break;
-    case SI_UNST: {                                     /* OFF, WAITING FOR PC, the FM-1's address on the cable, WI-FI IS ON (its reason) */
+    case SI_UNST: {                                     /* OFF, WAITING FOR PC, the FM-1's address on the cable, NO WI-FI YET / OWN NETWORK (its reason) */
         uint32_t ok;
         c->kind = CK_RO;
         c->label = "STATE";

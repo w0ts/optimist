@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* tests/ui_optimist_test.c -DUNET_TEST, SYSTEM > USB ETH (fm1-base's ui/opt_unet.h over the stand-ins in ui_optimist_unet_stubs.h):
  * a page of its own after WI-FI's and JANK's place, two lines: USB ETH (OFF / ON; a knob step or SAVE tapped flips it, SHIFT + the
- * knob sets OFF) and STATE (OFF, WAITING FOR PC, the FM-1's address on the cable, WI-FI IS ON in amber: its reason). The switch
+ * knob sets OFF) and STATE (OFF, WAITING FOR PC, the FM-1's address on the cable, NO WI-FI YET / OWN NETWORK in amber: its reason). The switch
  * is kept (plat_usb_net_set) and the adapter presented or withdrawn with it; the old NETWORK (the settings word's bit 31) reads once
  * as ON, and unet_boot presents what is kept. */
 static void unet_tests(void)
@@ -36,9 +36,16 @@ static void unet_tests(void)
     ue_ready = 1;
     SCR->cell(st, gl_kn(SCR_SYSTEM, st), &c);
     check(!strcmp(c.val, "169.254.1.2") && c.col == C_OK, "SYSTEM USB ETH: STATE the FM-1's address on the cable, green");
-    ue_wifi_mode = WIFI_MODE_AUTO;
+    ue_wifi_mode = WIFI_MODE_AUTO;                      /* (WI-FI ON as a station, joined: the cable is a leg beside the router's: no exclusion) */
+    ue_wifi_addr = 0xC0A80132u;
     SCR->cell(st, gl_kn(SCR_SYSTEM, st), &c);
-    check(!strcmp(c.val, "WI-FI IS ON") && c.col == C_WARN, "SYSTEM USB ETH: WI-FI ON (a router): STATE says why the cable carries nothing, amber");
+    check(!strcmp(c.val, "169.254.1.2") && c.col == C_OK, "SYSTEM USB ETH: WI-FI ON and joined: the cable's address, green (the three legs)");
+    ue_wifi_addr = 0;
+    SCR->cell(st, gl_kn(SCR_SYSTEM, st), &c);
+    check(!strcmp(c.val, "NO WI-FI YET") && c.col == C_WARN, "SYSTEM USB ETH: WI-FI ON, not joined: STATE says why, amber");
+    ue_wifi_mode = WIFI_MODE_AP;
+    SCR->cell(st, gl_kn(SCR_SYSTEM, st), &c);
+    check(!strcmp(c.val, "OWN NETWORK") && c.col == C_WARN, "SYSTEM USB ETH: MODE AP: STATE says the cable carries nothing, amber");
     ue_wifi_mode = WIFI_MODE_JANK_AUTO;
     SCR->cell(st, gl_kn(SCR_SYSTEM, st), &c);
     check(!strcmp(c.val, "169.254.1.2"), "SYSTEM USB ETH: JANK alone does not stop the cable");

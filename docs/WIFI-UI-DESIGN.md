@@ -70,11 +70,19 @@ SYSTEM > WI-FI page: OFF, MAN, AUTO, **AP MAN** (`wn_st.mode` 4), **AP AUTO** (3
 WI-FI, JANK and USB ETH are three switches, each its own page in SYSTEM (in that order) and each stored on its own; all three may be
 ON together. USB ETH: **ON** the computer sees a network adapter on the FM-1's USB cable (CDC-NCM; Link runs over the cable; in MODE JANK
 the computer is one more unit of the group, `fm1base/wifi/wifi_usbnet.h`); **OFF** it sees none (`plat_usb_net_present(0)`: MIDI, and the
-rest of the USB port, are as they are). Turning it re-enumerates the port: the FM-1 drops off USB for about a second.
+rest of the USB port, are as they are). **The three legs** (`docs/netsplit.md` decision 1 of jank; the User, 2026-12-02: no exclusion between
+the switches): with WI-FI ON and joined, the router is one leg; the cable (USB ETH) and the group's air (JANK, beside the station on the
+router's channel) are the second leg: a second IP layer at a link-local address of its own (`lg` in `fm1base/device/wifi_own.c`), the cable
+and the group's air bridged by the hub (`wifi_usbnet.c`). Link has ONE node (`link_own.c`) with an address on each leg: the leg's own as the
+node's, the router's patched into the endpoint (`mep4`) of what goes to the router, a multicast on both, a unicast on the leg of the peer's
+address. Nothing is relayed or bridged to the router, so nothing can loop: a tempo or start set on one leg is broadcast on the others by the
+node's own rules. With WI-FI OFF the one IP layer serves the group's air and the cable as before. Host test: `fm1base/tests/wifi/usbnet_own_test.c`
+(`legs_tests`: three Link nodes on the router, the group's air and the cable end in the FM-1's one session and follow each other's tempo).
+Turning it re-enumerates the port: the FM-1 drops off USB for about a second.
 - **The page** (`op_project.c`, `fm1base/optimist/ui/opt_unet.h`): two lines. USB ETH, OFF / ON (a knob step, or SAVE tapped, as the JANK
   page; SHIFT + the knob: OFF). STATE: `OFF`; `WAITING FOR PC` (the switch is ON, no computer's adapter up yet); the FM-1's link-local
-  address on the cable (`169.254.x.y`, green); `WI-FI IS ON` (amber: the cable carries nothing while WI-FI is ON in a mode of its own,
-  the reason; JANK alone does not stop it). A build without the USB network (`USB_NET` off, or Optimist's own Wi-Fi stack, which
+  address on the cable (`169.254.x.y`, green); `NO WI-FI YET` (amber: WI-FI is ON as a station and not joined: the cable joins once the
+  router leg is up); `OWN NETWORK` (amber: MODE AP, the FM-1 is the access point and the cable carries nothing). A build without the USB network (`USB_NET` off, or Optimist's own Wi-Fi stack, which
   refuses it) has no such page; the build says why in the builder (`USB_NET` needs `WIFI_LINK` and the release's stack `own`).
 - **Stored** with the other two, in the Wi-Fi record's spare byte: `WN_RSV_USBNET` 0x40 (`wifi/wifi_nets.h`, both copies; JANK's is 0x20,
   the Wi-Fi tuning's bits 0..4 and 7). No new record version: a record without the bit reads OFF, an older build ignores it, and
