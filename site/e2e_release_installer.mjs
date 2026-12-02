@@ -37,7 +37,7 @@ try {
 const read = (p) => readFileSync(join(SITE, p), "utf8");
 ok(existsSync(join(SITE, "firmware", "optimist-0.3.fwsc")) && existsSync(join(SITE, "firmware", "m-bootloader-2.1.fwsc")),
   "the site has the release's package and m-bootloader");
-ok(/<title>Optimist · a modular firmware for the M-VAVE FM-1/.test(read("index.html")) && read("index.html").includes("w0ts/Optimist"),
+ok(/<title>Optimist · a modular firmware for the M-VAVE FM-1/.test(read("index.html")) && read("index.html").includes("w0ts/optimist"),
   "the front page: Optimist's name, tagline and source");
 ok(/<h2[^>]*id="s7"/.test(read("manual/index.html")) && read("manual/index.html").includes("The sequencer"), "the manual: Optimist's manual, seven sections");
 ok(existsSync(join(SITE, "emu", "app.wasm")), "the browser emulator is there");
@@ -109,7 +109,7 @@ await send("Page.navigate", { url: ORIGIN + "/install/" });
 
 const ready = await run(`${U} await until(() => $("#go") && !$("#go").disabled, 20000);
   return { go: $("#go") && !$("#go").disabled, title: document.title, status: $("#status").textContent, boot: !$("#mbootopt").hidden,
-    alert: $("#alert").textContent, footer: document.body.textContent.includes("github.com/w0ts/Optimist") };`);
+    alert: $("#alert").textContent, footer: document.body.textContent.includes("github.com/w0ts/optimist") };`);
 ok(ready.go && ready.title === "Install · Optimist" && ready.status === "Optimist 0.3", `the package checked against its identity, Install on (${ready.status})`);
 ok(ready.boot, "m-bootloader is offered (its package is here and is the one the site was made with)");
 ok(ready.footer && !ready.alert, "the footer names Optimist's repository; no alert");

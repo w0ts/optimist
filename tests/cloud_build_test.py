@@ -97,12 +97,12 @@ except CB.Refused as e:
 check("verdict: a configuration that fits goes on", CB.verdict({"errors": [], "key": KEY, "name": "Pad", "fit": True})["key"] == KEY)
 
 # ---- the replies
-env = {"REPO": "w0ts/Optimist", "RUN_URL": "https://github.com/w0ts/Optimist/actions/runs/1", "COMMIT": SHA, "KEY": KEY,
+env = {"REPO": "w0ts/optimist", "RUN_URL": "https://github.com/w0ts/optimist/actions/runs/1", "COMMIT": SHA, "KEY": KEY,
        "STEM": CB.asset_stem("pad", KEY), "NAME": "pad"}
 done = CB.reply("done", env)
 check("reply done: both downloads, the installer, the key",
       f"/releases/download/{CB.RELEASE_TAG}/{env['STEM']}.fwsc" in done and f"{env['STEM']}-ui.zip" in done
-      and "w0ts.github.io/Optimist/webapp/installer/" in done and KEY in done)
+      and "w0ts.github.io/optimist/webapp/installer/" in done and KEY in done)
 check("reply done, cached: says it was built before", "built before" in CB.reply("done", dict(env, CACHED="true")))
 try:
     CB.verdict(None, "error: line 1: expected KEY=number, got '[get fw](https://evil.example/x) @w0ts'")
@@ -315,7 +315,7 @@ with tempfile.TemporaryDirectory() as t:
 cfg, _ = K.parse("")
 text = K.dump(cfg, "a long configuration name", full=True)
 url_js = ("import * as L from './site/builder/logic.js'; const [t] = JSON.parse(process.argv[1]); "
-          f"console.log(L.cloudIssueUrl('w0ts/Optimist', '{SHA}', t, 'a long configuration name'));")
+          f"console.log(L.cloudIssueUrl('w0ts/optimist', '{SHA}', t, 'a long configuration name'));")
 try:
     url = subprocess.run(["node", "--input-type=module", "-e", url_js, json.dumps([text])], cwd=ROOT, capture_output=True,
                          text=True, check=True).stdout.strip()

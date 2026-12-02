@@ -262,7 +262,7 @@ was the compiler, 2026-10-06, commit c14c7ba, JieLi's clang built the same bytes
   `config/profiles/` (`package --profile P --release <version>`) in a **draft** release with `SHA256SUMS.txt`. Publish the
   draft after reading it.
 - `.github/workflows/pages.yml`, on a push to `main` (and when a release is published): the site at
-  <https://w0ts.github.io/Optimist/>. How it is made, cutting a release, cloud builds: docs/WEB.md.
+  <https://w0ts.github.io/optimist/>. How it is made, cutting a release, cloud builds: docs/WEB.md.
 
 ## Build scripts, flags and identity
 
@@ -392,7 +392,7 @@ ELF (`EMU=1`: then `make emu-check` on it). Each step logs to `build/gate/`; eve
 
 ## Install
 
-The web installer (Chrome or Edge) is at <https://w0ts.github.io/Optimist/webapp/installer/>, or on your machine with
+The web installer (Chrome or Edge) is at <https://w0ts.github.io/optimist/webapp/installer/>, or on your machine with
 `make web`. The `.fwsc` of each release is on the GitHub releases page.
 
 From the build tooling: `make flash` (`python3 tools/optimist.py flash [PACKAGE.fwsc]`), or `f` in the builder menu. With

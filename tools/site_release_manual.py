@@ -6,7 +6,7 @@ of the app: a title, a contents list, numbered sections), pointing to Optimist's
 
   site_release_manual.py OUT.md
 
-Optimist's manual lives on the site (https://w0ts.github.io/Optimist/webapp/manual/, written from site/manual/*.html by
+Optimist's manual lives on the site (https://w0ts.github.io/optimist/webapp/manual/, written from site/manual/*.html by
 site/site_manual.py): this release manual has a numbered section per page of it, its title and what it covers, with the link to it.
 tools/fm1base.py site puts the result in the app's directory for the release site's build; it is not kept in fm1-base's
 tree (the site's manual is the one source)."""
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANUAL_URL = "https://w0ts.github.io/Optimist/webapp/manual/"
+MANUAL_URL = "https://w0ts.github.io/optimist/webapp/manual/"
 INTRO = ("Optimist is a modular firmware for the M-VAVE FM-1. Its manual is on the site, one page a topic: the controls, the "
          "shortcuts, the sound, the sequencer, the drums, the effects, MIDI and USB, and getting back. What a build contains "
          "depends on its profile: a page or line whose feature is not built is not shown.")

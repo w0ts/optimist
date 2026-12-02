@@ -1011,7 +1011,7 @@ static void sys_it_cell(uint32_t it, cell_t *c)     /* the cell of setting it */
     case SI_REPO:                                       /* the source, as text: the link right-aligned in the unit */
         c->label = " ";                                 /* (blank: the link takes the line's width, the label must not be empty for the help) */
         c->kind = CK_RO;
-        c->unit = "github.com/w0ts/Optimist";
+        c->unit = "github.com/w0ts/optimist";
         break;
     case SI_KCOL:                                       /* the knob caps' colours on dials, labels, cards (core/knobcol.h) */
         sys_onoff(c, "KNOB COLORS", knob_colors);       /* (the settings list has the room: op_gldraw.c) */

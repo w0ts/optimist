@@ -7,7 +7,7 @@ text says only what hardware/README.md and the board's files say; the JLCPCB scr
 were taken on jlcpcb.com's quote page with the board's Gerber zip, up to its sign-in. A photo still to come is a
 placeholder (PHOTO_TODO), listed by todo_photos() so the build can say what is missing."""
 
-GH = "https://github.com/w0ts/Optimist"
+GH = "https://github.com/w0ts/optimist"
 RAW = GH + "/raw/main/hardware/"
 HW = GH + "/blob/main/hardware/"
 IMG = "../../assets/sd-card/"                      # (the page is webapp/sd-card/index.html; the pictures at the site's root)

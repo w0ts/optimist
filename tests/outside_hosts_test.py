@@ -46,20 +46,20 @@ ALLOW = [
     ("site/site_sdcard.py", "https://github.com/", "SD card page: the repository, m-bootloader, m-card (links the user clicks, not loads)"),
     ("site/site_sdcard.py", "https://www.aliexpress.com/", "SD card page: where to buy the FFC cable (a link)"),
     ("site/site_sdcard.py", "https://cart.jlcpcb.com/", "SD card page: JLCPCB's quote page (a link)"),
-    ("tools/site_release_manual.py", "https://w0ts.github.io/Optimist/webapp/manual/", "the release manual's links to the manual on the site (links)"),
-    ("site/installer/installer.js", "https://w0ts.github.io/Optimist/webapp/manual/", "installer: the manual's Getting back page (a link)"),
+    ("tools/site_release_manual.py", "https://w0ts.github.io/optimist/webapp/manual/", "the release manual's links to the manual on the site (links)"),
+    ("site/installer/installer.js", "https://w0ts.github.io/optimist/webapp/manual/", "installer: the manual's Getting back page (a link)"),
     ("site/install_route.js", "https://github.com/", "installer: M-Flasher's release page and the install paths doc, links the user clicks (the page loads nothing)"),
     # the installer's cloud builds (the user's own build, by key)
     ("site/installer/installer.js", "https://api.github.com/", "installer: cloud builds"),
     ("site/installer/installer.js", "https://raw.githubusercontent.com/", "installer: cloud builds"),
 ]
 SWIFT_ALLOW = [
-    ("Flash/FlashCatalog.swift", "https://w0ts.github.io/Optimist/webapp/installer/site.json", "Flash tab: the firmware list; offline: 'no connection'"),
-    ("Flash/FlashCatalog.swift", "https://w0ts.github.io/Optimist/webapp/builder/app.html", "Flash tab: the web builder (cloud build, Pyodide)"),
+    ("Flash/FlashCatalog.swift", "https://w0ts.github.io/optimist/webapp/installer/site.json", "Flash tab: the firmware list; offline: 'no connection'"),
+    ("Flash/FlashCatalog.swift", "https://w0ts.github.io/optimist/webapp/builder/app.html", "Flash tab: the web builder (cloud build, Pyodide)"),
     ("Flash/FlashCatalog.swift", "https://raw.githubusercontent.com/", "Flash tab: package download"),
     ("Flash/FlashCatalog.swift", "https://api.github.com/", "Flash tab: one's own cloud build"),
     ("Flash/BuilderWebView.swift", "https://github.com/", "builder: only the link kinds the app will open (a check, not a load)"),
-    ("Web/WebTabView.swift", "https://w0ts.github.io/Optimist/webapp/editor/", "Simulator (home screen): the site's editor, whose Simulator tab loads the firmware builds (not bundled); offline: 'needs the internet'. The Web tabs use the bundled editor (optimistedit:)"),
+    ("Web/WebTabView.swift", "https://w0ts.github.io/optimist/webapp/editor/", "Simulator (home screen): the site's editor, whose Simulator tab loads the firmware builds (not bundled); offline: 'needs the internet'. The Web tabs use the bundled editor (optimistedit:)"),
     ("Flash/InstallRoute.swift", "https://github.com/", "Flash tab: M-Flasher's release list, a link the user clicks (not a load)"),
     ("Companion/Fm1BaseSite.swift", "http", "string handling of the repo link (not a request)"),
 ]

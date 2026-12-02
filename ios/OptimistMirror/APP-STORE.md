@@ -4,7 +4,7 @@ What App Review will look at, and what is done. The app is free.
 
 ## Done
 
-- **Privacy policy:** https://w0ts.github.io/Optimist/privacy.html (source: `privacy.html` here, published by `site/make_site.py`; the app collects nothing).
+- **Privacy policy:** https://w0ts.github.io/optimist/privacy.html (source: `privacy.html` here, published by `site/make_site.py`; the app collects nothing).
 - **Name:** "Optimist Mirror" (not "FM-1 ...": a name led by another company's product, M-VAVE's FM-1, can be flagged).
 - **Icon:** the FM-1 Emulator's lilac panel (`Resources/Assets.xcassets/AppIcon.appiconset`).
 - **Bluetooth permission text:** in `project.yml` (`NSBluetoothAlwaysUsageDescription`).
@@ -38,7 +38,7 @@ What App Review will look at, and what is done. The app is free.
 **Name:** Optimist Mirror
 **Subtitle** (30 max): FM-1 screen, presets, backups
 **Category:** Music (secondary: Utilities) · **Price:** Free · **Age rating:** 4+ (every question "None" / "No")
-**Support URL:** https://github.com/w0ts/Optimist · **Privacy Policy URL:** https://w0ts.github.io/Optimist/privacy.html
+**Support URL:** https://github.com/w0ts/optimist · **Privacy Policy URL:** https://w0ts.github.io/optimist/privacy.html
 **Copyright:** 2026 w0ts
 
 **Promotional text** (170 max):
@@ -54,7 +54,7 @@ Optimist Mirror is a companion for the M-VAVE FM-1 running the free Optimist fir
 - Backup: a full backup of everything stored on the FM-1, and restore.
 Files are the same as the Optimist web editor's.
 
-Requires an FM-1 running the Optimist firmware (https://github.com/w0ts/Optimist). The FM-1's stock firmware is not supported. Projects, Presets and Backup need the USB cable; the screen also works over Bluetooth.
+Requires an FM-1 running the Optimist firmware (https://github.com/w0ts/optimist). The FM-1's stock firmware is not supported. Projects, Presets and Backup need the USB cable; the screen also works over Bluetooth.
 
 Optimist Mirror is an independent project, not affiliated with M-VAVE.
 
@@ -80,7 +80,7 @@ presses the FM-1's buttons, and files are saved with the Mac's Save dialog inste
 
 2. Purpose and audience
 Optimist Mirror is a free companion app for the M-VAVE FM-1, a pocket synthesizer, when it runs Optimist, our open-source
-firmware (https://github.com/w0ts/Optimist). The FM-1's screen is a small 240 x 240 display. The app shows that screen live
+firmware (https://github.com/w0ts/optimist). The FM-1's screen is a small 240 x 240 display. The app shows that screen live
 and large on a Mac, iPad or iPhone, with touch buttons to move between its pages, and it lists, loads and backs up the
 device's projects and presets. It is for musicians who own an FM-1 and use the Optimist firmware.
 

@@ -106,7 +106,7 @@ final class FlashTests: XCTestCase {
         """
         let l = FlashCatalog.siteEntries(Data(json.utf8))
         XCTAssertEqual(l.map(\.title), ["Rel"])                    // (releases only: not the development build)
-        XCTAssertEqual(l[0].url.absoluteString, "https://w0ts.github.io/Optimist/firmware/r/v0.2/x.fwsc")
+        XCTAssertEqual(l[0].url.absoluteString, "https://w0ts.github.io/optimist/firmware/r/v0.2/x.fwsc")
         XCTAssertEqual(FlashCatalog.grouped(l).map(\.group), ["Optimist v0.2 · 2026-10-25"])
     }
 
@@ -123,7 +123,7 @@ final class FlashTests: XCTestCase {
         XCTAssertEqual(FlashCatalog.key("key 4ea7 779f c1b7 3ce0"), id)
         XCTAssertNil(FlashCatalog.key("c1"))
         let e = FlashCatalog.cloudEntry(Data(json.utf8), sha: sha, key: id)
-        XCTAssertEqual(e?.url.absoluteString, "https://raw.githubusercontent.com/w0ts/Optimist/\(sha)/\(stem).fwsc")
+        XCTAssertEqual(e?.url.absoluteString, "https://raw.githubusercontent.com/w0ts/optimist/\(sha)/\(stem).fwsc")
         XCTAssertNil(e?.product)
         XCTAssertNil(FlashCatalog.cloudEntry(Data(json.utf8), sha: sha, key: "4ea7"))          // (names two)
         XCTAssertNil(FlashCatalog.cloudEntry(Data(json.utf8), sha: "main", key: id))
@@ -131,14 +131,14 @@ final class FlashTests: XCTestCase {
 
     func testBuilderEvents() {
         let id = "4ea7779fc1b73ce0"
-        XCTAssertEqual(BuilderEvent(["type": "cloud-build", "stage": "building", "id": id, "run": "https://github.com/w0ts/Optimist/actions/runs/123"]),
-                       .building(id: id, run: URL(string: "https://github.com/w0ts/Optimist/actions/runs/123")))
+        XCTAssertEqual(BuilderEvent(["type": "cloud-build", "stage": "building", "id": id, "run": "https://github.com/w0ts/optimist/actions/runs/123"]),
+                       .building(id: id, run: URL(string: "https://github.com/w0ts/optimist/actions/runs/123")))
         XCTAssertEqual(BuilderEvent(["type": "cloud-build", "stage": "building", "id": id, "run": "https://evil.example/runs/1"]), .building(id: id, run: nil))
         XCTAssertEqual(BuilderEvent(["type": "cloud-build", "stage": "done", "id": id, "name": "mine"]), .done(id: id, name: "mine"))
         XCTAssertEqual(BuilderEvent(["type": "cloud-build", "stage": "failed", "reason": "too big"]), .stopped(reason: "too big"))
         XCTAssertEqual(BuilderEvent(["type": "open", "where": "install", "build": id]), .open(where: "install", id: id))
-        XCTAssertEqual(BuilderEvent(["type": "cloud-build", "stage": "sent", "url": "https://github.com/w0ts/Optimist/issues/9"]),
-                       .sent(issue: URL(string: "https://github.com/w0ts/Optimist/issues/9")))
+        XCTAssertEqual(BuilderEvent(["type": "cloud-build", "stage": "sent", "url": "https://github.com/w0ts/optimist/issues/9"]),
+                       .sent(issue: URL(string: "https://github.com/w0ts/optimist/issues/9")))
         XCTAssertEqual(BuilderEvent(["type": "cloud-build", "stage": "sent", "url": "https://evil.example/x"]), .sent(issue: nil))
         XCTAssertNil(BuilderEvent(["type": "cloud-build", "stage": "done", "id": "../etc"]))
         XCTAssertNil(BuilderEvent(["type": "open", "where": "shell", "build": id]))

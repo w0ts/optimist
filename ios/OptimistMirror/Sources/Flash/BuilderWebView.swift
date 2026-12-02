@@ -106,7 +106,7 @@ enum BuilderEvent: Equatable {
         case ("cloud-build", "building"?):
             guard let id else { return nil }
             self = .building(id: id, run: (m["run"] as? String).flatMap(URL.init).flatMap {
-                $0.absoluteString.range(of: #"^https://github\.com/w0ts/Optimist/actions/runs/[0-9]+$"#, options: .regularExpression) != nil ? $0 : nil })
+                $0.absoluteString.range(of: #"^https://github\.com/w0ts/optimist/actions/runs/[0-9]+$"#, options: .regularExpression) != nil ? $0 : nil })
         case ("cloud-build", "done"?):
             guard let id else { return nil }
             self = .done(id: id, name: String(((m["name"] as? String) ?? "custom").prefix(32)))

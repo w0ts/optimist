@@ -163,7 +163,7 @@ export const firmwareName = (name) => String(name || "").replace(/[^A-Za-z0-9 +.
 export const commitOf = (info) => (info && typeof info.commit === "string" && /^([0-9a-f]{40}|[0-9a-f]{64})$/.test(info.commit) ? info.commit : null);
 
 /** the GitHub repository cloud builds are asked of (build-info.json "repo", which the site's workflow writes) */
-export const DEFAULT_REPO = "w0ts/Optimist";
+export const DEFAULT_REPO = "w0ts/optimist";
 /** the .config of a cloud build on the cloud-builds branch (tools/cloud_build.py shelf; the installer links here with
  * ?cloud=<stem>), else null for anything that is not a build's stem */
 export const cloudConfigUrl = (repo, stem) => (/^optimist-[a-z0-9-]{1,32}-[0-9a-f]{16}$/.test(stem || "")

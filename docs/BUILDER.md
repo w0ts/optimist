@@ -1,7 +1,7 @@
 # Firmware builder
 
 Pick the engines, FX, drum kits, sample sets and features that go into your FM-1 firmware, with a live flash and
-SRAM budget, then build it: in the browser at [w0ts.github.io/Optimist](https://w0ts.github.io/Optimist/)
+SRAM budget, then build it: in the browser at [w0ts.github.io/optimist](https://w0ts.github.io/optimist/)
 (Build tab: a cloud build, nothing to install; docs/WEB.md), or on your computer with `make builder`. The memory map
 is `docs/MEMORY-MAP.md`, with the budget behind the trade-offs in its section 3. Sizes come from measured builds
 (`tools/builder/costs.json`, "Budget" below); the CPU figures from the emulator.

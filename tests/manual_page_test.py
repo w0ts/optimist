@@ -59,9 +59,9 @@ ok(md_text == [], f"no link between the pages reads as a Markdown file {md_text[
 about = (ROOT / "site" / "site_about.py").read_text(encoding="utf-8")
 ok("webapp/manual/getting-back.html" in about and "manual/sound.md" not in about, "the About page links the manual's pages")
 inst = (ROOT / "site" / "installer" / "installer.js").read_text(encoding="utf-8")
-ok("https://w0ts.github.io/Optimist/webapp/manual/getting-back.html" in inst, "the installer's help link is the site's Getting back page")
+ok("https://w0ts.github.io/optimist/webapp/manual/getting-back.html" in inst, "the installer's help link is the site's Getting back page")
 readme = (ROOT / "README.md").read_text(encoding="utf-8")
-ok("w0ts.github.io/Optimist/webapp/manual" in readme and "docs/manual" not in readme, "the README points to the manual on the site")
+ok("w0ts.github.io/optimist/webapp/manual" in readme and "docs/manual" not in readme, "the README points to the manual on the site")
 
 sys.path.insert(0, str(ROOT / "tools"))
 manual = importlib.import_module("site_release_manual").build()

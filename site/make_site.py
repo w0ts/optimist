@@ -127,7 +127,7 @@ def logo_svg():
 
 STYLE_MARK = "/*OPTIMIST-CSS*/"                    # where a page takes site/style/optimist.css (docs/WEB-STYLE.md)
 HEADER_MARK = "<!--OPTIMIST-HEADER-->"             # where a page takes the shared header
-REPO = os.environ.get("GITHUB_REPOSITORY") or "w0ts/Optimist"   # (the header's GitHub link; a fork's cloud build: its own)
+REPO = os.environ.get("GITHUB_REPOSITORY") or "w0ts/optimist"   # (the header's GitHub link; a fork's cloud build: its own)
 APPS = (("builder", "Builder"), ("installer", "Installer"), ("editor", "Editor"))
 GITHUB_ICON = ('<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">'   # (the GitHub mark, MIT: primer/octicons mark-github)
                '<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>')
@@ -277,7 +277,7 @@ def builder_site(out, dst=None):
     import export_builder_web
     export_builder_web.write(dst / "data")
     commit = site_commit()
-    info = dict({"commit": commit} if commit else {}, repo=os.environ.get("GITHUB_REPOSITORY") or "w0ts/Optimist")
+    info = dict({"commit": commit} if commit else {}, repo=os.environ.get("GITHUB_REPOSITORY") or "w0ts/optimist")
     (dst / "build-info.json").write_text(json.dumps(info) + "\n", encoding="utf-8")
     return dst
 
@@ -435,7 +435,7 @@ def install_bootloader(path, digest):
 
 
 def landing_page():
-    """the site's About page, its front page (https://w0ts.github.io/Optimist/): the shared header and style, and the README's
+    """the site's About page, its front page (https://w0ts.github.io/optimist/): the shared header and style, and the README's
     content as sections (site/site_about.py). No redirect: every old deep link (webapp/..., privacy.html) is unchanged"""
     import site_about
     head = "".join(('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="initial-scale=1, width=device-width">\n',
@@ -550,7 +550,7 @@ def main(version, out, flavours=None, releases=None, sims=None):
         sim_list.append({"id": x["id"], "title": x["title"], "sim": "../../firmware/" + name})
         files.append((Path(x["sim"]), name))
     site = {"version": version, "source": source_ref(), "packages": packages, "sims": sim_list,
-            "repo": os.environ.get("GITHUB_REPOSITORY") or "w0ts/Optimist",     # (the cloud builds' list: installer.js)
+            "repo": os.environ.get("GITHUB_REPOSITORY") or "w0ts/optimist",     # (the cloud builds' list: installer.js)
             "stock": {"pkg": "../../firmware/" + STOCK_NAME, "sha256": stock_sha},
             "boot": {"pkg": "../../firmware/" + MBOOT_NAME, "version": MBOOT_VERSION, "sha256": hashlib.sha256(boot.read_bytes()).hexdigest()}}
     site["mflasher"] = mflasher_release()

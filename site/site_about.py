@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The site's About page (the front page, https://w0ts.github.io/Optimist/): the user text, as web sections.
+"""The site's About page (the front page, https://w0ts.github.io/optimist/): the user text, as web sections.
 
 The user text lives here, not in README.md: the README is for developers (build, credits, licence) and points to this page.
 A test (site/test_builder.mjs) checks every link of the README's Credits is on this page and the features, flavours and
 install steps are named here. The page claims only what the docs it points to say; the long reference blocks are folds
 (details.sec)."""
 
-GH = "https://github.com/w0ts/Optimist"
+GH = "https://github.com/w0ts/optimist"
 DOCS = GH + "/blob/main/docs/"
 EDITOR = "webapp/editor/"
 SCREENS = ("device-mixer.webp", "device-drums.webp", "device-master.webp")   # (assets/screens/: copied to the site by make_site.py)
@@ -37,7 +37,7 @@ FEATURES = """<ul>
 <li>MIDI in: USB, TRS, Bluetooth. MIDI out: USB and Bluetooth.</li>
 <li>Bluetooth audio.</li>
 </ul></li>
-<li><b>SD card mode:</b> projects, presets, kits and samples on a microSD card, samples streamed from it (<a href="https://github.com/w0ts/Optimist/blob/main/hardware/README.md">the SD board</a>).</li>
+<li><b>SD card mode:</b> projects, presets, kits and samples on a microSD card, samples streamed from it (<a href="https://github.com/w0ts/optimist/blob/main/hardware/README.md">the SD board</a>).</li>
 </ul>"""
 
 FLAVOURS = """<p>Optimist is meant to be built with the web builder and customised to your needs, but there are a few stock builds to try it out.</p>
@@ -95,7 +95,7 @@ CREDITS = f"""<p>Optimist stands on other people's work. Each ported part is mar
 
 LICENCE = f"""<p>Code: <b>GPL-3.0-only</b> (<a href="{GH}/blob/main/LICENSE">LICENSE</a>), the Bluetooth stack and the Wi-Fi code GPL-3.0-only OR MPL-2.0 (the Ableton Link port stays GPL-3.0-only); assets have their own terms (<a href="{GH}/blob/main/LICENSING.md">LICENSING.md</a>). No warranty. If you distribute a build, give its source under the same licence.</p>
 <p>To add an engine, an effect, a note generator or a UI change, read <a href="{GH}/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>: where the code lives, how a piece becomes a builder item, three worked examples in the tree, and how to open a pull request.</p>
-<p>Issues and pull requests: <a href="{GH}">github.com/w0ts/Optimist</a>. A useful report names the build (the flavour and release, or the cloud build's id), says whether it happened in the simulator, the emulator or on an FM-1, and how to reproduce it. Run <code>make test</code> before sending a change, and keep each ported part marked with its source and licence.</p>"""
+<p>Issues and pull requests: <a href="{GH}">github.com/w0ts/optimist</a>. A useful report names the build (the flavour and release, or the cloud build's id), says whether it happened in the simulator, the emulator or on an FM-1, and how to reproduce it. Run <code>make test</code> before sending a change, and keep each ported part marked with its source and licence.</p>"""
 
 
 def fold(title, body, level=2, open_=False):

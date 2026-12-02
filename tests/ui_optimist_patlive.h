@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Live patterns (issue w0ts/Optimist#142, the user 2026-11-01; docs/PATTERNS-DESIGN.md 9), included by ui_optimist_test.c after
+/* Live patterns (issue w0ts/optimist#142, the user 2026-11-01; docs/PATTERNS-DESIGN.md 9), included by ui_optimist_test.c after
  * ui_optimist_patwarn.h and ui_optimist_prjflow.h:
  *   RELOAD     HOME held + SEQ (acts when let go, no key used): "RELOAD T1?", YES drops the track's edits and plays its saved
  *              pattern again, HOME changes nothing; no edits: "NO EDITS"; on the pattern page with ALL TRACKS: "RELOAD ALL?";

@@ -43,13 +43,13 @@
 </section>
 <section id="the-web-editor">
 <h2>The web editor</h2>
-<p><a href="https://w0ts.github.io/Optimist/webapp/editor/#mixer">w0ts.github.io/Optimist/webapp/editor/</a>, in Chrome or Edge, with the FM-1 on USB: <strong>Connect</strong>. What the editor can do depends on the builder items of your build. With live editing (<code>ED_LIVE</code>) every track, sound, drum sound, effect and setting is a knob or a menu, laid out as a mixer with a strip per track and the master, following the device live. The four flavours have <code>ED_LIVE</code> off: their editor does backup, restore, the librarian and the screen mirror (the <strong>Screen</strong> tab, <code>ED_MIRROR</code>).</p>
+<p><a href="https://w0ts.github.io/optimist/webapp/editor/#mixer">w0ts.github.io/optimist/webapp/editor/</a>, in Chrome or Edge, with the FM-1 on USB: <strong>Connect</strong>. What the editor can do depends on the builder items of your build. With live editing (<code>ED_LIVE</code>) every track, sound, drum sound, effect and setting is a knob or a menu, laid out as a mixer with a strip per track and the master, following the device live. The four flavours have <code>ED_LIVE</code> off: their editor does backup, restore, the librarian and the screen mirror (the <strong>Screen</strong> tab, <code>ED_MIRROR</code>).</p>
 <ul>
 <li><strong>Library</strong>, <strong>Samples</strong> (with CHOP), <strong>Projects</strong>, <strong>Settings</strong>: screens of their own (<code>LIBRARIAN</code>, <code>ED_LIVE</code>).</li>
 <li><strong>Backup</strong> (its own tab): everything the FM-1 keeps (projects and sections, the working project, user presets, your kits, the settings; tick <em>with the samples</em> for USR1 to USR3) in one <code>.optimist-backup</code> file. <strong>Restore</strong> lists what the file holds and writes what this firmware can read, then the FM-1 restarts on it. The installer offers a backup before it installs.</li>
 <li><strong>Simulator</strong> (a tab): the firmware running in the browser, with the same panel. <strong>Load from FM-1</strong> copies your FM-1's memory into it, <strong>Write to FM-1</strong> writes it back. <strong>Get a project from FM-1</strong> copies one FM-1 project into the simulator (same number, opened); <strong>Send this project to FM-1</strong> saves the simulator's open project and writes it into the FM-1 project you pick, under the name you type (the FM-1 and the simulator both need a build with per-project patterns). And <strong>Save to file / Load file</strong> use the backup file format. The editor's device picker connects it to the simulator instead of an FM-1.</li>
 </ul>
-<p>The protocol is <a href="https://github.com/w0ts/Optimist/blob/main/site/EDITOR_PROTOCOL.md">site/EDITOR_PROTOCOL.md</a>.</p>
+<p>The protocol is <a href="https://github.com/w0ts/optimist/blob/main/site/EDITOR_PROTOCOL.md">site/EDITOR_PROTOCOL.md</a>.</p>
 </section>
 <section id="installing-over-another-firmware">
 <h2>Installing over another firmware</h2>
@@ -60,5 +60,5 @@ official firmware. Optimist to Optimist keeps the settings, the Bluetooth pairin
 the installer asks whether to erase the settings and pairings (projects are kept). When you use M-Flasher's own window
 for Optimist to Optimist, <strong>untick &quot;Also erase settings and Bluetooth pairings&quot;</strong>. The builder's BOOTLOADER item can add
 m-bootloader (hold REC while switching on for download mode, PLAY for its menu). The details:
-<a href="https://github.com/w0ts/Optimist/blob/main/docs/INSTALL-PATHS.md">INSTALL-PATHS.md</a>.</p>
+<a href="https://github.com/w0ts/optimist/blob/main/docs/INSTALL-PATHS.md">INSTALL-PATHS.md</a>.</p>
 </section>

@@ -2611,7 +2611,7 @@ async function editorBackup() {
       const wd = mkdtempSync(join(tmpdir(), "optimist-words-"));
       execFileSync("python3", [gw, wt, join(wd, "w"), join(wd, "ann_words.h")], { stdio: "pipe" });
       const url = /ANN_WORDS_URL "([^"]+)"/.exec(readFileSync(join(wd, "ann_words.h"), "utf8"))[1], id = url.split("/").pop();
-      ok(url.startsWith("https://w0ts.github.io/Optimist/words/") && existsSync(join(HERE, "words", id))
+      ok(url.startsWith("https://w0ts.github.io/optimist/words/") && existsSync(join(HERE, "words", id))
         && readFileSync(join(HERE, "words", id), "utf8") === readFileSync(join(wd, "w", id), "utf8"),
         `screen reader: the firmware's words file (${id}) is in site/words, as the site publishes it`);
     }

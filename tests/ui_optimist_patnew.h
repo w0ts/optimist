@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* A new pattern (issue w0ts/Optimist#142 points 4 and 6, the user 2026-11-02), included by ui_optimist_test.c after
+/* A new pattern (issue w0ts/optimist#142 points 4 and 6, the user 2026-11-02), included by ui_optimist_test.c after
  * ui_optimist_patlive.h:
  *   the pattern page   SAVE + n on a slot with no pattern asks "CLONE T1 5?" (YES = SAVE: the working copy stored there); HOME asks
  *                      "EMPTY T1 5?" (YES: an empty pattern, the track plays it); HOME again, or 3 s: nothing created. Its own

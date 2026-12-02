@@ -6926,18 +6926,18 @@
     "dim_choice": {},
     "not_built": {},
     "provenance": {
-     "project": "w0ts/Optimist",
+     "project": "w0ts/optimist",
      "author": "Optimist",
      "licence": "GPL-3.0-only",
      "commit": "feat/grids-euclid (2026-10-23)",
-     "url": "https://github.com/w0ts/Optimist"
+     "url": "https://github.com/w0ts/optimist"
     },
     "children": [],
     "hidden": false,
     "shown_under": null,
     "dim_when": null,
     "tested": "emulator-tested only",
-    "provenance_line": "w0ts/Optimist @ feat/grids-euclid (2026-10-23) by Optimist (GPL-3.0-only)"
+    "provenance_line": "w0ts/optimist @ feat/grids-euclid (2026-10-23) by Optimist (GPL-3.0-only)"
    },
    {
     "key": "GRIDS_VEL",
@@ -6961,18 +6961,18 @@
     "dim_choice": {},
     "not_built": {},
     "provenance": {
-     "project": "w0ts/Optimist",
+     "project": "w0ts/optimist",
      "author": "Optimist",
      "licence": "GPL-3.0-only",
      "commit": "fix/grids-step-redraw (2026-10-23)",
-     "url": "https://github.com/w0ts/Optimist"
+     "url": "https://github.com/w0ts/optimist"
     },
     "children": [],
     "hidden": false,
     "shown_under": null,
     "dim_when": null,
     "tested": "emulator-tested only",
-    "provenance_line": "w0ts/Optimist @ fix/grids-step-redraw (2026-10-23) by Optimist (GPL-3.0-only)"
+    "provenance_line": "w0ts/optimist @ fix/grids-step-redraw (2026-10-23) by Optimist (GPL-3.0-only)"
    }
   ],
   "forbidden": {

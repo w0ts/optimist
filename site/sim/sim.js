@@ -211,7 +211,7 @@ export function siteLabel(p) {
 
 export function mountSim(container, opts = {}) {
   const packages = [...(opts.packages || []).filter((p) => p.sim), ...(opts.sims || []).filter((p) => p && p.sim)];   /* (sims: the local one) */
-  const repo = opts.repo || "w0ts/Optimist";
+  const repo = opts.repo || "w0ts/optimist";
   const links = { install: "../installer/", ...(opts.links || {}) };
   const wanted = opts.build ?? (typeof location !== "undefined" ? new URLSearchParams(location.search).get("sim") : null);
   addStyle(container.ownerDocument);

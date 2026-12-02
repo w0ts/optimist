@@ -1,6 +1,6 @@
 # Optimist
 
-> ## [→ w0ts.github.io/Optimist](https://w0ts.github.io/Optimist/)
+> ## [→ w0ts.github.io/optimist](https://w0ts.github.io/optimist/)
 > **What Optimist is, the flavours, the builder, the installer, the simulator, the editor and the app: on the site.**
 > This README is for developers.
 
@@ -10,7 +10,7 @@ built on [SLOOP](https://github.com/isod89/sloop-fm1), Felucca, Melodee, X0X and
 The release is an app on [fm1-base](https://github.com/charlesvestal/fm1-base), which runs on
 [felucca-bsp](https://github.com/hugelton/felucca-bsp), the FM-1's hardware layer.
 
-The user manual is on the site ([w0ts.github.io/Optimist/webapp/manual](https://w0ts.github.io/Optimist/webapp/manual/));
+The user manual is on the site ([w0ts.github.io/optimist/webapp/manual](https://w0ts.github.io/optimist/webapp/manual/));
 its text is `site/manual/*.html`, made into pages by `site/site_manual.py`. The builder reference is
 [docs/BUILDER.md](docs/BUILDER.md).
 
@@ -20,7 +20,7 @@ To build without the cloud: macOS arm64 or Linux x86-64, Python 3.11+ (the compi
 runs natively on both; other hosts build it first: BUILDING.md).
 
 ```
-git clone https://github.com/w0ts/Optimist.git && cd Optimist
+git clone https://github.com/w0ts/optimist.git && cd optimist
 make setup      # fetch the toolchain, the SDK files and the builder's Python packages
 make builder    # the builder in the terminal: pick, see the budget, build
 make web        # the same site on your machine (installer, editor, simulator)
@@ -58,7 +58,7 @@ you distribute a build, give its source under the same licence.
 To add an engine, an effect, a note generator or a UI change, read [CONTRIBUTING.md](CONTRIBUTING.md): where the code
 lives, how a piece becomes a builder item, three worked examples in the tree, and how to open a pull request.
 
-Issues and pull requests: [github.com/w0ts/Optimist](https://github.com/w0ts/Optimist). A useful report names the build
+Issues and pull requests: [github.com/w0ts/optimist](https://github.com/w0ts/optimist). A useful report names the build
 (the flavour and release, or the cloud build's id), says whether it happened in the simulator, the emulator or on an
 FM-1, and how to reproduce it. Run `make test` before sending a change, and keep each ported part marked with its source
 and licence.

@@ -135,7 +135,7 @@ MEM FULL, a power cut at every program), `tests/sec_log_test.c` (the live scope)
 - A non-PATTERNS build does not print "PATTERNS: PLAYED AS SECTIONS" or "MOTION CUT" (never built).
 - The editor shows a slot's LEN only, not a step map.
 
-## 9. Live patterns: every pattern keeps its own edits (issue w0ts/Optimist#142, 2026-11-01)
+## 9. Live patterns: every pattern keeps its own edits (issue w0ts/optimist#142, 2026-11-01)
 
 Elektron's way: editing a pattern changes the pattern, and its edits stay with it until it is saved or reloaded, in
 flash, across launches, the song, projects and power cycles. The plan: `worktrees/pattern-live-plan/PLAN.md` of
