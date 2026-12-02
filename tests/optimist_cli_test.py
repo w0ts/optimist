@@ -364,6 +364,16 @@ with tempfile.TemporaryDirectory() as d:
         check("releases: site.json names the latest release (tag, its commit, date): the builder and the simulator start there",
               sj.get("latest") == {"tag": "v0.2", "sha": REL_SHA, "date": "2026-10-15T00:00:00Z"}
               and rs[1]["sha"] == "" and ms.latest_of(rs[1:]) is None and ms.latest_of([]) is None)
+        rel2 = Path(d) / "releases-backport"
+        for tag, date in (("v0.4", "2026-11-23T00:00:00Z"), ("v0.2.1", "2026-11-24T00:00:00Z"),
+                          ("v0.5-rc1", "2026-11-30T00:00:00Z"), ("v0.10", "2026-11-01T00:00:00Z")):
+            (rel2 / tag).mkdir(parents=True)
+            (rel2 / tag / "release.json").write_text(json.dumps({"tag": tag, "date": date, "sha": REL_SHA}))
+            shutil.copy(fwsc, rel2 / tag / f"optimist-{tag[1:]}-mots-config.fwsc")
+        check("releases: highest version first, not newest date (a backport published later is not the latest; -rc below "
+              "its final; 0.10 above 0.5): the builder starts on the highest (issue 331)",
+              [r["tag"] for r in ms.releases_of(rel2, man)] == ["v0.10", "v0.5-rc1", "v0.4", "v0.2.1"]
+              and ms.release_order({"tag": "v0.5", "date": ""}) > ms.release_order({"tag": "v0.5-rc1", "date": "9"}))
         check("releases: the latest release's simulator, built from its tag, next to its package (firmware/r/TAG/*.wasm); none without one",
               rsim["../../firmware/r/v0.2/optimist-0.2-mots-config.fwsc"] == "../../firmware/r/v0.2/optimist-0.2-mots-config.wasm"
               and (Path(d) / "site3/firmware/r/v0.2/optimist-0.2-mots-config.wasm").is_file()

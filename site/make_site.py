@@ -341,7 +341,7 @@ RELEASE_PKG = re.compile(r"optimist-[0-9][0-9A-Za-z.]*-([A-Za-z0-9_-]+)")   # (a
 
 def releases_of(folder, manifest=HERE / "flavours.json"):
     """DIR/TAG/release.json ({tag, date, sha}) + DIR/TAG/optimist-VER-PROFILE.fwsc (release.yml's names) -> the releases,
-    newest first: [{tag, date, sha, flavours: [{id, title, description, pkg, sim}]}]: every package the release carries (a
+    highest version first (release_order):[{tag, date, sha, flavours: [{id, title, description, pkg, sim}]}]: every package the release carries (a
     release is what it shipped: v0.1's profiles were renamed since, and today's "# publish" marks hid it, the user
     2026-10-25), titled as site/flavours.json titles a flavour of that profile, else by the profile's "# name:", else its
     id. sha: the tag's commit ("" when unknown); sim: DIR/TAG/optimist-sim-PROFILE.wasm when pages.yml built it from the
@@ -372,7 +372,17 @@ def releases_of(folder, manifest=HERE / "flavours.json"):
         if flavours:
             flavours.sort(key=lambda f: (rank.get(f["id"], len(rank)), f["id"]))
             out.append({"tag": tag, "date": date, "sha": sha if SHA_RE.fullmatch(sha) else "", "flavours": flavours})
-    return sorted(out, key=lambda r: r["date"], reverse=True)
+    return sorted(out, key=release_order, reverse=True)
+
+
+def release_order(release):
+    """a release's place in the list, highest version first: (the tag's numbers, a final release above its -rc, the
+    date). Not the date alone: v0.2.1, a backport published the day after v0.4, became "latest" and the builder started
+    on a commit on no branch, which the cloud build refuses (issue 331, 2026-12-02)"""
+    m = re.fullmatch(r"v(\d+(?:\.\d+)*)(.*)", release["tag"])
+    nums = tuple(int(n) for n in m.group(1).split(".")) if m else ()
+    suffix = m.group(2) if m else release["tag"]
+    return (nums, suffix == "", suffix, release["date"])
 
 
 def latest_of(releases):
