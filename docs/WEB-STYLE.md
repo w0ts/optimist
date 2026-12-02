@@ -2,7 +2,7 @@
 
 All Optimist web pages (installer, builder, simulator and the editor's Install, Build and Simulator tabs) use the one
 style of the three sites (Optimist, jank and DN2 wishes): [common.css](https://w0ts.github.io/site-style/common.css),
-kept in https://github.com/w0ts/site-style. A site sets only its accent; Optimist's is in `site/style/optimist.css`:
+kept in the `site-style/` folder of https://github.com/w0ts/w0ts.github.io (it was the repo w0ts/site-style until 2026-12-02). A site sets only its accent; Optimist's is in `site/style/optimist.css`:
 
     :root { --accent: #da92cc; --accent-text-l: #b13c9a; --accent-text-d: #da92cc; }
 
