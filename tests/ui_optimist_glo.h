@@ -64,7 +64,7 @@ static void glo_list_tests(void)
 #if OP_DTIMES
                                      "CPU TIMES",        /* (the dual render's times: DUAL_LOAD builds) */
 #endif
-                                     "BT MIDI", "BT AUDIO", "WI-FI", "DEVICES",   /* (the user, 2026-11-03: General, then Top, after Bluetooth and Wi-Fi) */
+                                     "BT MIDI", "BT AUDIO", "WI-FI", "JANK", "USB ETH", "DEVICES",   /* (the user, 2026-11-03: General, then Top, after Bluetooth and Wi-Fi) */
                                      "GENERAL", "METERS",   /* (METERS before the USB host page, 2026-11-03; USB SERIAL's row gone 2026-11-05) */
                                      "TOP",              /* (the CPU's jobs and the RAM's owners: SYS_TOP builds) */
                                      "USB AUDIO", "ABOUT", "CREDITS"};

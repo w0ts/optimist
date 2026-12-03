@@ -3046,6 +3046,9 @@ const parse = {   /* the replies' readers, by command */
     o.peers = r.i < a.length ? r.b() : 0;   /* the Link peers heard (after the AP block; an older firmware sends none) */
     o.group = r.i < a.length ? r.b() : 0;   /* MODE JANK's GROUP 1..9 (0: no JANK in this build, or an older firmware) */
     o.heard = r.i < a.length ? r.b() : 0;   /* in JANK: the FM-1s of the group heard (the Wi-Fi's count; peers: Link's) */
+    const sw = r.i < a.length ? r.b() : -1;   /* the switches, last (bit 0 WI-FI, 1 JANK, 2 USB ETH ON, 3 this build has USB ETH); an older firmware sends none: -1 */
+    o.usbBuilt = sw >= 0 && !!(sw & 8);
+    o.usbnet = sw >= 0 && !!(sw & 4);
     return o;
   },
   /* v14 NOTE (ed_note.c): op, rc, track, note, held */
@@ -3359,6 +3362,7 @@ const req = {                                       /* each: (arguments) -> [cmd
   wifiState: () => [CMD.WIFI, [0]],
   wifiMode: (m) => [CMD.WIFI, [1, m & 0x7F]],                                  /* 0 OFF, 1 AUTO, 2 MAN, 3 AP AUTO, 4 AP MAN, 7 JANK (the store's numbers) */
   wifiGroup: (g) => [CMD.WIFI, [9, g & 0x7F]],                                 /* MODE JANK's GROUP 1..9 */
+  wifiUsbnet: (on) => [CMD.WIFI, [12, on ? 1 : 0]],                            /* the USB ETH switch (usbnet): the computer sees a network adapter, or none */
   wifiForget: (slot) => [CMD.WIFI, [2, slot & 0x7F]],
   /* JOIN: the SSID's bytes and the password (ASCII 32..126, or "" for a saved network); the password is only in this array */
   wifiJoin: (ssid, pass) => [CMD.WIFI, [3, ssid.length, pass.length, ...pack7(ssid), ...Array.from(pass, (c) => c.charCodeAt(0))]],
@@ -6312,7 +6316,7 @@ function makeMockDevice(opt = {}) {                /* (opt: see above) */
       }
       /* the Wi-Fi networks (ed_wifi.c; opt.wifi): the manager is simulated, a join takes two state reads; the password "wrongpass" fails (WCF_KEY) */
       case CMD.WIFI: {
-        if (!opt.wifi || a.length < 1 || a[0] > (opt.wifiap ? 9 : 8)) return null;   /* (op 9 GROUP: JANK, the trial's stack, with MODE AP here) */
+        if (!opt.wifi || a.length < 1 || (a[0] > (opt.wifiap ? 9 : 8) && !(a[0] === 12 && opt.usbnet))) return null;   /* (op 9 GROUP: JANK, the trial's stack, with MODE AP here; op 12 USB ETH only with opt.usbnet) */
         const w = st.wifi || (st.wifi = { mode: 2, st: WIFI.IDLE, fail: 0, joined: 0, nets: [new TextEncoder().encode("HOME")], req: null, polls: 0,
           ap: { key: 0, ch: 6, name: null, apPolls: 0 } });   /* (ap: MODE AP, only with opt.wifiap; name null: the automatic FM1-0042) */
         const rc = (x) => { b(a[0]); b(x); };
@@ -6338,10 +6342,15 @@ function makeMockDevice(opt = {}) {                /* (opt: see above) */
             b(1); b(ap.key); b(stt); b(stt === 3 ? 1 : 0); b(ap.ch | (ap.auto ? 0x40 : 0)); b(nm.length); pack7(nm).forEach(b);
             b(mockPeers()); b(w.group || 1); b(0);   /* (the trial's stack: JANK there, group 1 at first) */
           }
+          if (opt.usbnet) b(((w.mode && w.mode !== 7) ? 1 : 0) | (w.mode === 7 ? 2 : 0) | (w.usb ? 4 : 0) | 8);   /* the switches, last: WI-FI, JANK, USB ETH on, USB ETH built in */
         } else if (a[0] === 9) {
           if (a.length < 2) return null;
           if (!opt.wifiap || a[1] < 1 || a[1] > WIFI.GROUPS) rc(1); else { w.group = a[1]; rc(0); }
           b(w.group || 1);
+        } else if (a[0] === 12) {
+          if (a.length < 2) return null;
+          if (a[1] > 1) rc(1); else { w.usb = a[1]; rc(0); }
+          b(w.mode);
         } else if (a[0] >= 5) {
           const ap = w.ap;
           if (!opt.wifiap) { rc(1); if (a[0] === 6) b(0); break; }
@@ -7654,6 +7663,7 @@ const TEXT = {                                      /* the page's words, by key 
   lbrBadFile: "Not a file of this kind: ", lbrExported: "Exported: ", lbrImported: "Imported: ", lbrConfirmImport: "Replace {x} with the file's?",
   wifiTab: "Wi-Fi", wifiNone: "This FM-1 has no Wi-Fi (a build with Wi-Fi and Bluetooth lists opti_wifi_1).",
   wifiHelp: "The Wi-Fi networks of the FM-1: choose the mode, join a network by its name and password, forget one. The FM-1 keeps up to 4 networks, most recent first, and only the key made from the password: the password itself is never stored, and neither the FM-1 nor this page shows a key. A network is kept once the FM-1 has really joined it. The FM-1 joins WPA2 personal (PSK, AES) networks.",
+  wifiUsbEth: "USB ETH", wifiUsbOn: "On", wifiUsbOff: "Off", wifiUsbTip: "USB ETH: On, the computer sees a network adapter on the FM-1's USB cable (Link over the cable, no Wi-Fi needed); Off, none (MIDI and the rest of the USB port stay). It is a switch of its own, beside WI-FI and JANK.",
   wifiAsking: "Asking the FM-1…", wifiNoAnswer: "The FM-1 did not answer the Wi-Fi request.", wifiRefresh: "Refresh",
   wifiMode: "Mode", wifiModeOff: "Off: the radio stays off", wifiModeMan: "Manual: joins a network only when told", wifiModeAuto: "Auto: joins the best saved network heard, at start-up and whenever none is joined", wifiModeJank: "Jank: plays with the FM-1s of its group, directly, with no router or access point; Link stays on. A phone or a computer cannot join; use another group if its channel is busy", wifiGroup: "Group", wifiGroupTip: "The FM-1s of one group (1 to 9) play together: pick the same on each",
   wifiOff: "Wi-Fi is off.", wifiRadio: "Starting the radio…", wifiIdle: "Not connected.", wifiScan: "Looking for “{n}”…", wifiJoining: "Joining “{n}”…",
@@ -11620,8 +11630,17 @@ function wifiRender() {
       if (r && r.rc) wf.msg = t("wifiRc1"); else if (r) wf.msg = "";
       wifiWatch(8000);
     } }, ...Array.from({ length: WIFI.GROUPS }, (_, i) => el("option", { value: String(i + 1), selected: s.group === i + 1 }, String(i + 1))))) : "";
+  const usb = s.usbBuilt ? el("p", { class: "bar" }, el("b", { text: t("wifiUsbEth") }),   /* the third switch, beside WI-FI's mode and JANK (the release's USB network) */
+    el("span", { class: "seg", role: "group", "aria-label": t("wifiUsbEth") }, ...[[0, t("wifiUsbOff")], [1, t("wifiUsbOn")]].map(([v, label]) =>
+      el("button", { type: "button", "aria-pressed": (s.usbnet ? 1 : 0) === v ? "true" : "false", title: t("wifiUsbTip"), "aria-label": t("wifiUsbTip"), onclick: async () => {
+        const r = await wifiSend(req.wifiUsbnet(v), { timeout: 800, retries: 1 });
+        if (r && r.rc) wf.msg = t("wifiRc1"); else if (r) wf.msg = "";
+        wifiWatch(8000);
+      } }, label))),
+    el("span", { class: "dim", text: t("wifiUsbTip") })) : "";
   wf.top.replaceChildren(el("p", { class: "bar" }, el("b", { text: t("wifiMode") }), modes, group,
       el("button", { type: "button", onclick: () => wifiWatch(8000) }, t("wifiRefresh"))),
+    ...(usb ? [usb] : []),
     el("p", { class: "bar" }, el("span", { class: "pill", "data-st": st, role: "status", text: txt })),
     ...(wf.msg ? [el("p", { class: "dim", role: "alert", text: wf.msg })] : []));
   if (wf.apf) wf.apf.update(s);

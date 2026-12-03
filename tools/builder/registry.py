@@ -1536,12 +1536,16 @@ _add("USB_NET", "FELUCCA_USB_NET", "USB network: Link over the cable, the comput
           "Wi-Fi. In MODE JANK the computer is one more unit of the group (as a jank stick makes it): Live joins the "
           "FM-1s on the air. Nothing is routed and there is no DHCP: the computer gives itself a 169.254.x.y address, "
           "as the units do. In the Wi-Fi's other modes (a network joined, the FM-1's access point) the cable carries "
-          "nothing. SYSTEM > USB: STATE (OFF, WAITING, the FM-1's address on the cable, or WI-FI). The adapter uses "
-          "the endpoints of the USB audio output's feedback and of the serial console: in a build with USB audio or "
-          "the console, SYSTEM > USB's NETWORK picks it (ON: the computer's audio output to the FM-1, or the serial "
-          "port, is gone meanwhile; MIDI and the 4-stem audio input stay); switching drops the FM-1 off USB for about "
-          "a second; the setting is kept. The release only (fm1-base's); Optimist's own firmware has none. Off by "
-          "default. Tested on an FM-1 with macOS; not tried on Windows or Linux yet.")
+          "nothing. SYSTEM > USB ETH, after WI-FI and JANK, is a switch of its own (ON: the computer sees a network "
+          "adapter; OFF: none, MIDI and the rest of the USB port as they are) and STATE (OFF, WAITING FOR PC, the "
+          "FM-1's address on the cable, or WI-FI IS ON); all three switches may be ON together, and the web editor has "
+          "the same switch. The adapter uses the endpoints of the USB audio output's feedback and of the serial "
+          "console: in a build with USB audio or the console, the switch ON takes their place (the computer's audio "
+          "output to the FM-1, or the serial port, is gone meanwhile; MIDI and the 4-stem audio input stay); "
+          "switching drops the FM-1 off USB for about a second; the switch is kept with the Wi-Fi settings (a record "
+          "without it reads OFF; the old SYSTEM > USB NETWORK, if it was ON, becomes this switch ON). The release "
+          "only (fm1-base's); Optimist's own firmware has none. Off by default. Tested on an FM-1 with macOS; not "
+          "tried on Windows or Linux yet.")
 _add("LAUNCHPAD", "FELUCCA_LAUNCHPAD", "Launchpad X on the USB host: it plays and edits the FM-1", M, 457,
      default=0, parent="USB_HOST", target_only=True,
      tested="host-tested only; not run on an FM-1 with a Launchpad yet",

@@ -19,7 +19,10 @@
  *            10, on                 -> 10, rc, mode: the WI-FI switch (docs/netsplit.md): 1 ON (AUTO, mode 1, when it was OFF), 0 OFF; JANK as it was; saved
  *            11, on                 -> 11, rc, mode: the JANK switch (WI-FI as it was; both may be ON): 1 ON, 0 OFF; rc 1: on is not 0 or 1, rc 2: WI-FI is the
  *                                      own network (AP): JANK refused. `mode` is WI-FI's (7 for JANK alone); the state ends with one more byte, the switches
- *                                      (bit 0 WI-FI, bit 1 JANK)
+ *                                      (bit 0 WI-FI, bit 1 JANK, bit 2 USB ETH ON, bit 3 this build has USB ETH)
+ *            12, on                 -> 12, rc, mode: the USB ETH switch (usbnet; the third, independent of WI-FI and JANK): 1 ON (the computer sees a network
+ *                                      adapter), 0 OFF (none; MIDI and the rest of the USB port as they are); saved with the Wi-Fi settings. rc 1: on is not 0
+ *                                      or 1. Not an op in a build without USB ETH (the state's bit 3 says). `mode` is as in 10 and 11
  *             2, slot               -> 2, rc, slot: that saved network forgotten (its key too)
  *             3, slen, plen, pack7 SSID, password (plen bytes, 32..126; 0 = a saved network of that SSID by its stored key)
  *                                   -> 3, rc: the manager scans, joins the strongest AP of the SSID and saves the network once
@@ -42,6 +45,11 @@ static int wa_channel_auto(void) { return 0; }
 #define EDWF_JANK 1                                         /* (the trial's Wi-Fi stack: MODE JANK, op 1 value 7, op 9 its GROUP) */
 #else
 #define EDWF_JANK 0
+#endif
+#if defined(UNET_UI) && UNET_UI
+#define EDWF_USBNET 1                                       /* (the release's USB network: SYSTEM > USB ETH, ui/opt_unet.h unet_sw / unet_set) */
+#else
+#define EDWF_USBNET 0
 #endif
 #ifndef FELUCCA_WIFI_AP
 #define FELUCCA_WIFI_AP 0                                  /* (the builder's configuration always says; a host test may not) */
@@ -133,7 +141,11 @@ static void edwf_state(void)
 #else
     ed_b2(0, 0);                                          /* (no JANK in this build) */
 #endif
-    ed_b((uint32_t)(wn_wifi_on(&wn_st) | wn_jank_on(&wn_st) << 1));   /* the two switches (bit 0 WI-FI, bit 1 JANK; both may be ON), last; an older firmware sends none: read the mode */
+#if EDWF_USBNET
+    ed_b((uint32_t)(wn_wifi_on(&wn_st) | wn_jank_on(&wn_st) << 1 | (unet_sw() ? 4u : 0u) | 8u));   /* the switches (bit 0 WI-FI, bit 1 JANK, bit 2 USB ETH; all may be ON; bit 3: this build has USB ETH), last; an older firmware sends none: read the mode */
+#else
+    ed_b((uint32_t)(wn_wifi_on(&wn_st) | wn_jank_on(&wn_st) << 1));   /* the switches (bit 0 WI-FI, bit 1 JANK; both may be ON), last; an older firmware sends none: read the mode */
+#endif
 }
 
 static void edwf_forget(uint32_t slot)                        /* wc.joined_slot is 1 + the slot: the rest close up */
@@ -185,14 +197,14 @@ static uint32_t edwf_join(const uint8_t *a, uint32_t na)
 static int ed_wifi(uint32_t cmd, const uint8_t *a, uint32_t na)
 {
     uint32_t op = na ? a[0] : 127u;
-    if (cmd != ED_WIFI || op > 11u || (op >= 5u && op <= 8u && !FELUCCA_WIFI_AP) || (op == 9u && !EDWF_JANK) || (op == 11u && !EDWF_JANK))
+    if (cmd != ED_WIFI || op > 12u || (op >= 5u && op <= 8u && !FELUCCA_WIFI_AP) || (op == 9u && !EDWF_JANK) || (op == 11u && !EDWF_JANK) || (op == 12u && !EDWF_USBNET))
         return 0;
     if (op == 0u) {
         edwf_state();
         return 1;
     }
     if ((op == 1u && na < 2u) || (op == 2u && na < 2u) || (op == 3u && na < 3u) || (op == 5u && na < 3u) || (op == 6u && na < 2u) ||
-        (op == 8u && na < 2u) || (op == 9u && na < 2u) || (op == 10u && na < 2u) || (op == 11u && na < 2u))
+        (op == 8u && na < 2u) || (op == 9u && na < 2u) || (op == 10u && na < 2u) || (op == 11u && na < 2u) || (op == 12u && na < 2u))
         return 0;
     switch (op) {
     case 1: {
@@ -239,6 +251,19 @@ static int ed_wifi(uint32_t cmd, const uint8_t *a, uint32_t na)
         settings_later = 1;
         ed_b3(11, 0, edwf_mode());
         break;
+#endif
+#if EDWF_USBNET
+    case 12:                                            /* the USB ETH switch: WI-FI and JANK stay as they are */
+        if (a[1] > 1u) {
+            ed_b3(12, 1, edwf_mode());
+            break;
+        }
+        unet_set((uint32_t)a[1]);                       /* (kept with the Wi-Fi settings, the adapter presented or withdrawn now) */
+        settings_later = 1;
+        ed_b3(12, 0, edwf_mode());
+        break;
+#endif
+#if EDWF_JANK
     case 9:
         if (a[1] >= 1u && a[1] <= 9u) {
             plat_wifi_set_group((int)a[1]);

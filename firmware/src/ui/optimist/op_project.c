@@ -434,7 +434,7 @@ enum { SI_NONE, SI_TUNE, SI_RECQ, SI_PUNCH, SI_OUT, SI_SYNC, SI_CH1, SI_CH2,
        SI_BTSTAT,                                       /* SYSTEM > BT STATS: the Bluetooth audio stream's counters (SYS_DEBUG) */
        SI_TOP,                                          /* SYSTEM > TOP: what takes the CPU and the RAM (SYS_TOP: op_top.c) */
        SI_SELCH,                                        /* GLOBAL > CHANNELS: SEL CH, the channel that plays the selected track */
-       SI_UNET, SI_UNST,                                /* SYSTEM > USB (USB_NET, the release): NETWORK OFF / ON, STATE */
+       SI_UNET, SI_UNST,                                /* SYSTEM > USB ETH (USB_NET, the release): the USB ETH switch (usbnet), STATE */
        SI_UAS0 };                                       /* SI_UAS0 + s: USB AUDIO's line of source s (ua_tap.h UAS_*), last */
 /* a core's load number (% of the audio budget) in its colour: green under 60, amber 60..85, red over 85 (the predictive guard's
  * ceiling, system/cpuguard.c CG_CEIL = 85 %: above it the guard sheds quality / voices); INFO's bars and ticks the same. */
@@ -536,8 +536,9 @@ static const struct { const char *name; uint8_t it[4]; } SYS[] = {
 #endif
 #endif
 #if UNET_UI
-    {"USB", {SI_UNET, SI_UNST}},                        /* the network adapter's rows (USB_NET: ui/opt_unet.h, 2026-11-25); the port's mode
-                                                         * has none: it is automatic (USB_HOST: ui/opt_usbh.h, 2026-11-29) */
+    {"USB ETH", {SI_UNET, SI_UNST}},                    /* the network adapter on the computer, its own page and switch after WI-FI and JANK (USB_NET:
+                                                         * ui/opt_unet.h; the user, 2026-12-02: three switches); the port's mode has none: it is
+                                                         * automatic (USB_HOST: ui/opt_usbh.h, 2026-11-29) */
 #endif
 #if FELUCCA_SD_UI
     {"SD CARD", {SI_SDCARD, SI_SDINDEX, SI_SDCLOCK, SI_IF(FELUCCA_SD_STREAM, SI_SDRING)}},   /* (the card's state, the sample index again, the clock the
@@ -872,22 +873,20 @@ static void sys_it_cell(uint32_t it, cell_t *c)     /* the cell of setting it */
         break;
 #endif
 #if UNET_UI
-    case SI_UNET:                                       /* the network adapter on the computer: a choice only where it takes the
-                                                         * USB audio output's or the console's place, else always there */
-        c->label = "NETWORK";
-        cell_val(c, unet_on() ? "ON" : "OFF");
-        if (!unet_shared())
-            c->kind = CK_RO;
+    case SI_UNET:                                       /* the USB ETH switch (usbnet): the computer sees a network adapter, or none */
+        c->label = "USB ETH";
+        cell_val(c, unet_sw() ? "ON" : "OFF");
         c->big = 1;
-        c->col = 0;
+        c->col = unet_sw() ? C_OK : 0;
         break;
-    case SI_UNST: {                                     /* OFF, WAITING, the FM-1's address on the cable, WI-FI (another mode) */
+    case SI_UNST: {                                     /* OFF, WAITING FOR PC, the FM-1's address on the cable, NO WI-FI YET / AP MODE (its reason) */
         uint32_t ok;
         c->kind = CK_RO;
         c->label = "STATE";
-        cell_val(c, unet_state(&ok));
+        str_cpy(c->val, unet_state(&ok), sizeof c->val);   /* (cell_val stops at 13: WAITING FOR PC has 14) */
+        c->wide = 1;                                    /* (the reasons have up to 14 characters) */
         c->big = str_len(c->val) <= 9u;
-        c->col = ok ? C_OK : str_eq(c->val, "WI-FI") ? C_WARN : 0;
+        c->col = ok == 1u ? C_OK : ok == 2u ? C_WARN : 0;
         break;
     }
 #endif
@@ -1648,11 +1647,9 @@ static void sys_set(uint32_t it, int32_t s)
 {
     switch (it) {
 #if UNET_UI
-    case SI_UNET:                                       /* OFF / ON, YES round; kept in the settings word (bit 31, settings_word.c):
-                                                         * the FM-1 leaves USB and comes back with the other function */
-        if (!unet_shared())
-            return;
-        unet_set((uint32_t)sys_step((int32_t)unet_on(), s, 1));
+    case SI_UNET:                                       /* OFF / ON, YES round; kept with the Wi-Fi settings (the record's WN_RSV_USBNET):
+                                                         * the FM-1 leaves USB and comes back, with the adapter or without it */
+        unet_set((uint32_t)sys_step((int32_t)unet_sw(), s, 1));
         break;
 #endif
     case SI_KCOL:                                       /* (kept in the settings word: settings_word.c) */
@@ -1693,7 +1690,7 @@ static void sys_set(uint32_t it, int32_t s)
         bt_mode_set(BT_AUD, s);
         break;
 #if WIFI_UI
-    case SI_WFMODE:                                     /* WI-FI's switch and MODE: OFF, SETUP, ROUTER, .. (kept in the settings record, wn_st.mode) */
+    case SI_WFMODE:                                     /* WI-FI's switch and MODE: OFF, MAN, AUTO, .. (kept in the settings record, wn_st.mode) */
         wf_mode_set(s);
         break;
     case SI_JKSW:                                       /* JANK's switch: OFF / ON (the record's rsv bit, wifi_nets.h) */
@@ -1725,9 +1722,9 @@ static int sys_factory(uint32_t it)
     switch (it) {
 #if UNET_UI
     case SI_UNET:
-        if (unet_shared() && unet_keep) {
-            unet_set(0);                                /* (OFF: the USB audio output or the console again) */
-            sys_dirty = 1;                              /* (kept: settings word bit 31) */
+        if (unet_sw()) {
+            unet_set(0);                                /* (its factory value: OFF) */
+            sys_dirty = 1;
         }
         return 1;
 #endif
@@ -1850,8 +1847,9 @@ static int sys_yes(uint32_t r, uint32_t k, uint32_t ok)
 #endif
 #endif
 #if UNET_UI
-    if (it == SI_UNET && unet_shared()) {               /* NETWORK: OFF / ON round */
-        sys_set(it, 0);
+    if (it == SI_UNET || it == SI_UNST) {               /* the USB ETH page, any line: SAVE flips the switch (as the JANK page) */
+        sys_set(SI_UNET, 0);
+        ui_message(unet_sw() ? "USB ETH ON" : "USB ETH OFF");
         return 1;
     }
 #endif

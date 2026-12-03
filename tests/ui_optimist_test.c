@@ -281,6 +281,7 @@ static uint32_t fm1_audio_free_half(void) { return 0; }
 static uint8_t dual_mode;                      /* the 2ND CORE setting */
 static struct { uint8_t up, why, boot_mode; } dual;   /* up, DUAL_* why it is down, the setting this boot started with */
 #endif
+#include "ui_optimist_unet_stubs.h"                 /* -DUNET_TEST: the release's USB network (fm1-base's opt_unet.h) over stand-ins: SYSTEM > USB ETH */
 #include "../firmware/src/ui/optimist/optimist.c"
 #if WIFI_UI
 #include "wifi_ui_stubs.h"                    /* the Wi-Fi manager's stand-ins, then ui/optimist/op_wifi.c (felucca.c includes it after the console) */
@@ -636,6 +637,9 @@ static void forms_of(uint32_t scr)
                                                          * AUDIO's MODE: OFF, MAN, AUTO, words) */
 #if WIFI_UI
                    (scr == SCR_SYSTEM && sys_item_of(r, k) >= SI_WFMODE && sys_item_of(r, k) <= SI_WFSIG) ||   /* (WI-FI's MODE, NETWORK, SIGNAL: words) */
+#endif
+#if UNET_UI
+                   (scr == SCR_SYSTEM && sys_item_of(r, k) == SI_UNET) ||   /* (USB ETH's switch: OFF, ON, words) */
 #endif
                    (scr == SCR_SONG && !(c.val[0] >= '0' && c.val[0] <= '9'));   /* (SONG: "KEEP", "--", "SEC") */
             if ((c.kind == CK_VAL || c.kind == CK_RO) && !name && c.gk == GK_NONE) {
@@ -4371,6 +4375,7 @@ static void preset_engine_tests(void)
 #include "ui_optimist_syncnudge.h"                /* PLAY held > NUDGE: the sync offset while following a clock */
 #include "ui_optimist_clkout.h"                    /* SYSTEM > CLOCK OUT */
 #include "ui_optimist_uasel.h"                     /* SYSTEM > USB AUDIO */
+#include "ui_optimist_unet.h"                      /* SYSTEM > USB ETH (-DUNET_TEST) */
 #include "ui_optimist_core.h"                       /* SYSTEM > CPU > 2ND CORE (DUAL builds), the CPU1 cell's reason */
 #include "ui_optimist_dtimes.h"                     /* SYSTEM > CPU TIMES (DUAL_LOAD builds with the debug pages) */
 #include "ui_optimist_top.h"                        /* SYSTEM > TOP (builder item SYS_TOP); off: no page */
@@ -4772,6 +4777,7 @@ int main(int argc, char **argv)
     midi_lists_tests();
 #endif
     uasel_tests();
+    unet_tests();
     newproj_tests();
 #if FELUCCA_SYS_DEBUG
     core_row_tests();                                   /* (INFO's every line, INTERNALS, USB STATS: the debug pages) */

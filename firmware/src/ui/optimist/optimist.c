@@ -46,9 +46,11 @@
 #else
 #define WIFI_UI 0
 #endif
-#if defined(FELUCCA_USB_NET) && FELUCCA_USB_NET && defined(OPT_HAS_UNET)   /* (the release: fm1-base's USB network, the
-                                         * trial's ui/opt_unet.h defines OPT_HAS_UNET; Optimist's own firmware has none) */
-#define UNET_UI 1                       /* SYSTEM > USB: NETWORK (where it shares endpoints), STATE (op_project.c, unet_*) */
+#if defined(OPT_HAS_UNET)               /* (the release: fm1-base's USB network, the trial's ui/opt_unet.h defines OPT_HAS_UNET only
+                                         * when fm1-base builds it (FM1B_USB_NET: fm1.toml usb_net, which gen_optimist.py sets from the
+                                         * builder's USB_NET); Optimist's own firmware has none. FELUCCA_USB_NET is no part of it: a
+                                         * target-only item, 0 in the host simulator, which then had no page to test) */
+#define UNET_UI 1                       /* SYSTEM > USB ETH: the switch (usbnet), STATE (op_project.c, unet_*) */
 #else
 #define UNET_UI 0
 #endif

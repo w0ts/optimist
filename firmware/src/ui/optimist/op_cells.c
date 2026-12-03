@@ -17,7 +17,7 @@ static int op_global_go(uint32_t id);                  /* op_screens.c: the GO b
 
 typedef struct {
     const char *label;                  /* the card's label (0: an empty cell) */
-    char val[WIFI_UI ? 16 : 14];        /* the value as text */
+    char val[(WIFI_UI || UNET_UI) ? 16 : 14];        /* the value as text */
     const char *unit;
     uint8_t kind;                       /* CK_* */
     uint16_t col;                       /* the value's colour, 0 = the palette's */
@@ -37,8 +37,8 @@ typedef struct {
     uint8_t strike;                     /* a muted row's volume card: label and value struck through (op_draw.c) */
     uint8_t big;                        /* a settings line: its value in the large face where it fits (op_gldraw.c) */
     uint8_t dr;                         /* the drum track's own value, shown with a drum lane picked: drawn tagged "DR" (op_draw.c) */
-#if WIFI_UI
-    uint8_t wide;                       /* a settings line's value of up to 15 characters, not 13 (WI-FI's address) */
+#if WIFI_UI || UNET_UI
+    uint8_t wide;                       /* a settings line's value of up to 15 characters, not 13 (WI-FI's address, USB ETH's reasons) */
 #endif
 } cell_t;
 
