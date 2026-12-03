@@ -94,24 +94,24 @@ static void wf_ui_tests(void)
     check(WIFI_UI == 1, "WI-FI: the page is built (WIFI_UI)");
     /* the page, MODE OFF */
     wf_fresh(WN_MODE_OFF);
-    check(!strcmp(wf_val("WI-FI"), "OFF") && !strcmp(wf_val("STATE"), "OFF") && !strcmp(wf_val("NETWORK"), "NONE") &&
+    check(!strcmp(wf_val("MODE"), "OFF") && !strcmp(wf_val("STATE"), "OFF") && !strcmp(wf_val("NETWORK"), "NONE") &&
               !strcmp(wf_val("SIGNAL"), "--"),
           "WI-FI OFF: MODE OFF, STATE OFF, NETWORK NONE, SIGNAL --");
     check(!wc.scan_want && !wf_pg_shown(), "... no scan wanted, no list");
     tap(B_SAVE);
     check(wf_said("WI-FI OFF") && !wcfk.requests, "... SAVE: WI-FI OFF, nothing asked of the manager");
     /* MODE: OFF -> MAN -> AUTO, stopping at the ends; kept for the settings record */
-    k = wf_knob("WI-FI");
+    k = wf_knob("MODE");
     settings_later = 0;
     turn(k, 1);
-    check(wn_st.mode == WN_MODE_MAN && !strcmp(wf_val("WI-FI"), "SETUP") && settings_later, "WI-FI right: SETUP, saved with the settings");
+    check(wn_st.mode == WN_MODE_MAN && !strcmp(wf_val("MODE"), "MAN") && settings_later, "MODE right: MAN, saved with the settings");
     turn(k, 1);
-    check(wn_st.mode == WN_MODE_AUTO && !strcmp(wf_val("WI-FI"), "ROUTER"), "... right again: ROUTER");
+    check(wn_st.mode == WN_MODE_AUTO && !strcmp(wf_val("MODE"), "AUTO"), "... right again: AUTO");
     turn(k, 1);
 #if FELUCCA_WIFI_AP
-    check(wn_st.mode == WN_MODE_AP_MAN && !strcmp(wf_val("WI-FI"), "OWN NET MAN"), "... right again: OWN NET MAN");
+    check(wn_st.mode == WN_MODE_AP_MAN && !strcmp(wf_val("MODE"), "AP MAN"), "... right again: AP MAN");
     turn(k, 1);
-    check(wn_st.mode == WN_MODE_AP && !strcmp(wf_val("WI-FI"), "OWN NET"), "... and OWN NET");
+    check(wn_st.mode == WN_MODE_AP && !strcmp(wf_val("MODE"), "AP AUTO"), "... and AP AUTO");
     turn(k, 1);
     check(wn_st.mode == WN_MODE_AP, "... stops at AP AUTO");
     turn(k, -1);
@@ -241,7 +241,7 @@ static void wf_ui_tests(void)
     wf_fresh(WN_MODE_MAN);
     wc.st = WC_FAIL, wc.fail = WCF_NOCAL;
     frames(2);
-    check(!strcmp(wf_val("STATE"), "NO CAL") && !strcmp(wf_val("WI-FI"), "NO CAL") && !wc.scan_want && !wf_pg_shown(),
+    check(!strcmp(wf_val("STATE"), "NO CAL") && !strcmp(wf_val("MODE"), "NO CAL") && !wc.scan_want && !wf_pg_shown(),
           "NO CAL: STATE and MODE say so, no scan wanted (the radio is not up), no list");
     tap(B_SAVE);
     check(wf_said("NO RADIO CAL"), "... SAVE: NO RADIO CAL");
@@ -414,12 +414,12 @@ static void wf_ap_tests(void)
     uint32_t k;
     wf_fresh(WN_MODE_OFF);
     memset(&wafk, 0, sizeof wafk);
-    k = wf_knob("WI-FI");
+    k = wf_knob("MODE");
     turn(k, 1);
     turn(k, 1);
     turn(k, 1);
     turn(k, 1);                                         /* (a detent a mode: OFF, MAN, AUTO, AP MAN, AP AUTO) */
-    check(wn_st.mode == WN_MODE_AP && !strcmp(wf_val("WI-FI"), "OWN NET") && wcfk.enable_off == 2, "MODE AP AUTO: the station manager told to stop (once more than OFF)");
+    check(wn_st.mode == WN_MODE_AP && !strcmp(wf_val("MODE"), "AP AUTO") && wcfk.enable_off == 2, "MODE AP AUTO: the station manager told to stop (once more than OFF)");
     check(!strcmp(wf_val("NAME"), "FM1-55B0") && !strcmp(wf_val("CHANNEL"), "6") && !strcmp(wf_state0(), "ACTIVE"),
           "... with no typed key: NAME the automatic one, CHANNEL 6, STATE ACTIVE (the default password)");
     fm1_ms = 3u << WF_PH_SH;                            /* (the fourth phase, 1 s each since 2026-11-03: the password) */
@@ -485,7 +485,7 @@ static void wf_ap_tests(void)
     wafk.status = WAS_STARTING;
     check(!strcmp(wf_state0(), "STARTING"), "... STARTING");
     wafk.status = WAS_NOCAL;
-    check(!strcmp(wf_state0(), "NO CAL") && !strcmp(wf_val("WI-FI"), "NO CAL"), "... NO CAL (and MODE says it too)");
+    check(!strcmp(wf_state0(), "NO CAL") && !strcmp(wf_val("MODE"), "NO CAL"), "... NO CAL (and MODE says it too)");
     tap(B_SAVE);
     check(wf_said("NO RADIO CAL") && !pw_on(), "SAVE with no radio calibration: NO RADIO CAL, no entry");
     wafk.status = 0;
@@ -519,7 +519,7 @@ static void wf_ap_tests(void)
     wf_hold(B_HOME, 800);
     check(!pw_on() && wf_said("CANCELLED") && wafk.pass_calls == 2 && wf_zero(&pws, sizeof pws), "HOME held: CANCELLED, the daemon not asked, the buffer wiped");
     /* leaving AP: the station modes are back; the AP lines go */
-    k = wf_knob("WI-FI");
+    k = wf_knob("MODE");
     turn(k, -1);
     check(wn_st.mode == WN_MODE_AP_MAN, "(left from AP AUTO: AP MAN)");
     turn(k, -1);
@@ -528,9 +528,9 @@ static void wf_ap_tests(void)
     /* AP MAN: off until SAVE; a password types in and starts it; SAVE starts and stops it */
     wf_fresh(WN_MODE_OFF);
     memset(&wafk, 0, sizeof wafk);
-    k = wf_knob("WI-FI");
+    k = wf_knob("MODE");
     turn(k, 1); turn(k, 1); turn(k, 1);
-    check(wn_st.mode == WN_MODE_AP_MAN && !strcmp(wf_val("WI-FI"), "OWN NET MAN"), "OWN NET MAN, no typed key");
+    check(wn_st.mode == WN_MODE_AP_MAN && !strcmp(wf_val("MODE"), "AP MAN"), "AP MAN, no typed key");
     check(!strcmp(wf_state0(), "SAVE: START"), "... STATE SAVE: START (stopped until started)");
     wf_hold(B_SAVE, 400);
     check(pw_on() && pws.ap, "... SAVE held (nothing typed to clear): the password entry");

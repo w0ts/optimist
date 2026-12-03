@@ -136,9 +136,9 @@ static const uint8_t WF_W[] = {WN_MODE_OFF, WN_MODE_MAN, WN_MODE_AUTO,   /* the 
                                WN_MODE_AP_MAN, WN_MODE_AP,
 #endif
 };
-static const char *const WF_M[] = {"OFF", "SETUP", "ROUTER",
+static const char *const WF_M[] = {"OFF", "MAN", "AUTO",
 #if FELUCCA_WIFI_AP
-                                   "OWN NET MAN", "OWN NET",   /* (the FM-1 is the access point: SAVE starts it / it starts by itself) */
+                                   "AP MAN", "AP AUTO",   /* (the FM-1 is the access point: SAVE starts it / it starts by itself) */
 #endif
 };
 #define WF_MODE_LAST ((int32_t)(sizeof WF_W / sizeof WF_W[0]) - 1)
@@ -405,7 +405,7 @@ static void wf_mode_cell(cell_t *c)
     uint32_t m = wf_mode_idx();
     int bad = (wf_nocal() && m) || WF_AP_NOCAL;
     c->kind = CK_VAL;
-    c->label = "WI-FI";                                 /* (the switch and the mode in one knob: OFF, SETUP, ROUTER, OWN NET) */
+    c->label = "MODE";                                  /* (the switch and the mode in one knob: OFF, MAN, AUTO, AP MAN, AP AUTO) */
     c->big = 1;
     cell_val(c, bad ? "NO CAL" : WF_M[m]);
     c->col = bad ? C_WARN : 0;
@@ -416,7 +416,7 @@ static void wf_mode_set(int32_t s)                      /* a detent a mode, stop
     if (WF_W[n] == wn_st.mode)
         return;
     if (wf_jank_mode() && wf_is_ap_mode(WF_W[n]))
-        ui_message("OWN NET: JANK OFF");                /* (the own network excludes JANK: docs/netsplit.md) */
+        ui_message("AP: JANK OFF");                     /* (the access point excludes JANK: docs/netsplit.md) */
     wn_set_mode(&wn_st, WF_W[n]);
     settings_later = 1;
     wfs.asked = 0;
@@ -694,7 +694,7 @@ static void wf_jk_state_cell(cell_t *c)                 /* OFF, its reason, STAR
     b[0] = 0;
     c->wide = 1;                                        /* (the reasons have up to 15 characters) */
     if (!wf_jank_mode() && wn_ap_mode(&wn_st)) {
-        v = "NOT IN OWN NET";                           /* (the own network excludes JANK) */
+        v = "NOT IN AP MODE";                           /* (the access point excludes JANK) */
         col = C_WARN;
     } else if (wf_jank_mode()) {
         int n = plat_wifi_jank();
@@ -733,7 +733,7 @@ static void wf_jk_set(int32_t s)                        /* the switch: a detent 
     if (on == wf_jank_mode())
         return;
     if (wn_set_jank(&wn_st, on) < 0) {
-        ui_message("OWN NET: NO JANK");                 /* (the own network excludes JANK: turn WI-FI to ROUTER first) */
+        ui_message("AP: NO JANK");                      /* (the access point excludes JANK: turn MODE to AUTO first) */
         return;
     }
     settings_later = 1;

@@ -54,7 +54,7 @@ _Static_assert(sizeof(struct wn_net) == 66u && sizeof(struct wn_apcfg) == 68u &&
 int wn_wifi_on(const struct wn_store *s);                                           /* WI-FI is ON (a mode other than OFF) */
 int wn_jank_on(const struct wn_store *s);                                           /* JANK is ON */
 int wn_ap_mode(const struct wn_store *s);                                           /* WI-FI is the own network (AP, AP_MAN): JANK cannot be ON */
-void wn_set_wifi(struct wn_store *s, int on);                                       /* ON: ROUTER (AUTO) when it was OFF; JANK as it was; OFF: no mode */
+void wn_set_wifi(struct wn_store *s, int on);                                       /* ON: AUTO when it was OFF; JANK as it was; OFF: no mode */
 void wn_set_mode(struct wn_store *s, uint8_t mode);                                 /* WI-FI's mode (OFF, AUTO, MAN, AP, AP_MAN); AP, AP_MAN turn JANK OFF */
 int wn_set_jank(struct wn_store *s, int on);                                        /* 0 done; -1 refused: WI-FI is the own network */
 void wn_reset(struct wn_store *s);

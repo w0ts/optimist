@@ -276,19 +276,19 @@ static void t_netsplit(void)                          /* WI-FI and JANK as two s
     ok(!wn_wifi_on(&s) && !wn_jank_on(&s), "a fresh store: both OFF");
     ok(wn_set_jank(&s, 1) == 0 && wn_jank_on(&s) && !wn_wifi_on(&s), "JANK ON");
     wn_set_wifi(&s, 1);
-    ok(wn_wifi_on(&s) && wn_jank_on(&s) && s.mode == WN_MODE_AUTO, "WI-FI ON beside JANK: ROUTER, both ON");
+    ok(wn_wifi_on(&s) && wn_jank_on(&s) && s.mode == WN_MODE_AUTO, "WI-FI ON beside JANK: AUTO, both ON");
     wn_set_wifi(&s, 0);
     ok(!wn_wifi_on(&s) && wn_jank_on(&s), "WI-FI OFF: JANK stays");
     wn_set_wifi(&s, 1);
     wn_set_mode(&s, WN_MODE_MAN);
-    ok(wn_wifi_on(&s) && wn_jank_on(&s) && s.mode == WN_MODE_MAN, "SETUP (MAN) beside JANK: allowed");
+    ok(wn_wifi_on(&s) && wn_jank_on(&s) && s.mode == WN_MODE_MAN, "MAN beside JANK: allowed");
     wn_set_mode(&s, WN_MODE_AP);
     ok(wn_wifi_on(&s) && !wn_jank_on(&s) && wn_ap_mode(&s), "own network turns JANK OFF");
     ok(wn_set_jank(&s, 1) == -1 && !wn_jank_on(&s), "... and refuses it");
     wn_set_mode(&s, WN_MODE_AP_MAN);
     ok(wn_set_jank(&s, 1) == -1, "own network (manual) refuses JANK too");
     wn_set_mode(&s, WN_MODE_AUTO);
-    ok(wn_set_jank(&s, 1) == 0 && wn_wifi_on(&s) && wn_jank_on(&s), "back to ROUTER: JANK may be ON");
+    ok(wn_set_jank(&s, 1) == 0 && wn_wifi_on(&s) && wn_jank_on(&s), "back to AUTO: JANK may be ON");
     wn_set_jank(&s, 0);
     ok(wn_wifi_on(&s) && !wn_jank_on(&s), "JANK OFF: WI-FI stays");
     /* the record: two switches, as they are in memory */

@@ -214,7 +214,7 @@ int main(void)
     q[0] = 11; q[1] = 1;
     ok(cmd(q, 2) == 0, "JANK switch (op 11): not an op without JANK");
     q[0] = 10; q[1] = 1;
-    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_AUTO, "WI-FI switch ON (op 10): ROUTER");
+    ok(cmd(q, 2) == 1 && ed_out[1] == 0 && wn_st.mode == WN_MODE_AUTO, "WI-FI switch ON (op 10): AUTO");
     q[1] = 0;
     ok(cmd(q, 2) == 1 && wn_st.mode == WN_MODE_OFF, "WI-FI switch OFF (op 10)");
     q[0] = 1;
@@ -230,7 +230,7 @@ int main(void)
     q[1] = 1;
     ok(cmd(q, 2) == 1 && ed_out[1] == 0 && ed_out[2] == WN_MODE_JANK_AUTO && wn_jank_on(&wn_st) && !wn_wifi_on(&wn_st) && settings_later, "JANK switch ON: JANK alone reads as mode 7");
     q[0] = 10; q[1] = 1;
-    ok(cmd(q, 2) == 1 && ed_out[0] == 10 && ed_out[1] == 0 && wn_st.mode == WN_MODE_AUTO && wn_jank_on(&wn_st), "WI-FI switch ON (op 10): ROUTER, JANK stays ON: both");
+    ok(cmd(q, 2) == 1 && ed_out[0] == 10 && ed_out[1] == 0 && wn_st.mode == WN_MODE_AUTO && wn_jank_on(&wn_st), "WI-FI switch ON (op 10): AUTO, JANK stays ON: both");
     ok(ed_out[2] == WN_MODE_AUTO, "... the mode reads as WI-FI's");
     q[0] = 0;
     cmd(q, 1);

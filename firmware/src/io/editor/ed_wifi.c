@@ -16,7 +16,7 @@
  *                                      group is not 0 (an older editor's 5 JANK JOIN and 6 JANK HOST are JANK too); the store's numbers);
  *                                      saved with the settings
  *             9, group              -> 9, rc, group: MODE JANK's GROUP 1..9 (rc 1: out of range, or no JANK in this build); saved
- *            10, on                 -> 10, rc, mode: the WI-FI switch (docs/netsplit.md): 1 ON (ROUTER, mode 1, when it was OFF), 0 OFF; JANK as it was; saved
+ *            10, on                 -> 10, rc, mode: the WI-FI switch (docs/netsplit.md): 1 ON (AUTO, mode 1, when it was OFF), 0 OFF; JANK as it was; saved
  *            11, on                 -> 11, rc, mode: the JANK switch (WI-FI as it was; both may be ON): 1 ON, 0 OFF; rc 1: on is not 0 or 1, rc 2: WI-FI is the
  *                                      own network (AP): JANK refused. `mode` is WI-FI's (7 for JANK alone); the state ends with one more byte, the switches
  *                                      (bit 0 WI-FI, bit 1 JANK)
@@ -215,7 +215,7 @@ static int ed_wifi(uint32_t cmd, const uint8_t *a, uint32_t na)
         ed_b3(1, 0, edwf_mode());
         break;
     }
-    case 10:                                            /* the WI-FI switch (as the page's WI-FI knob: ROUTER, or OFF); JANK stays as it is */
+    case 10:                                            /* the WI-FI switch (as the page's MODE knob: AUTO, or OFF); JANK stays as it is */
         if (a[1] > 1u) {
             ed_b3(10, 1, edwf_mode());
             break;
