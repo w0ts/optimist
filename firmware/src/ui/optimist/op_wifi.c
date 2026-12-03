@@ -156,6 +156,7 @@ static int wf_grp_step(int32_t s)                       /* the GROUP's knob (K2 
 static int wf_grp_turn(int32_t s) { return wf_jank_mode() && wf_grp_step(s); }   /* the JANK page's GROUP knob (K2): 1..9, only while JANK is ON */
 #else
 #define wf_jank_mode() 0
+#define wf_jank_alone() 0
 #define wf_grp_step(s) 0
 static int wf_grp_turn(int32_t s) { (void)s; return 0; }
 #endif
