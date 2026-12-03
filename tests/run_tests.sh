@@ -640,7 +640,7 @@ job; ( jobin
     $CC -O2 -w -o "$OUT/wifi_pw_test" tests/wifi_pw_test.c
     run "Wi-Fi password buffer (the entry's text): the four families, knobs round, cursor, add / erase, 8 to 63, the window, the wipe" "$OUT/wifi_pw_test"
 ) >"$U.out" 2>&1 & jobbg
-mkdir -p "$OUT/optimist-wifi"
+mkdir -p "$OUT/optimist-wifi" "$OUT/optimist-unet"
 job; ( jobin
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DFELUCCA_BLE=1 -DFELUCCA_CDC=1 -DFELUCCA_WIFI=1 -DBLE_HW_WL82=1 $SEC4 -o "$OUT/ui_optimist_wifi_test" tests/ui_optimist_test.c -lm
     run "Optimist UI with WIFI_UI: SYSTEM > WI-FI (MODE, the list, SAVE / SAVE held, failures said once) and the password entry; the rest as ever" "$OUT/ui_optimist_wifi_test" "$OUT/optimist-wifi"
