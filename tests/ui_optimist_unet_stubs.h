@@ -13,7 +13,7 @@ int plat_usb_net_on(void) { return ue_sw; }
 void plat_usb_net_set(int on) { ue_sw = on != 0; ue_presented = ue_sw; ue_sets++; }
 void plat_usb_net_present(int on) { ue_presented = on != 0; ue_pres_calls++; }
 int plat_usb_net(void) { return !ue_presented ? USB_NET_OFF : ue_ready ? USB_NET_UP : USB_NET_WAIT; }
-uint32_t plat_usb_net_addr(void) { return ue_ready && ue_presented && (ue_wifi_mode == WIFI_MODE_OFF || ue_wifi_mode == WIFI_MODE_JANK_AUTO || ue_wifi_addr) ? ue_addr : 0u; }
+uint32_t plat_usb_net_addr(void) { return ue_ready && ue_presented ? ue_addr : 0u; }   /* (fm1-base's: the cable's address whatever the Wi-Fi does, 2026-12-03) */
 uint32_t plat_wifi_addr(void) { return ue_wifi_addr; }
 int plat_wifi_get_mode(void) { return ue_wifi_mode; }
 #include "../fm1base/optimist/ui/opt_unet.h"

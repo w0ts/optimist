@@ -81,17 +81,16 @@ node's own rules. With WI-FI OFF the one IP layer serves the group's air and the
 Turning it re-enumerates the port: the FM-1 drops off USB for about a second.
 - **The page** (`op_project.c`, `fm1base/optimist/ui/opt_unet.h`): two lines. USB ETH, OFF / ON (a knob step, or SAVE tapped, as the JANK
   page; SHIFT + the knob: OFF). STATE: `OFF`; `WAITING FOR PC` (the switch is ON, no computer's adapter up yet); the FM-1's link-local
-  address on the cable (`169.254.x.y`, green); `NO WI-FI YET` (amber: WI-FI is ON as a station and not joined: the cable joins once the
-  router leg is up); `AP MODE` (amber: MODE AP, the FM-1 is the access point and the cable carries nothing). A build without the USB network (`USB_NET` off, or Optimist's own Wi-Fi stack, which
+  address on the cable (`169.254.x.y`, green). Never a Wi-Fi word: the cable runs whatever the Wi-Fi does (the User, 2026-12-03). A build without the USB network (`USB_NET` off, or Optimist's own Wi-Fi stack, which
   refuses it) has no such page; the build says why in the builder (`USB_NET` needs `WIFI_LINK` and the release's stack `own`).
 - **Stored** with the other two, in the Wi-Fi record's spare byte: `WN_RSV_USBNET` 0x40 (`wifi/wifi_nets.h`, both copies; JANK's is 0x20,
   the Wi-Fi tuning's bits 0..4 and 7). No new record version: a record without the bit reads OFF, an older build ignores it, and
   `flash --keep-settings` carries the record as it is. The old SYSTEM > USB NETWORK (the settings word's bit 31, until 2026-12-02) is read
   once: ON there is ON here; the bit is not written again.
 - **Applied** at boot before USB starts (`unet_boot`) and when it is turned (`plat_usb_net_set`, fm1-base `plat.h`). The switch does not
-  move the other two: WI-FI and JANK as they were. The radio part is as it was: the cable's service runs while WI-FI is OFF (alone or with
-  JANK); with WI-FI ON the cable carries nothing yet (STATE says so). The three legs as one Link session (jank's `docs/netsplit.md`,
-  decision 1) are NOT built on the FM-1.
+  move the other two: WI-FI and JANK as they were. With WI-FI OFF the cable's service runs on the Wi-Fi's IP layer (alone or with
+  MODE JANK's air); with WI-FI ON (a station, joined or not, or MODE AP) the cable is a leg of its own (fm1-base `device/wifi_own.c`
+  `lg_wanted`), one Link node with an address on each leg (jank's `docs/netsplit.md`, decision 1).
 - **The web editor** (`site/editor.html`, the Wi-Fi tab) has the same switch, editor op 12 (`site/EDITOR_PROTOCOL.md`); the state's last
   byte holds the three switches (bit 2 USB ETH ON) and bit 3 says the build has it.
 - **Tests:** `fm1base/tests/wifi/wifi_nets_test.c` and `tests/wifi_nets_test.c` (the bit, with the other two and the tuning's, old
