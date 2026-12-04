@@ -6,6 +6,8 @@ note keys, knobs and MASTER pressed as a finger would, the screen as a PNG betwe
   fm1_drive.py [--port NAME] run "STEP; STEP; ..."    the steps in order, in one mirror session
   fm1_drive.py [--port NAME] shot OUT.png [state]     the screen now (state: what the panel holds and lights, in words)
 --port: a part of the port's name (FM1-7A3C, or 7A3C), needed when more than one FM-1 is on USB.
+--net IP|find: over the Wi-Fi instead (a build with WIFI_REMOTE, no computer on its USB: tools/fm1_net.py); find takes the
+one FM-1 that answers a broadcast.
 Steps (names in any case):
   tap BTN [MS]        press and let go (MS held, default 80)       BTN: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC
   down BTN / up BTN   hold / let go (a chord: down SEQ; key 3; up SEQ)                               OCT- OCT+
@@ -113,20 +115,29 @@ def fm1_ports(names: list[str], want: str | None) -> list[int]:
 class Link:
     """one FM-1 over USB-MIDI: requests and their answers, the mirror's pushes decoded as they come"""
 
-    def __init__(self, want: str | None) -> None:
-        try:
-            import rtmidi
-        except ImportError:
-            sys.exit("needs python-rtmidi: pip install python-rtmidi")
-        self.mi, self.mo = rtmidi.MidiIn(queue_size_limit=8192), rtmidi.MidiOut()
-        ni, no = self.mi.get_ports(), self.mo.get_ports()
-        pi, po = fm1_ports(ni, want), fm1_ports(no, want)
-        if not pi or not po:
-            sys.exit("no FM-1 on USB" + (f" whose port name holds {want!r}" if want else "") + ": " +
-                     (", ".join(ni) or "no MIDI ports"))
-        if len(pi) > 1 or len(po) > 1:
-            sys.exit("more than one FM-1 on USB, pick one with --port: " + ", ".join(ni[k] for k in pi))
-        self.name = ni[pi[0]]
+    def __init__(self, want: str | None, net: str | None = None) -> None:
+        if net:                                    # (over the Wi-Fi: fm1_net.py's stand-ins for MidiIn / MidiOut)
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import fm1_net
+            ip = fm1_net.resolve(net)
+            nl = fm1_net.NetLink(ip)
+            self.mi, self.mo = fm1_net.NetIn(nl), fm1_net.NetOut(nl)
+            pi = po = [0]
+            self.name = f"{ip} (Wi-Fi)"
+        else:
+            try:
+                import rtmidi
+            except ImportError:
+                sys.exit("needs python-rtmidi: pip install python-rtmidi")
+            self.mi, self.mo = rtmidi.MidiIn(queue_size_limit=8192), rtmidi.MidiOut()
+            ni, no = self.mi.get_ports(), self.mo.get_ports()
+            pi, po = fm1_ports(ni, want), fm1_ports(no, want)
+            if not pi or not po:
+                sys.exit("no FM-1 on USB" + (f" whose port name holds {want!r}" if want else "") + ": " +
+                         (", ".join(ni) or "no MIDI ports"))
+            if len(pi) > 1 or len(po) > 1:
+                sys.exit("more than one FM-1 on USB, pick one with --port: " + ", ".join(ni[k] for k in pi))
+            self.name = ni[pi[0]]
         self.dec = fm.Decoder()
         self.pushes: deque = deque()
         self.replies: deque = deque()
@@ -264,7 +275,13 @@ def run(link: Link, steps: list[tuple]) -> int:
 
 def main() -> None:
     a = sys.argv[1:]
-    want = None
+    want = net = None
+    if "--net" in a:
+        k = a.index("--net")
+        if k + 1 >= len(a):
+            sys.exit(__doc__)
+        net = a[k + 1]
+        a = a[:k] + a[k + 2:]
     if "--port" in a:
         k = a.index("--port")
         if k + 1 >= len(a):
@@ -290,7 +307,7 @@ def main() -> None:
         steps = parse(text)
     except StepError as e:
         sys.exit(f"step {e}")
-    link = Link(want)
+    link = Link(want, net)
     print(f"driving {link.name}")
     try:
         refused = run(link, steps)

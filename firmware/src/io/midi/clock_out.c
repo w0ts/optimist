@@ -31,6 +31,9 @@
  * BOTH; without BLE: OFF USB) */
 enum { CLKO_OFF, CLKO_BOTH, CLKO_USB, CLKO_BLE };
 static uint8_t clko_on;
+/* a synth on the USB host (a Digitone II beside a Launchpad, the User 2026-12-04: "if we detect dn2 we automatically send
+ * midi clock to it"): the clock goes to USB whatever CLK OUT says, which stays as it was (not stored) */
+static volatile uint8_t clko_host;
 static struct {
     uint32_t ph;           /* units into the current tick at the last block's end (stopped: the free-running clock) */
     uint32_t skip;         /* units from the block's start before an F8 may go (a continue: to its 16th) */
@@ -41,7 +44,7 @@ static struct {
 /* the ports this goes to now: USB (CLK OUT USB or BOTH) unless USB is the clock followed; BLE (BLE or BOTH; a central listening) unless BLE is */
 static int clko_usb(void)
 {
-    return (clko_on == CLKO_BOTH || clko_on == CLKO_USB) && !(FELUCCA_MIDI_CLOCK && SY_USB(sy.src));   /* (a USB host's device is the port too: MSRC_USBH) */
+    return (clko_host || clko_on == CLKO_BOTH || clko_on == CLKO_USB) && !(FELUCCA_MIDI_CLOCK && SY_USB(sy.src));   /* (a USB host's device is the port too: MSRC_USBH) */
 }
 #if FELUCCA_BLE
 static int ble_rt_on(void);                               /* (io/midi/midi_ble.c: a central listens) */
@@ -97,7 +100,7 @@ static void clko_block(uint32_t n, uint32_t adv, uint32_t ext)
 {
     uint32_t base = sync_out_t + SYNC_DAC_T + SYNC_LIM_T, span, lead_q8, beat = clk_beat, pos = clk_pos, ph;
     int32_t k, lead = 0;
-    if (!clko_on || !n) {
+    if ((!clko_on && !clko_host) || !n) {
         co.live = 0;
         co.play = song.playing;
         clko_started = 0;

@@ -1508,6 +1508,13 @@ _add("WIFI_AP", "FELUCCA_WIFI_AP", "Wi-Fi AP: the FM-1 as an access point (MODE 
 # USB MIDI host (2026-10-28): fm1-base's (fm1.toml usb_host = true, felucca-bsp's chip/usb_host.c, ported from Melodee
 # with its authors' permission); the release only: Optimist's own firmware has no USB host (core.validate says so).
 # Bit 438 (436 / 437: MEMORY / RAM_PACKED, retired).
+_add("WIFI_REMOTE", "FELUCCA_WIFI_REMOTE", "Wi-Fi remote: the editor's SysEx over the network (tools)", M, 459,
+     default=0, parent="WIFI_LINK", target_only=True, experimental=True,
+     tested="host-built only (2026-12-04); not run on an FM-1 yet",
+     desc="The web editor's SysEx (backup, the screen mirror, the panel: tools/fm1_drive.py, tools/fm1_mirror.py) over the "
+          "Wi-Fi too, on UDP port 21928, while no computer has the FM-1 on USB: a computer on the same network reaches it "
+          "when its USB port is busy as a host (a Launchpad, a Digitone II on a hub). Anyone on the network can drive the "
+          "panel and read the screen while it is on: for tests. The release only (fm1-base's net_sysex). Off by default.")
 _add("USB_HOST", "FELUCCA_USB_HOST", "USB MIDI host: a USB-MIDI keyboard, controller or synth plugged into the FM-1", M, 438,
      default=0, experimental=True,
      tested="host-tested only; USB host IN ran on Melodee, OUT not validated on a device",
@@ -1557,6 +1564,13 @@ _add("LAUNCHPAD", "FELUCCA_LAUNCHPAD", "Launchpad X on the USB host: it plays an
           "pages, the mixer (level, pan, the sends, mute, solo), the patterns as clips with the scenes, and PLAY / STOP. "
           "While a Launchpad is the USB device its pads go to the app, not to the tracks as a keyboard's notes. The "
           "release only (fm1-base's USB host). Off by default.")
+_add("LAUNCHPAD_DN2", "FELUCCA_LAUNCHPAD_DN2", "Launchpad X and a Digitone II together on the USB host", M, 458,
+     default=0, parent="USB_HOST", target_only=True, experimental=True,
+     tested="host-tested only (felucca-bsp's model of two devices on a hub); not run on an FM-1 yet",
+     desc="With LAUNCHPAD: a Launchpad X and an Elektron Digitone II on the same powered hub at once (the FM-1's USB "
+          "port has one device address, so the two take turns on it). The Launchpad plays the FM-1; the Digitone gets "
+          "the FM-1's MIDI out and its clock as soon as it is seen, whatever CLOCK OUT says. The release only. Off by "
+          "default.")
 
 # Where each engine's hot code runs (the user, 2026-10-29): the engine's item is a choice, off / on (its render path
 # from the XIP flash, through the flash cache) / on, code in RAM (RAM code: out of the cache's way, its bytes taken from
