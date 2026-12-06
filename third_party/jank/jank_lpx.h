@@ -29,6 +29,7 @@ struct jlx_model {
     const char *not_name;              /* ... and not this (NULL: no such rule): "Launchpad Pro" is not the Pro MK3, another protocol */
     uint8_t dev;                       /* F0 00 20 29 02 <dev>: X 0Ch, Mini MK3 0Dh, MK2 18h, Pro 10h; 0: an old Launchpad (first, S, Mini): no SysEx, plain messages, red and green only */
     uint8_t cable;                     /* the cable of its port for lights: the X's and Mini MK3's "MIDI", the Pro's "Standalone"; the MK2 has one */
+    uint8_t sx_cable;                  /* the cable its SysEx goes to: the same, but the Mini MK3 takes Programmer mode on its "DAW" port only (measured 2026-12-06) */
     uint8_t top;                       /* the top buttons' first CC number */
     uint8_t side_note;                 /* 1: the side buttons send and take Notes */
     uint8_t logo;                      /* 1: a logo light at CC 99 */

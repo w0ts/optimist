@@ -13,7 +13,7 @@
  * light message and shows nothing (measured 2026-11-24): LED feedback internal off, external on (0Ah 0 1), sleep off (09h 1) */
 static const uint8_t PROG[] = {2, 0x0E, 0x01, 0}, PROG_SETUP[] = {3, 0x0A, 0x00, 0x01, 2, 0x09, 0x01, 0}, PROG_QUERY[] = {1, 0x0E, 0};
 
-#define X_MODEL {"Launchpad X", NULL, 0x0C, 1, 91, 0, 1, 0, 1, 0x0E, 1, PROG, PROG_SETUP, PROG_QUERY}
+#define X_MODEL {"Launchpad X", NULL, 0x0C, 1, 1, 91, 0, 1, 0, 1, 0x0E, 1, PROG, PROG_SETUP, PROG_QUERY}
 #if JLX_ONLY_X
 const struct jlx_model jlx_models[JLX_MODELS] = {X_MODEL};
 static const struct jlx_model *const ONLY_X = &jlx_models[0];
@@ -35,10 +35,10 @@ static const uint8_t LEG_PAL[64] = {
 };
 const struct jlx_model jlx_models[JLX_MODELS] = {
     X_MODEL,
-    {"Launchpad Mini MK3", NULL, 0x0D, 1, 91, 0, 1, 0, 0, 0x0E, 1, PROG, PROG_SETUP, PROG_QUERY},
-    {"Launchpad MK2", NULL, 0x18, 0, 104, 1, 0, 0, 0, 0, 0, MK2_START, NULL, NULL},
-    {"Launchpad Pro", "MK3", 0x10, 1, 91, 0, 1, 1, 1, 0x2F, 3, PRO_START, NULL, PRO_QUERY},
-    {"Launchpad", NULL, 0, 0, 104, 1, 0, 0, 0, 0, 0, LEG_START, NULL, NULL},   /* "Launchpad", "Launchpad S", "Launchpad Mini": jlx_model_find */
+    {"Launchpad Mini MK3", NULL, 0x0D, 1, 0, 91, 0, 1, 0, 0, 0x0E, 1, PROG, PROG_SETUP, PROG_QUERY},
+    {"Launchpad MK2", NULL, 0x18, 0, 0, 104, 1, 0, 0, 0, 0, 0, MK2_START, NULL, NULL},
+    {"Launchpad Pro", "MK3", 0x10, 1, 1, 91, 0, 1, 1, 1, 0x2F, 3, PRO_START, NULL, PRO_QUERY},
+    {"Launchpad", NULL, 0, 0, 0, 104, 1, 0, 0, 0, 0, 0, LEG_START, NULL, NULL},   /* "Launchpad", "Launchpad S", "Launchpad Mini": jlx_model_find */
 };
 #define LPX_MODEL(m) (m)
 #endif
@@ -98,7 +98,7 @@ static size_t sysex(const struct jlx_model *m, const uint8_t *body, size_t len, 
     size_t n = 6u + len + 1u, w = 0;
     if (LEGACY(m)) {                   /* a plain message (CC 0 ...), whole in one packet */
         if (out) {
-            out[0] = (uint8_t)((LPX_MODEL(m)->cable << 4) | (body[0] >> 4));
+            out[0] = (uint8_t)((LPX_MODEL(m)->sx_cable << 4) | (body[0] >> 4));
             memcpy(out + 1, body, 3);
         }
         return 4u;
@@ -109,7 +109,7 @@ static size_t sysex(const struct jlx_model *m, const uint8_t *body, size_t len, 
         size_t left = n - k < 3u ? n - k : 3u;
         if (!out)
             continue;
-        out[w] = (uint8_t)((LPX_MODEL(m)->cable << 4) | (n - k > 3u ? CIN_SYSEX_CONT : 4u + left));
+        out[w] = (uint8_t)((LPX_MODEL(m)->sx_cable << 4) | (n - k > 3u ? CIN_SYSEX_CONT : 4u + left));
         for (size_t b = 0; b < 3u; b++)
             out[w + 1u + b] = b < left ? sx[k + b] : 0u;
     }
