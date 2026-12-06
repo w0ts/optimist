@@ -258,7 +258,7 @@ static void lp_in(uint32_t pkt)
             lp.programmer_pending = 1, lp.tries = 0, lp.try_at = fm1_ms;
         return;
     }
-    if ((cin != 0x8u && cin != 0x9u && cin != 0xBu) || !jlx_decode(p + 1, &ev))   /* (Note Off, Note On, CC) */
+    if ((cin != 0x8u && cin != 0x9u && cin != 0xBu) || !jlx_decode(lp.m, p + 1, &ev))   /* (Note Off, Note On, CC) */
         return;
     jlapp_tick(&lp.app, fm1_ms);
     lp_undo_news();

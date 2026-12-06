@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Novation RGB Launchpads in Programmer mode (or the MK2's Session layout): what their pads and buttons send, and the 4-byte USB-MIDI event
+/* Novation RGB Launchpads in Programmer mode (or the MK2's Session layout), and the old red / green ones (first, S, Mini: one more row of struct jlx_model, dev 0): what their pads and buttons send, and the 4-byte USB-MIDI event
  * packets that light them. Pure: no clock, no USB stack, host-tested (tests/test_lpx.c).
  *
  * The X, Mini MK3, MK2 and Pro (MK1) are one surface (their programmer's reference manuals, Novation/Focusrite): a pad's number is 10 x row +
@@ -27,7 +27,7 @@
 struct jlx_model {
     const char *name;                  /* its USB product name contains this ... */
     const char *not_name;              /* ... and not this (NULL: no such rule): "Launchpad Pro" is not the Pro MK3, another protocol */
-    uint8_t dev;                       /* F0 00 20 29 02 <dev>: X 0Ch, Mini MK3 0Dh, MK2 18h, Pro 10h */
+    uint8_t dev;                       /* F0 00 20 29 02 <dev>: X 0Ch, Mini MK3 0Dh, MK2 18h, Pro 10h; 0: an old Launchpad (first, S, Mini): no SysEx, plain messages, red and green only */
     uint8_t cable;                     /* the cable of its port for lights: the X's and Mini MK3's "MIDI", the Pro's "Standalone"; the MK2 has one */
     uint8_t top;                       /* the top buttons' first CC number */
     uint8_t side_note;                 /* 1: the side buttons send and take Notes */
@@ -40,7 +40,7 @@ struct jlx_model {
     const uint8_t *query;              /* ... asking which mode it is in (NULL: none) */
 };
 
-#define JLX_MODELS (JLX_ONLY_X ? 1u : 4u)   /* jank_lpunit.h JLX_ONLY_X: the X alone */
+#define JLX_MODELS (JLX_ONLY_X ? 1u : 5u)   /* jank_lpunit.h JLX_ONLY_X: the X alone */
 extern const struct jlx_model jlx_models[JLX_MODELS];   /* X first: the one jank was made with */
 
 /* the model whose name the USB product name carries; NULL: not a Launchpad jank drives */
@@ -65,9 +65,9 @@ struct jlx_ev {
     uint8_t value;                     /* 0 = released, else the velocity (a button: 127) */
 };
 
-/* msg = the three bytes of a Note On / Note Off / Control Change (any channel), from any of the models (the MK2's top CC 104..111 and side Notes
- * included). 1 and *ev filled: a pad or a button; 0: not one */
-int jlx_decode(const uint8_t msg[3], struct jlx_ev *ev);
+/* msg = the three bytes of a Note On / Note Off / Control Change (any channel) from model m (the MK2's top CC 104..111 and side Notes included; the old Launchpads'
+ * notes 16 x row + column). 1 and *ev filled: a pad or a button; 0: not one */
+int jlx_decode(const struct jlx_model *m, const uint8_t msg[3], struct jlx_ev *ev);
 
 /* the number (note, or CC) of light i (< JLX_LEDS) on model m */
 uint8_t jlx_number(const struct jlx_model *m, uint32_t i);

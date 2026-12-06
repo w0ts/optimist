@@ -20,7 +20,7 @@
 #define JLAPP_RECHOLD_UNIT 1           /* Record held (the User 2026-11-29): the panel's own REC ring and clear run it (lp_unit.c lu_rec_ring / lu_rec_clear; jank's core asks JLAPP_ACT_REC_RING / REC_CLEAR) */
 #define JLAPP_MSG_MAX 32u              /* a Launchpad message: 31 characters, wrapped on the screen (op_state.c OP_LPMSG_MAX is the same) */
 #define JLAPP_TXT_DELETE "DELETE NOTE UNDER PLAYHEAD"   /* the Delete button's message (the Digitone's is shorter: 20 characters) */
-#define JLX_ONLY_X 1                   /* the Launchpad X only (the owner, 2026-11-26): no other model's table or SysEx */
+/* (JLX_ONLY_X stays 0: the X, Mini MK3, MK2, Pro and the old red / green Launchpads, the owner 2026-12-06: one table, compact) */
 #define JLAPP_FIXED_VEL 0              /* no fixed velocity, no prefs (the owner, 2026-11-26) */
 #define JANK_LPSTR_H                   /* (memset, memcpy, memcmp: Optimist's unit has them declared already, the release renames them
                                         * to fm1-base's felucca_mem*: jank's own declarations would clash) */

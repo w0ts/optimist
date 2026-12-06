@@ -693,6 +693,67 @@ static void lpt_rechold_tests(void)
 }
 
 #include "launchpad_latency.h"
+/* The other Launchpads (the owner 2026-12-06): a Mini MK3 is brought into Programmer mode with its own SysEx header, an old one (S: red / green, no SysEx) by plain CC messages, its pads
+ * are notes 16 x row (0 = top) + column, and its lights are 16 x green + red + 12 */
+static uint32_t lpt_ring[256], lpt_ring_n;
+static void lpt_gather(uint32_t ms)                /* the main loop for ms, the USB side taking every packet out as it comes (the lights wait for the ring to be empty) */
+{
+    uint32_t p;
+    lpt_ring_n = 0;
+    for (uint32_t t = 0; t < ms; t += 10u) {
+        lpt_steps(10);
+        while (lp_out(&p) && lpt_ring_n < 256u)
+            lpt_ring[lpt_ring_n++] = p;
+    }
+}
+static void lpt_models_tests(void)
+{
+    uint32_t i, lights = 0, bad = 0;
+    lp_attach("Launchpad Mini MK3");
+    lpt_steps(500);
+    lpt_take();
+    check(lpt_sysex == 3u && lpt_first[5] == 0x0Du && lpt_first[6] == 0x0Eu && lpt_first[7] == 0x01u && lpt_lights == 0u,
+          "launchpad Mini MK3: Programmer mode with its own header (F0 00 20 29 02 0D 0E 01 F7)");
+    lp_in(0x04u | 0xF0u << 8 | 0x00u << 16 | 0x20u << 24);
+    lp_in(0x04u | 0x29u << 8 | 0x02u << 16 | 0x0Du << 24);
+    lp_in(0x07u | 0x0Eu << 8 | 0x01u << 16 | 0xF7u << 24);
+    lpt_steps(20);
+    lpt_take();
+    lpt_steps(700);
+    lpt_take();
+    check(lpt_lights >= 16u, "launchpad Mini MK3: after its answer and the settle, the lights");
+    lpt_pad(0, 0, 100);
+    v14_blocks(2);
+    check(lu.nheld == 1u && lu.held[0].trk == 0u, "launchpad Mini MK3: a pad plays T1 (the X's numbers, no velocity: 127)");
+    lpt_pad(0, 0, 0);
+    v14_blocks(40);
+    lp_detach();
+    lpt_steps(50);
+    lpt_take();
+
+    lp_attach("Launchpad S");                        /* red / green, no SysEx: reset and flashing on, then the lights */
+    lpt_gather(2500);
+    check(lpt_ring_n >= 18u && lpt_ring[0] == (0x0Bu | 0xB0u << 8) && lpt_ring[1] == (0x0Bu | 0xB0u << 8 | 0x28u << 24),
+          "launchpad S: no SysEx: CC 0 0 (reset) then CC 0 28h (flashing on), plain packets on cable 0");
+    for (i = 2; i < lpt_ring_n; i++) {
+        uint32_t cin = lpt_ring[i] & 15u, num = lpt_ring[i] >> 16 & 255u, vel = lpt_ring[i] >> 24;
+        lights += cin == 9u || cin == 0xBu;
+        bad += (lpt_ring[i] >> 4 & 15u) != 0u || (vel != 0u && (vel & 12u) == 0u) || vel > 63u + 12u || (cin == 9u && ((num & 15u) > 8u || (num >> 4) > 7u));
+    }
+    check(lights >= 16u && !bad, "launchpad S: every light on cable 0, a note 16 x row + column (or the scene column), a velocity 16 x green + red + flags (8 or 12)");
+    lpt_ring_n = 0;
+    lp_in(0x09u | 0x90u << 8 | 112u << 16 | 127u << 24);   /* the bottom left pad: row 7 from the top, column 0 */
+    v14_blocks(2);
+    check(lu.nheld == 1u && lu.held[0].trk == 0u, "launchpad S: its bottom left pad (note 112) plays T1");
+    lp_in(0x08u | 0x80u << 8 | 112u << 16);
+    v14_blocks(40);
+    lp_in(0x09u | 0x90u << 8 | 0x39u << 16 | 127u << 24);  /* note 57: column 9, not a pad */
+    check(lu.nheld == 0u, "launchpad S: a note that is no pad or button does nothing");
+    lp_detach();
+    lpt_steps(50);
+    lpt_take();
+}
+
 static void lpt_tests(void)
 {
     uint32_t i;
@@ -714,8 +775,9 @@ static void lpt_tests(void)
     usb.config = 1;
     fm1_ms += 10000;
 
-    check(lp_name_ok("Launchpad X") && !lp_name_ok("Launchpad Mini MK3") && !lp_name_ok("Launchkey Mini MK3") && !lp_name_ok("") && !lp_name_ok(NULL),
-          "launchpad: a Launchpad X is one (the X only on the FM-1: jank_fm1.h JLX_ONLY_X); a Mini MK3, a Launchkey, no name: not");
+    check(lp_name_ok("Launchpad X") && lp_name_ok("Launchpad Mini MK3") && lp_name_ok("Launchpad MK2") && lp_name_ok("Launchpad Pro") && lp_name_ok("Launchpad S") && lp_name_ok("Launchpad Mini") && lp_name_ok("Launchpad"),
+          "launchpad: the X, Mini MK3, MK2, Pro and the old Launchpads (first, S, Mini) are Launchpads");
+    check(!lp_name_ok("Launchkey Mini MK3") && !lp_name_ok("Launchpad Pro MK3") && !lp_name_ok("") && !lp_name_ok(NULL), "launchpad: a Launchkey, a Pro MK3 (another protocol), no name: not");
 
     /* attach: Programmer mode after the wait, the setup after its answer, the lights after the settle */
     lp_attach("Launchpad X");
@@ -1018,4 +1080,5 @@ static void lpt_tests(void)
     lpt_take();
     check(lu.nheld == 0u && v14_gates() == 0u && lpt_sysex + lpt_lights == 0u && !lv_tap_q.on,
           "launchpad: unplugged: its notes end, the tap stops, nothing is sent");
+    lpt_models_tests();
 }

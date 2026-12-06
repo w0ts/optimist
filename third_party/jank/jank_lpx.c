@@ -23,14 +23,26 @@ static const struct jlx_model *const ONLY_X = &jlx_models[0];
 static const uint8_t MK2_START[] = {2, 0x22, 0x00, 0};
 /* Pro: Standalone mode (21h 1), Programmer layout (2Ch 3), then which layout is it in (2Fh: it answers 2Fh <layout>) */
 static const uint8_t PRO_START[] = {2, 0x21, 0x01, 2, 0x2C, 0x03, 1, 0x2F, 0}, PRO_QUERY[] = {1, 0x2F, 0};
+/* The old Launchpads (the first one, S, Mini): no SysEx at all (dev 0: the lists hold plain 3-byte messages). CC 0 0 resets, CC 0 28h turns flashing on. Each light is red 0..3 and
+ * green 0..3 (no blue); the palette index is turned into those by LEG_PAL, 4 bits an index (green << 2 | red), two to a byte. Their numbers: a pad 16 x row (0 = top) + column,
+ * a scene button the same with column 8, the top buttons CC 104..111. A light is 16 x green + red + 12 (static; 8 flashes: the colour and off, 0 off), always channel 1. */
+static const uint8_t LEG_START[] = {3, 0xB0, 0x00, 0x00, 3, 0xB0, 0x00, 0x28, 0};
+static const uint8_t LEG_PAL[64] = {
+    0x50, 0xFA, 0x33, 0x12, 0x77, 0x16, 0xFF, 0x5A, 0xEE, 0x59, 0xCC, 0x48, 0xCC, 0x48, 0xCC, 0x48,
+    0xCC, 0x48, 0xEE, 0x59, 0xEE, 0x59, 0xEE, 0x59, 0xBB, 0x56, 0xBB, 0x56, 0x77, 0x16, 0x63, 0x56,
+    0x84, 0xE9, 0xE5, 0x5A, 0xE3, 0xEE, 0xC8, 0xEE, 0xBE, 0x16, 0xE3, 0xCE, 0xCC, 0xEC, 0xE9, 0x7B,
+    0xA7, 0x6E, 0x41, 0x54, 0x15, 0x32, 0xF7, 0xEE, 0xE5, 0xEC, 0x5B, 0xFA, 0x12, 0x4C, 0x5A, 0x16,
+};
 const struct jlx_model jlx_models[JLX_MODELS] = {
     X_MODEL,
     {"Launchpad Mini MK3", NULL, 0x0D, 1, 91, 0, 1, 0, 0, 0x0E, 1, PROG, PROG_SETUP, PROG_QUERY},
     {"Launchpad MK2", NULL, 0x18, 0, 104, 1, 0, 0, 0, 0, 0, MK2_START, NULL, NULL},
     {"Launchpad Pro", "MK3", 0x10, 1, 91, 0, 1, 1, 1, 0x2F, 3, PRO_START, NULL, PRO_QUERY},
+    {"Launchpad", NULL, 0, 0, 104, 1, 0, 0, 0, 0, 0, LEG_START, NULL, NULL},   /* "Launchpad", "Launchpad S", "Launchpad Mini": jlx_model_find */
 };
 #define LPX_MODEL(m) (m)
 #endif
+#define LEGACY(m) (!JLX_ONLY_X && !LPX_MODEL(m)->dev)
 
 int jlx_has(const char *s, const char *part)
 {
@@ -45,11 +57,37 @@ int jlx_has(const char *s, const char *part)
     }
 }
 
+/* the old Launchpads' names, whole: "Launchpad", "Launchpad S", "Launchpad Mini", each maybe followed by " MIDI ..." (not "Launchpad Mini MK3", "Launchpad Pro MK3") */
+static int legacy_name(const char *p)
+{
+    static const char NAME[] = "Launchpad", S[] = " S", MINI[] = " Mini", MIDI[] = " MIDI";
+    size_t n = 0;
+    while (NAME[n] && p[n] == NAME[n])
+        n++;
+    if (NAME[n])
+        return 0;
+    p += n;
+    n = 0;
+    while (S[n] && p[n] == S[n])
+        n++;
+    if (S[n]) {
+        for (n = 0; MINI[n] && p[n] == MINI[n];)
+            n++;
+        n = MINI[n] ? 0u : n;
+    }
+    p += n;
+    for (n = 0; MIDI[n] && p[n] == MIDI[n];)
+        n++;
+    return !*p || !MIDI[n];
+}
+
 const struct jlx_model *jlx_model_find(const char *product)
 {
-    for (size_t i = 0; product && i < JLX_MODELS; i++)
-        if (jlx_has(product, jlx_models[i].name) && !(jlx_models[i].not_name && jlx_has(product, jlx_models[i].not_name)))
-            return &jlx_models[i];
+    for (size_t i = 0; product && i < JLX_MODELS; i++) {
+        const struct jlx_model *m = &jlx_models[i];
+        if (m->dev ? jlx_has(product, m->name) && !(m->not_name && jlx_has(product, m->not_name)) : legacy_name(product))
+            return m;
+    }
     return NULL;
 }
 
@@ -58,6 +96,13 @@ static size_t sysex(const struct jlx_model *m, const uint8_t *body, size_t len, 
 {
     uint8_t sx[16] = {0xF0, 0x00, 0x20, 0x29, 0x02, LPX_MODEL(m)->dev};
     size_t n = 6u + len + 1u, w = 0;
+    if (LEGACY(m)) {                   /* a plain message (CC 0 ...), whole in one packet */
+        if (out) {
+            out[0] = (uint8_t)((LPX_MODEL(m)->cable << 4) | (body[0] >> 4));
+            memcpy(out + 1, body, 3);
+        }
+        return 4u;
+    }
     memcpy(sx + 6, body, len);
     sx[n - 1u] = 0xF7;
     for (size_t k = 0; k < n; k += 3u, w += 4u) {
@@ -90,6 +135,11 @@ int jlx_programmer_ack(const struct jlx_model *m, const uint8_t pkt[4], int *mod
 
 uint8_t jlx_number(const struct jlx_model *m, uint32_t i)
 {
+    if (LEGACY(m)) {
+        if (i < JLX_TOP0)
+            return (uint8_t)(16u * (7u - i / 8u) + i % 8u);
+        return (uint8_t)(i < JLX_SIDE0 ? 104u + (i - JLX_TOP0) : i < JLX_LOGO ? 8u + 16u * (i - JLX_SIDE0) : 127u);   /* (no logo: a number nothing uses) */
+    }
     if (i < JLX_TOP0)
         return (uint8_t)(10u * (i / 8u + 1u) + i % 8u + 1u);
     if (i < JLX_SIDE0)
@@ -99,7 +149,7 @@ uint8_t jlx_number(const struct jlx_model *m, uint32_t i)
     return 99u;
 }
 
-int jlx_decode(const uint8_t msg[3], struct jlx_ev *ev)
+int jlx_decode(const struct jlx_model *m, const uint8_t msg[3], struct jlx_ev *ev)
 {
     uint8_t kind = (uint8_t)(msg[0] & 0xF0u), n = msg[1], row = (uint8_t)(n / 10u - 1u), col = (uint8_t)(n % 10u - 1u);   /* 0-based; 255 for a 0 */
     int note = kind == 0x80u || kind == 0x90u;
@@ -107,6 +157,19 @@ int jlx_decode(const uint8_t msg[3], struct jlx_ev *ev)
     if (!note && kind != 0xB0u)
         return 0;
     ev->value = kind == 0x80u ? 0u : msg[2];
+    if (LEGACY(m)) {                   /* the old ones: note 16 x row (0 = top) + column, column 8 the scene buttons, CC 104..111 the top */
+        row = n >> 4;
+        col = n & 15u;
+        if (note && row < 8u && col < 8u)
+            ev->kind = JLX_PAD, ev->row = (uint8_t)(7u - row), ev->col = col;
+        else if (note && row < 8u && col == 8u)
+            ev->kind = JLX_SIDE, ev->idx = row;
+        else if (!note && (uint8_t)(n - 104u) < 8u)
+            ev->kind = JLX_TOP, ev->idx = (uint8_t)(n - 104u);
+        else
+            return 0;
+        return 1;
+    }
     if (row < 8u && col < 8u && note) {
         ev->kind = JLX_PAD;
         ev->row = row;
@@ -151,6 +214,10 @@ static uint8_t *put(const struct jlx_model *m, uint8_t *out, uint32_t i, uint8_t
 static size_t light(const struct jlx_model *m, uint32_t i, const struct jlx_led *w, uint8_t *out)
 {
     uint8_t *p = out;
+    if (LEGACY(m)) {                   /* red and green only; a flash is the colour and off, a pulse is a static light */
+        uint8_t c = w->mode == JLX_FLASH && !w->color ? w->alt : w->color, g = (uint8_t)(LEG_PAL[(c & 127u) >> 1] >> (c & 1u ? 4 : 0));
+        return (size_t)(put(m, p, i, 0, (uint8_t)(c ? 16u * (g >> 2 & 3u) + (g & 3u) + (w->mode == JLX_FLASH ? 8u : 12u) : 12u)) - out);
+    }
     if (w->mode == JLX_STATIC) {
         p = put(m, p, i, 0, w->color);
     } else if (LPX_MODEL(m)->sysex_flash) {
