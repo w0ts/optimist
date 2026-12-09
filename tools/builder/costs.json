@@ -1,6 +1,6 @@
 {
  "base": {
-  "flash": 710072,
+  "flash": 710104,
   "ram": 83288,
   "pool": 335488,
   "ramtext": 43560
@@ -1854,9 +1854,18 @@
     "pool": 66480,
     "ramtext": 112
    }
+  },
+  "LAUNCHPAD_DN2": {},
+  "WIFI_REMOTE": {
+   "1": {
+    "flash": 540,
+    "ram": 60,
+    "pool": 4,
+    "ramtext": 8
+   }
   }
  },
- "measured": "2026-12-02 10:04",
+ "measured": "2026-12-09 11:00",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
@@ -1878,7 +1887,7 @@
  },
  "checks": {
   "bt-debug": {
-   "hash": "4ee54a8e",
+   "hash": "6bbba935",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -1969,9 +1978,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "6254e726",
+   "built_hash": "546181b5",
    "sizes": {
-    "flash": 590448,
+    "flash": 590472,
     "ram": 100460,
     "pool": 297568,
     "ramtext": 32960
@@ -1979,7 +1988,7 @@
    "contexts": {}
   },
   "dev": {
-   "hash": "41fc15dc",
+   "hash": "3b801f83",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -2073,9 +2082,9 @@
     "GRIDS_EUCLID": 1,
     "GRIDS_LFO": 1
    },
-   "built_hash": "0954f867",
+   "built_hash": "10381310",
    "sizes": {
-    "flash": 626484,
+    "flash": 626512,
     "ram": 101052,
     "pool": 309808,
     "ramtext": 31668
@@ -2083,7 +2092,7 @@
    "contexts": {}
   },
   "drum-machines": {
-   "hash": "4186fcfa",
+   "hash": "23994fb7",
    "cfg": {
     "ENG_ANALOG": 0,
     "ENG_DIGITAL": 2,
@@ -2147,9 +2156,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "211bedb0",
+   "built_hash": "69335f9d",
    "sizes": {
-    "flash": 614368,
+    "flash": 614352,
     "ram": 84816,
     "pool": 168396,
     "ramtext": 23124
@@ -2157,7 +2166,7 @@
    "contexts": {}
   },
   "mots-config": {
-   "hash": "0c8c06e9",
+   "hash": "5070a73c",
    "cfg": {
     "ENG_ANALOG": 2,
     "A2_LADR": 1,
@@ -2266,9 +2275,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "648c5035",
+   "built_hash": "3f336930",
    "sizes": {
-    "flash": 712600,
+    "flash": 712636,
     "ram": 109664,
     "pool": 111192,
     "ramtext": 25796
@@ -2276,7 +2285,7 @@
    "contexts": {}
   },
   "sd-card-mots": {
-   "hash": "61f1a4ad",
+   "hash": "4e854886",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -2376,9 +2385,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "4789928c",
+   "built_hash": "53d0b6c7",
    "sizes": {
-    "flash": 688532,
+    "flash": 688572,
     "ram": 115100,
     "pool": 144920,
     "ramtext": 35232
@@ -2386,7 +2395,7 @@
    "contexts": {}
   },
   "sd-card": {
-   "hash": "582f8b7c",
+   "hash": "080d5613",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -2479,9 +2488,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "566bd7a6",
+   "built_hash": "0aae9835",
    "sizes": {
-    "flash": 678412,
+    "flash": 678440,
     "ram": 107096,
     "pool": 319648,
     "ramtext": 30776
@@ -2491,7 +2500,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -47852,
+      "flash": -47844,
       "ram": -5344,
       "pool": -20044,
       "ramtext": 0
@@ -2500,7 +2509,7 @@
    }
   },
   "sd-dev": {
-   "hash": "312e960d",
+   "hash": "0f76a68e",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -2597,9 +2606,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "7cd8627a",
+   "built_hash": "617fee71",
    "sizes": {
-    "flash": 627060,
+    "flash": 627088,
     "ram": 101436,
     "pool": 309808,
     "ramtext": 31668
@@ -2607,7 +2616,7 @@
    "contexts": {}
   },
   "sd-mode-probe": {
-   "hash": "18b596d3",
+   "hash": "1b4d52a4",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -2704,9 +2713,9 @@
     "GRIDS_EUCLID": 1,
     "GRIDS_LFO": 1
    },
-   "built_hash": "23561f88",
+   "built_hash": "2760ba37",
    "sizes": {
-    "flash": 630408,
+    "flash": 630436,
     "ram": 101752,
     "pool": 299604,
     "ramtext": 30776
@@ -2714,7 +2723,7 @@
    "contexts": {}
   },
   "synths-2": {
-   "hash": "057a7d71",
+   "hash": "032ff582",
    "cfg": {
     "ENG_ANALOG": 2,
     "A2_LADR": 1,
@@ -2799,9 +2808,9 @@
     "COND": 1,
     "SEQTOOLS": 1
    },
-   "built_hash": "6ef526ed",
+   "built_hash": "40cf0206",
    "sizes": {
-    "flash": 565380,
+    "flash": 565424,
     "ram": 72712,
     "pool": 302316,
     "ramtext": 13492
@@ -2809,7 +2818,7 @@
    "contexts": {}
   },
   "synths": {
-   "hash": "12c16441",
+   "hash": "2d90e732",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -2897,9 +2906,9 @@
     "QCHAIN": 0,
     "COND": 1
    },
-   "built_hash": "6ff8b28b",
+   "built_hash": "4712922e",
    "sizes": {
-    "flash": 540052,
+    "flash": 540076,
     "ram": 82944,
     "pool": 240380,
     "ramtext": 29180
@@ -2907,7 +2916,7 @@
    "contexts": {}
   },
   "mots-config+ble-test": {
-   "hash": "1dbb20f0",
+   "hash": "52775ced",
    "cfg": {
     "ENG_ANALOG": 2,
     "A2_LADR": 1,
@@ -3004,9 +3013,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "3582997f",
+   "built_hash": "7c516132",
    "sizes": {
-    "flash": 649012,
+    "flash": 649036,
     "ram": 101940,
     "pool": 74368,
     "ramtext": 25732
@@ -3014,7 +3023,7 @@
    "contexts": {}
   },
   "mots-config+ble-full": {
-   "hash": "70428cd8",
+   "hash": "07f9c8d5",
    "cfg": {
     "ENG_ANALOG": 2,
     "A2_LADR": 1,
@@ -3111,9 +3120,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "00a42bbf",
+   "built_hash": "739fe532",
    "sizes": {
-    "flash": 653152,
+    "flash": 653176,
     "ram": 99600,
     "pool": 60244,
     "ramtext": 24924
@@ -3121,7 +3130,7 @@
    "contexts": {}
   },
   "bt-debug~": {
-   "hash": "0c0eb8e7",
+   "hash": "30063358",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -3211,9 +3220,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "612e7b03",
+   "built_hash": "1e35cf1c",
    "sizes": {
-    "flash": 592200,
+    "flash": 592228,
     "ram": 118380,
     "pool": 264796,
     "ramtext": 32932
@@ -3221,7 +3230,7 @@
    "contexts": {}
   },
   "dev~": {
-   "hash": "6878ae33",
+   "hash": "7db4ccd4",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -3315,9 +3324,9 @@
     "GRIDS_EUCLID": 1,
     "GRIDS_LFO": 1
    },
-   "built_hash": "556b7e10",
+   "built_hash": "6ba3c96f",
    "sizes": {
-    "flash": 607144,
+    "flash": 607176,
     "ram": 100864,
     "pool": 306436,
     "ramtext": 40468
@@ -3325,7 +3334,7 @@
    "contexts": {}
   },
   "drum-machines~": {
-   "hash": "091f34e4",
+   "hash": "22a41e49",
    "cfg": {
     "ENG_ANALOG": 0,
     "ENG_DIGITAL": 2,
@@ -3387,9 +3396,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "203e2214",
+   "built_hash": "4f400cc9",
    "sizes": {
-    "flash": 574136,
+    "flash": 574124,
     "ram": 84752,
     "pool": 163052,
     "ramtext": 23212
@@ -3397,7 +3406,7 @@
    "contexts": {}
   },
   "mots-config~": {
-   "hash": "59ab6c59",
+   "hash": "6c49e1ac",
    "cfg": {
     "ENG_ANALOG": 2,
     "A2_LADR": 1,
@@ -3501,9 +3510,9 @@
     "COND": 1,
     "SEQTOOLS": 1
    },
-   "built_hash": "54e79070",
+   "built_hash": "657a91cd",
    "sizes": {
-    "flash": 670640,
+    "flash": 670676,
     "ram": 104124,
     "pool": 79012,
     "ramtext": 25736
@@ -3511,7 +3520,7 @@
    "contexts": {}
   },
   "sd-card-mots~": {
-   "hash": "48caa330",
+   "hash": "7e8086bd",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -3607,9 +3616,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "7c9f3c77",
+   "built_hash": "41582276",
    "sizes": {
-    "flash": 694376,
+    "flash": 694400,
     "ram": 117152,
     "pool": 145392,
     "ramtext": 35244
@@ -3617,7 +3626,7 @@
    "contexts": {}
   },
   "sd-card~": {
-   "hash": "6086ab46",
+   "hash": "2e3b509d",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -3712,9 +3721,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "4957ff8c",
+   "built_hash": "6937916b",
    "sizes": {
-    "flash": 677492,
+    "flash": 677524,
     "ram": 107112,
     "pool": 317876,
     "ramtext": 29864
@@ -3724,7 +3733,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -47880,
+      "flash": -47884,
       "ram": -5424,
       "pool": -20044,
       "ramtext": 0
@@ -3733,7 +3742,7 @@
    }
   },
   "sd-dev~": {
-   "hash": "62cf87ab",
+   "hash": "1a76eb0c",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -3829,9 +3838,9 @@
     "COND": 1,
     "SEQTOOLS": 1
    },
-   "built_hash": "02bcf445",
+   "built_hash": "22d198d6",
    "sizes": {
-    "flash": 618192,
+    "flash": 618224,
     "ram": 97080,
     "pool": 276792,
     "ramtext": 33100
@@ -3839,7 +3848,7 @@
    "contexts": {}
   },
   "sd-mode-probe~": {
-   "hash": "75ef6e54",
+   "hash": "14e1aacb",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -3937,9 +3946,9 @@
     "GRIDS_EUCLID": 1,
     "GRIDS_LFO": 1
    },
-   "built_hash": "2f5225c7",
+   "built_hash": "1f80fce0",
    "sizes": {
-    "flash": 629240,
+    "flash": 629264,
     "ram": 101144,
     "pool": 299744,
     "ramtext": 27996
@@ -3947,7 +3956,7 @@
    "contexts": {}
   },
   "synths-2~": {
-   "hash": "3a64d29f",
+   "hash": "607db298",
    "cfg": {
     "ENG_ANALOG": 2,
     "A2_LADR": 1,
@@ -4028,9 +4037,9 @@
     "COND": 1,
     "SEQTOOLS": 1
    },
-   "built_hash": "68259b73",
+   "built_hash": "59778794",
    "sizes": {
-    "flash": 560248,
+    "flash": 560296,
     "ram": 73264,
     "pool": 304308,
     "ramtext": 13592
@@ -4038,7 +4047,7 @@
    "contexts": {}
   },
   "synths~": {
-   "hash": "70425f9e",
+   "hash": "2a958dd5",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -4129,9 +4138,9 @@
     "QCHAIN": 0,
     "COND": 1
    },
-   "built_hash": "7691240a",
+   "built_hash": "4274f39f",
    "sizes": {
-    "flash": 553420,
+    "flash": 553452,
     "ram": 91724,
     "pool": 254504,
     "ramtext": 29756
@@ -4139,7 +4148,7 @@
    "contexts": {}
   },
   "mots-config+ble-test~": {
-   "hash": "0d7080ad",
+   "hash": "1a4b5878",
    "cfg": {
     "ENG_ANALOG": 2,
     "A2_LADR": 1,
@@ -4237,9 +4246,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "08f66406",
+   "built_hash": "0e405d4b",
    "sizes": {
-    "flash": 649312,
+    "flash": 649340,
     "ram": 102984,
     "pool": 96448,
     "ramtext": 26136
@@ -4247,7 +4256,7 @@
    "contexts": {}
   },
   "mots-config+ble-full~": {
-   "hash": "30f1fbde",
+   "hash": "62417b13",
    "cfg": {
     "ENG_ANALOG": 2,
     "A2_LADR": 1,
@@ -4342,9 +4351,9 @@
     "GRIDS_LFO": 1,
     "GRIDS_VEL": 1
    },
-   "built_hash": "293df291",
+   "built_hash": "678a2d64",
    "sizes": {
-    "flash": 699140,
+    "flash": 699176,
     "ram": 100160,
     "pool": 66016,
     "ramtext": 24484
