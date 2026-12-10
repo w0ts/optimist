@@ -12,7 +12,7 @@
 #define OVERVIEW_LAST_VALUE_ROW 4u     /* the overview's rows from the top: 0 volume .. 4 chorus (the views), 5 mute, 6 solo, 7 nothing */
 #define OVERVIEW_MUTE_ROW 5u
 #define OVERVIEW_SOLO_ROW 6u
-#define MUTE_SOLO_ROWS 4u              /* the mute / solo screen: the lower four pad rows */
+#define MUTE_SOLO_ROWS 6u              /* the mute / solo / cue screen: the lower six pad rows, from the top mute 1-8, 9-16, solo 1-8, 9-16, cue 1-8, 9-16 */
 
 /* Launchpad 95's value maps (SubSelectorComponent.py), its 0..1 values on the Digitone's 0..127. Volume: 0 and the dB steps -42 -24 -18 -12 -6 0 +6 through its level_to_value
  * (0.1424 0.3066 0.40 0.55 0.70 0.85 1.0); the sends: SEND_VALUE_MAP; pan: PAN_VALUE_MAP (-1 -0.63 -0.32 0 0 0.32 0.63 1) as 0..127, the two middle pads the centre (64). The
@@ -39,6 +39,10 @@ void jlmx_init(struct jlmx *s)
 {
     memset(s, 0, sizeof *s);
     s->view = JLMX_OVERVIEW;
+    s->cue_tap_track = JLMX_NO_CUE_TAP;
+#if JLAPP_UNIT_RT
+    s->tracks = JLN_TRACKS;
+#endif
 }
 
 /* the value a fader view shows for a track, in place */
@@ -87,7 +91,7 @@ int jlmx_soloed(const struct jlmx *s, unsigned track) { return s->masks && track
 
 int jlmx_toggle(struct jlmx *s, unsigned track, int solo, uint32_t now_ms, struct jlmx_write *w)
 {
-    if (!s->masks || track >= 16u || JLN_NO_TRACK(track))
+    if (!s->masks || track >= 16u || JLN_NO_TRACK_OF(s, track))
         return 0;
     memset(w, 0, sizeof *w);
     toggle_mask(s, track, solo, w);
@@ -160,7 +164,10 @@ static int pan_lit(uint8_t v, unsigned row)
 
 /* The mute / solo screen (owner 2026-11-24: "make them on/off buttons for 16 tracks, both solo and mute, 4 rows"): both scene buttons 6 and 7 show it. The lower four pad rows
  * (y 3 .. 0), as the Digitone's trig keys lie, tracks 1-8 above 9-16: y 3 mute 1-8, y 2 mute 9-16, y 1 solo 1-8, y 0 solo 9-16. Whatever the bank. */
-static int is_mute_solo(uint8_t view) { return view == JLMX_MUTE || view == JLMX_SOLO; }
+static int is_mute_solo(uint8_t view) { return view == JLMX_MUTE || view == JLMX_SOLO || view == JLMX_CUE_VIEW; }
+
+/* the pair of rows a row of the screen is in: 0 mute, 1 solo, 2 cue (y 5 4 / 3 2 / 1 0) */
+static unsigned msc_group(uint8_t y) { return (MUTE_SOLO_ROWS - 1u - y) / 2u; }
 
 static unsigned mute_solo_track(uint8_t y, uint8_t x) { return (y & 1u ? 0u : JLMX_COLUMNS) + x; }
 
@@ -177,7 +184,7 @@ static void toggle_mask(struct jlmx *s, unsigned track, int solo, struct jlmx_wr
 int jlmx_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlmx_write *w)
 {
     unsigned track = s->bank * JLMX_COLUMNS + x;
-    if (!s->have || x >= JLMX_COLUMNS || y >= PAD_ROWS || JLN_NO_TRACK(is_mute_solo(s->view) ? mute_solo_track(y, x) : track))   /* (a pad past the unit's last track: nothing) */
+    if (!s->have || x >= JLMX_COLUMNS || y >= PAD_ROWS || JLN_NO_TRACK_OF(s, is_mute_solo(s->view) ? mute_solo_track(y, x) : track))   /* (a pad past the unit's last track: nothing) */
         return 0;
     memset(w, 0, sizeof *w);
     if (s->view == JLMX_OVERVIEW) {
@@ -186,9 +193,9 @@ int jlmx_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlm
             return 0;                  /* the value rows open a view (jlmx_open); the last row has no job */
         toggle_mask(s, track, r == OVERVIEW_SOLO_ROW, w);
     } else if (is_mute_solo(s->view)) {
-        if (y >= MUTE_SOLO_ROWS)
-            return 0;                  /* the screen is the lower four pad rows; the rest is dark */
-        toggle_mask(s, mute_solo_track(y, x), y < MUTE_SOLO_ROWS / 2u, w);
+        if (y >= MUTE_SOLO_ROWS || msc_group(y) == 2u)
+            return 0;                  /* the screen is the lower six pad rows, the rest is dark; the cue rows are jlmx_cue_press's */
+        toggle_mask(s, mute_solo_track(y, x), msc_group(y) == 1u, w);
     } else {                           /* a fader pad: held until its release (jlmx_release) */
         s->hold[x] = (struct jlmx_held){1, y, (uint8_t)track, s->view, now_ms};
         return 0;
@@ -197,6 +204,58 @@ int jlmx_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlm
     s->hold_ms = now_ms;
     return 1;
 }
+
+unsigned jlmx_pad_track(const struct jlmx *s, uint8_t x, uint8_t y)
+{
+    return is_mute_solo(s->view) ? mute_solo_track(y, x) : s->bank * JLMX_COLUMNS + x;
+}
+
+int jlmx_cued(const struct jlmx *s, unsigned track) { return track < JLN_TRACKS_OF(s) && (s->cue >> track) & 1u; }
+
+int jlmx_cue_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlmx_write *w)
+{
+    unsigned track = jlmx_pad_track(s, x, y);
+    int overview_row = s->view == JLMX_OVERVIEW && y == JLMX_CUE_ROW;
+    int screen_row = is_mute_solo(s->view) && y < MUTE_SOLO_ROWS && msc_group(y) == 2u;
+    if (x >= JLMX_COLUMNS || !(overview_row || screen_row) || JLN_NO_TRACK_OF(s, track))
+        return 0;
+    if (s->cue_tap_track != track || (uint32_t)(now_ms - s->cue_tap_ms) >= JLMX_CUE_TAP_MS) {   /* the first tap (or a slow one): only remembered */
+        s->cue_tap_track = (uint8_t)track;
+        s->cue_tap_ms = now_ms;
+        return 0;
+    }
+    s->cue_tap_track = JLMX_NO_CUE_TAP;   /* a third tap starts afresh */
+    if (s->cue_unit) {                 /* the Digitone cues one track: the cued one off, else this one */
+        s->cue = jlmx_cued(s, track) ? 0u : 1u << track;
+        s->cue_mode = s->cue ? 1u : 0u;
+        s->cue_held = 1;
+        s->cue_hold_ms = now_ms;
+    } else {
+        s->cue ^= 1u << track;
+    }
+    memset(w, 0, sizeof *w);
+    w->kind = JLMX_WRITE_CUE;
+    w->mask = (uint16_t)s->cue;
+    w->value = w->mask ? 1u : 0u;
+    return 1;
+}
+
+void jlmx_set_cue_unit(struct jlmx *s, uint8_t mode, uint16_t mask, uint32_t now_ms, int ack)
+{
+    if (!s->cue_unit) {                /* the first word of the Digitone's: from here its cue is the truth */
+        s->cue_unit = 1;
+        s->cue_held = 0;
+    }
+    if (ack)
+        s->cue_held = 0;
+    else if (s->cue_held && (uint32_t)(now_ms - s->cue_hold_ms) < JLMX_CUE_HOLD_MS)
+        return;
+    s->cue_held = 0;
+    s->cue = mask;
+    s->cue_mode = mode;
+}
+
+void jlmx_cue_unit_off(struct jlmx *s) { s->cue_unit = 0; }
 
 static void value_write(struct jlmx *s, uint8_t track, uint8_t view, uint8_t v, struct jlmx_write *w)
 {
@@ -314,13 +373,19 @@ static uint8_t column_colour(const struct jlmx *s, unsigned track, unsigned row,
     int lit;
     if (is_mute_solo(s->view)) {
         unsigned of = mute_solo_track((uint8_t)row, (uint8_t)(track % JLMX_COLUMNS));
-        return row >= MUTE_SOLO_ROWS || JLN_NO_TRACK(of) ? 0 : mute_solo_colour(s, of, row < MUTE_SOLO_ROWS / 2u);   /* (past the unit's last track: dark) */
+        if (row >= MUTE_SOLO_ROWS || JLN_NO_TRACK_OF(s, of))
+            return 0;                  /* (past the unit's last track: dark) */
+        if (msc_group((uint8_t)row) == 2u)
+            return jlmx_cued(s, of) ? JLMX_COLOR_CUE : JLMX_COLOR_NOCUE;
+        return mute_solo_colour(s, of, msc_group((uint8_t)row) == 1u);
     }
-    if (JLN_NO_TRACK(track))
+    if (JLN_NO_TRACK_OF(s, track))
         return 0;
     if (s->view == JLMX_OVERVIEW) {    /* a value row opens its fader screen, in that fader's colour (Launchpad 95: Mixer.Volume / Pan / Sends, all MINT); then mute, solo */
         if (r <= OVERVIEW_LAST_VALUE_ROW)
             return VIEW_COLOUR[0][r];
+        if (row == JLMX_CUE_ROW)
+            return jlmx_cued(s, track) ? JLMX_COLOR_CUE : JLMX_COLOR_NOCUE;
         return r == OVERVIEW_MUTE_ROW || r == OVERVIEW_SOLO_ROW ? mute_solo_colour(s, track, r == OVERVIEW_SOLO_ROW) : 0;
     }
     if (h->on && h->track == track && h->view == s->view && h->y == row) {   /* the held pad: its hold colour, one more every JLMX_HOLD_STEP_MS */
@@ -343,7 +408,9 @@ uint8_t jlmx_scene_colour(const struct jlmx *s, uint8_t idx)
     int on = s->view == idx;
     if (idx <= JLMX_CHR)
         return on ? (idx >= JLMX_DEL ? JLMX_COLOR_SEND_ON : VIEW_COLOUR[0][idx]) : VIEW_COLOUR[1][idx];   /* its fader's colour, full or third; the sends: the owner's own pair */
-    on = is_mute_solo(s->view);        /* scene buttons 6 and 7 are the same screen: both bright while it is shown */
+    on = is_mute_solo(s->view);        /* scene buttons 6, 7 and 8 are the same screen: all bright while it is shown */
+    if (idx == JLMX_CUE_VIEW)
+        return on ? JLMX_COLOR_CUE : JLMX_COLOR_NOCUE;
     if (idx == JLMX_MUTE)
         return on ? JLMX_COLOR_UNMUTED : JLMX_COLOR_MUTED;
     if (idx == JLMX_SOLO)

@@ -5,6 +5,8 @@ builder's USB_CONSOLE; firmware/src/io/console.c, the release's fm1base/optimist
 
   tools/builder/venv/bin/python tools/fm1_console.py status dbg [--port PORT]
   tools/builder/venv/bin/python tools/fm1_console.py --midi status reboot [--port FM1-620C]
+  tools/builder/venv/bin/python tools/fm1_console.py --net IP|find usbh   (the same SysEx over the Wi-Fi: WIFI_REMOTE,
+                                                                          tools/fm1_net.py)
 
 Two ways in: the serial port (FELUCCA_CDC, a build without USB audio), or --midi: SysEx on the USB MIDI port
 (FELUCCA_CON_MIDI, every console build, with USB audio too): a line F0 7D 46 43 'l' <ASCII> F7, the reply in
@@ -21,7 +23,7 @@ READ_ONLY = ("status", "dbg", "boot", "crash", "help", "keys", "keylog", "bletri
              "tabbench", "membench", "far",
              "sd", "sd pins", "sd pins 7", "sd pins 8", "sd pins 9", "sd pins 10",
              "sd bench", "sd stream", "sd rec", "sd rec 5000", "sd rec stop", "sd diag", "sd speed", "sd index",
-             "wifiup", "wifiscan", "wifidata")   # (sd bench, sd rec: they read and write the
+             "wifiup", "wifiscan", "wifidata", "usbh", "usbh log", "usbh log clear", "usbh cue", "usbh cue clear", "usbh share") + tuple("usbh share %d" % k for k in range(10))   # (sd bench, sd rec: they read and write the
                                                      # SD card only (a bench file, a take in Optimist/Record), never the FM-1's flash)   # (sd pins: the LCD's lines held one at a
                                                      # time for a multimeter; GPIO only, nothing written)   # (far: the far probe reads a constant and calls a function past 0x93000)
                                                      # (wifiup brings the Wi-Fi side up; wifidata listens after wifijoin)
@@ -41,7 +43,14 @@ def serial_ports() -> list[str]:
 class MidiConsole:
     """the console as SysEx on the FM-1's USB MIDI port"""
 
-    def __init__(self, want: str | None) -> None:
+    def __init__(self, want: str | None, net: str | None = None) -> None:
+        self.frames: list[list[int]] = []
+        if net:                                                   # over the Wi-Fi: fm1_net's stand-ins for rtmidi's ports
+            import fm1_net
+            link = fm1_net.NetLink(fm1_net.resolve(net))
+            self.mi, self.mo, self.name = fm1_net.NetIn(link), fm1_net.NetOut(link), f"net {link.ip}"
+            self.mi.set_callback(self._take)
+            return
         try:
             import rtmidi
         except ImportError:
@@ -112,12 +121,13 @@ def main(argv=None):
     ap.add_argument("--port", help="serial: the console's port (default: the first USB device 0x1209); --midi: a part of the "
                     "FM-1's MIDI port name (FM1-620C)")
     ap.add_argument("--midi", action="store_true", help="over USB MIDI (SysEx): works beside USB audio")
+    ap.add_argument("--net", help="over the Wi-Fi: the FM-1's address, or find (a build with WIFI_REMOTE)")
     a = ap.parse_args(argv)
     refused = [c for c in a.commands if c not in READ_ONLY + ALSO and not c.startswith(("sd ls", "sd cat ", "sd diag", "sd stats", "sd irq", "sd clock "))]   # (reads; sd irq N picks the reader, sd clock N remounts at N)
     if refused:
         raise SystemExit("fm1_console: refused (not read-only): " + ", ".join(refused))
-    if a.midi or (not a.port and not _have_serial_port()):
-        con = MidiConsole(a.port if a.midi else None)
+    if a.net or a.midi or (not a.port and not _have_serial_port()):
+        con = MidiConsole(a.port if a.midi else None, a.net)
         try:
             for cmd in a.commands:
                 print(con.ask(cmd))

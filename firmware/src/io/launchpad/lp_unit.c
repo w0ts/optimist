@@ -529,7 +529,7 @@ static void lu_transport(uint32_t play)          /* the panel's PLAY / STOP requ
     else if (!play && song.playing)
         transport_req = 2;
 }
-#if FELUCCA_PATTERNS && JLAPP_CLIPS
+#if FELUCCA_PATTERNS && (JLAPP_CLIPS || JLAPP_UNIT_RT)   /* (run time: the FM-1 unit has its clips, jlunit_fm1) */
 static uint8_t lu_slot_of(uint32_t v) { return v < PAT_N ? (uint8_t)v : v == PAT_STOP ? JLCL_STOP : JLCL_NONE; }
 static uint32_t lu_clips(struct jlcl_track t[JLCL_TRACKS])   /* each track's playing, queued and stored patterns; the scenes stored */
 {

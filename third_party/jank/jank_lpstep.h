@@ -85,6 +85,7 @@
 enum jlst_kind { JLST_MELODIC, JLST_DRUM };
 enum jlst_say { JLST_SAY_NONE, JLST_SAY_CHORD_FULL, JLST_SAY_NO_CHORD_EDIT };   /* what jlst.say asks the app to say: CHORD FULL, NO CHORD EDIT */
 #define JLST_COLOR_CHORD 53u           /* PINK: a key whose note the held step holds */
+#define JLST_NOTES_AFTER_MS 80u        /* a key's write is read back (STEP NOTES) this long after it: the Digitone applies a write at its next UI pass, the STEPS read after a write goes at 60 ms */
 
 struct jlst {
     uint8_t kind;                      /* enum jlst_kind */
@@ -107,11 +108,14 @@ struct jlst {
     uint32_t refuse_ms;                /* a loop range was refused at refuse_ms (refuse_on): its two pads flash RED for JLST_REFUSE_MS */
     uint8_t refuse_on, refuse_a, refuse_b;
     uint32_t pages_ms;                 /* the last page accepted */
+    uint8_t stale;                     /* a pushed note played on a step the held page shows without a trig: the page is old, read it again (jlst_take_stale) */
 #if JLAPP_CHORD_STEP
     uint8_t hold_on;                   /* the chord gesture: a step pad of the melodic mode is held (hold_k: its pad, 0..31, hold_step: its step, absolute) */
     uint8_t hold_k, hold_step;
     uint32_t hold_ms;                  /* when it was pressed */
     uint8_t hold_keys;                 /* the keys that edited the step this hold (0: a let go step is a plain press) */
+    uint8_t notes_due;                 /* the held step's notes are to be read (STEP NOTES): at the hold's start and JLST_NOTES_AFTER_MS after each key; taken by jlst_take_notes_due */
+    uint32_t notes_at;                 /* ... not before this time */
     uint8_t say;                       /* a message the app says and clears (enum jlst_say) */
 #endif
     uint32_t edit_ms;                  /* a press changed pg at edit_ms (edit_on) */
@@ -151,7 +155,11 @@ struct jlst_ctx {
     uint8_t mute_held;                 /* the Mute scene button is held (jank_lpapp.h): a step pad press mutes that step (JLAPP_ACT_STEP_MUTE) instead of toggling its trig */
     uint32_t mute;                     /* bit t: jank's track t is muted: its pad shows JLST_COLOR_MUTED (the unit's masks, jlapp_set_masks / the Digitone's MIXER) */
     uint8_t chord_add;                 /* the unit can add a note to a step's chord (JDL_STEP_ADD: the FM-1 always, the Digitone while jdl.chord_ok): else a hold's later keys are ignored */
+    uint8_t step_mute;                 /* the unit mutes a step (JLAPP_STEP_MUTE and the Digitone has not refused STEP MUTE: jlapp_set_step_mute): else a step pad press with Mute held does nothing */
     uint8_t deleting;                  /* the Delete scene button is held (owner 2026-11-24): a step pad press clears that step, whatever it held, and never sets one */
+#if JLAPP_UNIT_RT
+    uint8_t chord_max;                 /* the unit's chord size (struct jlunit; else JLAPP_CHORD_MAX) */
+#endif
 };
 
 void jlst_init(struct jlst *s, enum jlst_kind kind);
@@ -177,9 +185,16 @@ void jlst_set_loop(struct jlst *s, uint8_t start, uint8_t len, uint32_t now_ms);
 size_t jlst_wanted(const struct jlst *s, uint8_t pages[JLST_WANT_MAX]);
 /* 1 while a page to show is missing or belongs to another track than `track` (it was just switched): the firmware then reads at once, not at its next tick */
 int jlst_urgent(const struct jlst *s, uint8_t track);
+int jlst_take_stale(struct jlst *s);   /* 1 once after a pushed note showed the held page is old (the Digitone changed a step): the unit reads the pages now */
 /* a page the Digitone answered (jdl_take_page); `track` is the current track: a page of another track is dropped. The steps on the pads are the previous track's until
  * its pages come (jlst_frame draws them for JLST_STALE_MS), but a press only acts on pages of the current track */
 void jlst_on_page(struct jlst *s, uint8_t track, const struct jdl_page *pg, uint32_t now_ms);
+/* The chord gesture's own read (STEP NOTES, 74): 1 once when the held step's notes are to be read now (at the start of the hold, and JLST_NOTES_AFTER_MS after each key; *step = the step, absolute),
+ * else 0; never periodic. jlst_on_step_notes: the Digitone's answer for `track` (the current one): all of the held step's notes (the pads then light every one PINK, and a key edits that list). An answer
+ * for another step, after the hold ended, or while a newer read is due (it is older than the last key) is dropped */
+struct jdl_step_notes;
+int jlst_take_notes_due(struct jlst *s, uint32_t now_ms, uint8_t *step);
+void jlst_on_step_notes(struct jlst *s, uint8_t track, const struct jdl_step_notes *sn);
 /* a pushed note of the current track played step `step` (absolute, 0..127) */
 void jlst_on_push(struct jlst *s, uint8_t track, uint8_t step, uint32_t now_ms);
 /* The playhead (owner 2026-11-24: like Launchpad 95's, on the step rows): Jank is the clock, so it knows where the sequencer is: tick16 = the session's beat x 4 (sixteenth
@@ -189,7 +204,7 @@ void jlst_set_clock(struct jlst *s, int running, uint32_t tick16);
 /* The Digitone's own MIDI transport (owner 2026-11-24: "the playhead is not shown" when the sequencer was started on the Digitone, not from Jank): a real-time byte it sent
  * (0xFA Start, 0xFB Continue, 0xFC Stop, 0xF8 clock). While its clock ticks the playhead follows IT (6 ticks a sixteenth from its Start), whoever started it; else Jank's
  * session beat (jlst_set_clock). Read-only and channel-free: real-time bytes carry no channel. */
-#if !JLAPP_CLIPS                       /* (jank's: the Digitone's clock) */
+#if JLAPP_HAS_DN2                      /* (jank's: the Digitone's clock) */
 void jlst_on_rt(struct jlst *s, uint8_t byte, uint32_t now_ms);
 #endif
 

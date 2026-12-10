@@ -19,7 +19,17 @@ for b in jank_lpunit.h jank_lpstr.h jank_lpact.h jank_lpapp_int.h jank_dn2live.h
     cp "$src/core/$b" "$dst/$b"
     n=$((n + 1))
 done
-for b in jank_lpsess.c jank_lpsess.h jank_lpsessapp.c jank_lpout.c jank_lpout.h jank_lptrans.c jank_lptrans.h jank_lpprefs.c jank_lpprefs.h; do   # (an older copy's: not used any more)
+# The Digitone II's side, for LAUNCHPAD_DN2 (one core, the unit chosen at run time: JLAPP_UNIT_RT; the Session + scene switch;
+# the Digitone adapter and its live channel): taken when the jank checkout has them (an older jank has not)
+for b in jank_lpscales_dn2.c jank_lpscales_dn2.h jank_lpsess.c jank_lpsess.h jank_lpsessapp.c jank_lptrans.c jank_lptrans.h \
+         jank_lpout.c jank_lpout.h jank_lpswitch.c jank_lpswitch.h jank_lpdn2.c jank_lpdn2.h jank_dn2live.c jank_dn2rpc.c jank_dn2rpc.h \
+         jank_dn2live9.c jank_dn2menu.c jank_dn2menu.h jank_oled.h jank_oled_text.h; do   # (LINK MODE, 2026-12-05: the Digitone's PLAY / STOP ask the FM-1, as with jank)
+    if [ -f "$src/core/$b" ]; then
+        cp "$src/core/$b" "$dst/$b"
+        n=$((n + 1))
+    fi
+done
+for b in jank_lpprefs.c jank_lpprefs.h; do   # (an older copy's: not used any more)
     rm -f "$dst/$b"
 done
 rev=$(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo unknown)

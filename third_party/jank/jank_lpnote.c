@@ -21,6 +21,9 @@ void jln_init(struct jln *s)
     s->track = 0;
     s->layout = JLN_DIATONIC;
     s->horizontal = 1;
+#if JLAPP_UNIT_RT
+    s->tracks = JLN_TRACKS;
+#endif
 }
 
 void jln_set_layout(struct jln *s, enum jln_layout l)
@@ -49,7 +52,7 @@ void jln_set_octave(struct jln *s, unsigned octave)
 
 void jln_track_step(struct jln *s, int dir)
 {
-    if (dir > 0 && s->track + 1u < JLN_TRACKS)
+    if (dir > 0 && s->track + 1u < JLN_TRACKS_OF(s))
         s->track++;
     else if (dir < 0 && s->track > 0)
         s->track--;

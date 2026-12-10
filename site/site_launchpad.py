@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The Ableton Link + Launchpad X pages (webapp/launchpad/): Link and jank, and a Novation Launchpad X that plays and edits the FM-1 through its USB host. A tab of its own, as
+"""The Ableton Link + Launchpad pages (webapp/launchpad/): Link and jank, and a Novation Launchpad that plays and edits the FM-1 through its USB host. A tab of its own, as
 dn2-wishes' controller pages are: one page a part, each with the shared header (the Launchpad tab current) and its own row of
 links under it (nav.manual).
 
@@ -15,11 +15,11 @@ FRAGMENTS = HERE / "launchpad"
 
 # (output file, fragment, sub-navigation label, page title): the first is the tab's front page
 PARTS = (
-    ("index.html", "about", "About", "Ableton Link + Launchpad X"),
-    ("link.html", "link", "Ableton Link and jank", "Ableton Link + Launchpad X · Ableton Link and jank"),
-    ("buttons.html", "buttons", "Launchpad X", "Ableton Link + Launchpad X · Launchpad X"),
-    ("setup.html", "setup", "Launchpad setup", "Ableton Link + Launchpad X · Launchpad setup"),
-    ("hardware.html", "hardware", "Hardware", "Ableton Link + Launchpad X · Hardware"),
+    ("index.html", "about", "About", "Ableton Link + Launchpad"),
+    ("link.html", "link", "Ableton Link and jank", "Ableton Link + Launchpad · Ableton Link and jank"),
+    ("buttons.html", "buttons", "Pads and buttons", "Ableton Link + Launchpad · Pads and buttons"),
+    ("setup.html", "setup", "Launchpad setup", "Ableton Link + Launchpad · Launchpad setup"),
+    ("hardware.html", "hardware", "Hardware", "Ableton Link + Launchpad · Hardware"),
 )
 
 STYLE = """nav.manual { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 14px; font-size: 14px; margin: 0 0 var(--sp-3); }

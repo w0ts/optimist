@@ -6047,7 +6047,7 @@
     "bit": 458,
     "default": 0,
     "parent": "USB_HOST",
-    "desc": "With LAUNCHPAD: a Launchpad and an Elektron Digitone II on the same powered hub at once (the FM-1's USB port has one device address, so the two take turns on it). The Launchpad plays the FM-1; the Digitone gets the FM-1's MIDI out and its clock as soon as it is seen, whatever CLOCK OUT says. The release only. Off by default.",
+    "desc": "With LAUNCHPAD: a Launchpad and an Elektron Digitone II on the same powered hub at once (the FM-1's USB port has one device address, so the two take turns on it). The Launchpad plays and edits either: Session held + scene 1 the FM-1, + scene 2 the Digitone (its live control: dn2-wishes, REMOTE CONTROL ON). The Digitone gets the FM-1's clock and start / stop whatever CLOCK OUT says (LINK MODE: on Link's bar). Its audio both ways: the FM-1's sound to the Digitone over USB, the Digitone's cue on the FM-1's output. Known: a click on the switch. The release only. Off by default.",
     "experimental": false,
     "notice": "",
     "off_warning": "",

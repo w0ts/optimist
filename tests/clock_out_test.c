@@ -108,6 +108,7 @@ static void reset(uint32_t on, uint32_t sync, int32_t bpm)
     memset(&co, 0, sizeof co);
     clko_on = (uint8_t)on;
     clko_started = 0;
+    clko_host_go = 0;
     T = 1e6;
     next_tick = 0;
     nout = non = 0;
@@ -288,6 +289,30 @@ static void t_restart(void)
           "a restart while playing: FA again, then the downbeat's F8");
 }
 
+/* LINK MODE's Start for the Digitone alone (clock_out.c clko_host_go, asked by io/launchpad/launchpad.c while the FM-1 plays): asked mid-bar, ONE FA
+ * at the next bar line, right before that tick's F8 (96 F8 after the downbeat's: 4 beats); a stop drops one still waiting */
+static void t_host_go(void)
+{
+    uint32_t fa0, fa1;
+    reset(1, SYNC_INT, 120);
+    transport_req = 1;
+    run_ms(700);                                   /* (playing, 1.4 beats in: the next bar line is 2 s after the start) */
+    sends_until(T);
+    fa0 = find(0xFAu, 0);
+    clko_host_go = 1;
+    run_ms(2000);
+    sends_until(T);
+    fa1 = find(0xFAu, fa0 + 1u);
+    check(fa0 < nout && fa1 < nout && fa1 + 1u < nout && st_of(fa0 + 1u) == 0xF8u && count(0xF8u, fa0, fa1) == 96u && st_of(fa1 + 1u) == 0xF8u &&
+              count(0xFAu, fa1 + 1u, nout) == 0u && !clko_host_go,
+          "a Start for the Digitone alone (LINK MODE): one FA on the next bar line, 96 F8 after the downbeat's, then that bar's F8");
+    clko_host_go = 1;
+    transport_req = 2;
+    run_ms(50);
+    sends_until(T);
+    check(!clko_host_go && !song.playing, "a stop drops the Digitone's Start still waiting for its bar line");
+}
+
 /* an external clock on src (USB / TRS) at bpm: F8s timestamped as they arrive (queued with the input, as usb.c and
  * midi_uart.c do), FA after 2 beats; or F2 + FB (continue at 16th 4) */
 static double present_t;                          /* when the source became the one followed */
@@ -440,6 +465,7 @@ int main(void)
     t_change();
     t_swing();
     t_restart();
+    t_host_go();
     t_ext();
     t_cont_mid();
     printf("clkout: %s\n", fails ? "FAILED" : "all checks ok");

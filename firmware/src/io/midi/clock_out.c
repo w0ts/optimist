@@ -34,6 +34,9 @@ static uint8_t clko_on;
 /* a synth on the USB host (a Digitone II beside a Launchpad, the User 2026-12-04: "if we detect dn2 we automatically send
  * midi clock to it"): the clock goes to USB whatever CLK OUT says, which stays as it was (not stored) */
 static volatile uint8_t clko_host;
+/* LINK MODE (io/launchpad/launchpad.c, as jank's JDM_SESSION_USB_START): the Digitone asked to start while the FM-1 already plays: an FA to USB alone
+ * at the FM-1's next bar line (4 beats), before that tick's F8. Cleared once sent, or by a stop */
+static volatile uint8_t clko_host_go;
 static struct {
     uint32_t ph;           /* units into the current tick at the last block's end (stopped: the free-running clock) */
     uint32_t skip;         /* units from the block's start before an F8 may go (a continue: to its 16th) */
@@ -104,8 +107,11 @@ static void clko_block(uint32_t n, uint32_t adv, uint32_t ext)
         co.live = 0;
         co.play = song.playing;
         clko_started = 0;
+        clko_host_go = 0;
         return;
     }
+    if (!song.playing)
+        clko_host_go = 0;                                 /* (a Start for the bar line: only while playing) */
     if (!song.playing) {
         adv = n * (uint32_t)song.g[G_BPM];                /* stopped: a clock of its own at the tempo shown */
         ph = co.ph;                                       /* (just stopped: on from where the transport was) */
@@ -133,6 +139,7 @@ static void clko_block(uint32_t n, uint32_t adv, uint32_t ext)
     if (song.playing && (clko_started || !co.play)) {
         uint32_t per = (uint32_t)(((uint64_t)FAST_CALL(seqev, sy_div)((uint64_t)SY_TICK_U * n << 8, span) * SY_TPS_Q8) >> 16);
         int32_t k0 = clko_start(beat, pos, base, per);
+        clko_host_go = 0;                                 /* (the FM-1's own start: its FA reaches the Digitone too) */
         if (k0 <= 0)
             k = k0;                                       /* (the first F8 just behind: at the block's start) */
         co.skip = k0 > 0 ? (uint32_t)k0 : 0u;             /* (ahead: none before it) */
@@ -145,8 +152,16 @@ static void clko_block(uint32_t n, uint32_t adv, uint32_t ext)
     for (; k < (int32_t)adv; k += (int32_t)SY_TICK_U) {
         int32_t d = k + lead;                             /* units after the block's first sample */
         uint32_t q8 = lead_q8 + (d > 0 ? FAST_CALL(seqev, sy_div)((uint64_t)(uint32_t)d * n << 8, span) : 0u);
+        uint32_t due = base + (uint32_t)(((uint64_t)q8 * SY_TPS_Q8) >> 16);
+        if (clko_host_go && song.playing && k >= 0) {
+            uint32_t u = (beat & 3u) * BEAT_U + pos + (uint32_t)k;   /* this tick's place in the bar (< 6 beats: no divide) */
+            if ((u == 0u || u == 4u * BEAT_U) && clko_usb()) {
+                rt_out_push(due, CO_RT(0xFAu));           /* the bar line: the Digitone starts here, its first F8 next */
+                clko_host_go = 0;
+            }
+        }
         if (!co.skip || k >= (int32_t)co.skip)
-            FAST_CALL(seqev, clko_emit)(base + (uint32_t)(((uint64_t)q8 * SY_TPS_Q8) >> 16), CO_F8);
+            FAST_CALL(seqev, clko_emit)(due, CO_F8);
     }
     co.skip = co.skip > adv ? co.skip - adv : 0u;
     co.ph = (ph + adv) % SY_TICK_U;

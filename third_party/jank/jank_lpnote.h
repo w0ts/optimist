@@ -30,6 +30,9 @@ struct jln {
     uint8_t absolute;
     uint8_t horizontal;                /* a row is a run of scale steps (chords: a column is) */
     uint8_t track;                     /* the DN2 track the pads play on, 0..15 */
+#if JLAPP_UNIT_RT
+    uint8_t tracks;                    /* the unit's tracks (JLN_TRACKS_OF): jln_init sets JLN_TRACKS, the unit's own is copied in by jlapp_init */
+#endif
 };
 
 struct jln_pad {

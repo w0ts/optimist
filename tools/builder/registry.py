@@ -1570,9 +1570,11 @@ _add("LAUNCHPAD_DN2", "FELUCCA_LAUNCHPAD_DN2", "Launchpad and a Digitone II toge
      default=0, parent="USB_HOST", target_only=True,
      tested="run on an FM-1 with a Launchpad X and a Digitone II running dn2-wishes",
      desc="With LAUNCHPAD: a Launchpad and an Elektron Digitone II on the same powered hub at once (the FM-1's USB "
-          "port has one device address, so the two take turns on it). The Launchpad plays the FM-1; the Digitone gets "
-          "the FM-1's MIDI out and its clock as soon as it is seen, whatever CLOCK OUT says. The release only. Off by "
-          "default.")
+          "port has one device address, so the two take turns on it). The Launchpad plays and edits either: Session "
+          "held + scene 1 the FM-1, + scene 2 the Digitone (its live control: dn2-wishes, REMOTE CONTROL ON). The "
+          "Digitone gets the FM-1's clock and start / stop whatever CLOCK OUT says (LINK MODE: on Link's bar). Its "
+          "audio both ways: the FM-1's sound to the Digitone over USB, the Digitone's cue on the FM-1's output. Known: "
+          "a click on the switch. The release only. Off by default.")
 
 # Where each engine's hot code runs (the user, 2026-10-29): the engine's item is a choice, off / on (its render path
 # from the XIP flash, through the flash cache) / on, code in RAM (RAM code: out of the cache's way, its bytes taken from

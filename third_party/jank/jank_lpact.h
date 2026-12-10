@@ -34,6 +34,7 @@ enum jlapp_act_kind {
     JLAPP_ACT_STEP_MUTE,               /* Mute held + a step pad (JLAPP_STEP_MUTE units only: the FM-1): track, step (0..127): toggle that step's mute (its notes stay, it does not play; a drum lane's hit, the lane being `track`) */
     JLAPP_ACT_REC_RING,                /* Record HELD (JLAPP_RECHOLD_UNIT units only: the FM-1): vel = 1 the ring starts (the unit undoes the tap's arm and draws the panel's ring for `track`), 0 it is cancelled (let go before its end) */
     JLAPP_ACT_REC_CLEAR,               /* ... held to the ring's end: the unit clears what the panel's REC ring clears for `track` (one undo level) */
+    JLAPP_ACT_CUE,                     /* the Mixer overview's cue row (tap, release, tap again): the whole new cue mask = note (low byte) | step << 8, vel = the mode (1 dim, 0 off) (CUE SET, 76: sent only to a protocol 14 Digitone, written to its spec, untested on hardware; docs/launchpad.md) */
     JLAPP_ACT_GRID                     /* scene 3 (JLAPP_GRID units only: the FM-1): track = the current track, note = the step division the track gets (enum jlapp_grid: 0 1/4, 1 1/8, 2 1/16, 3 1/32); the drum track's lanes share the drum track's */
 };
 
@@ -58,6 +59,9 @@ struct jlapp_recent {
 #define JLAPP_RECENT 32u               /* pushed notes remembered for the lights */
 /* a note of `track` (and this pitch, unless note < 0) among the n recent ones that the Digitone played in the last JLAPP_PUSH_LIGHT_MS */
 int jlapp_played(const struct jlapp_recent *r, unsigned n, uint32_t now_ms, uint8_t track, int note);
+/* how many ms until the first of the n recent notes' lights ends (1..JLAPP_PUSH_LIGHT_MS), 0 when none is lit: the task wakes exactly then to take the light off (it
+ * used to sleep up to 100 ms between redraws, so a light meant for 150 ms lasted 150 to 250) */
+uint32_t jlapp_next_fade_ms(const struct jlapp_recent *r, unsigned n, uint32_t now_ms);
 /* a TRACK_OFF act for each bit of *held (track pads that are down), cleared, at most max; returns how many */
 size_t jlapp_tracks_off(uint16_t *held, struct jlapp_act *out, size_t max);
 #endif

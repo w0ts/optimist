@@ -33,3 +33,8 @@ int jls_index_of(const struct jln_scale *s)
     return s >= jls_list && s < jls_list + JLS_COUNT ? (int)(s - jls_list) : -1;
 }
 unsigned jls_mask(unsigned i) { return i < JLS_COUNT ? SCALE_MASK[i] : 0u; }
+#if JLAPP_UNIT_RT                                /* the FM-1 as one of two units (FELUCCA_LAUNCHPAD_DN2: jank_fm1.h) */
+static const struct jls_table JLS_TABLE_FM1 = {jls_get, jls_index_of, JLS_COUNT, JLS_MAJOR, JLS_MINOR, JLS_MINOR_PENTATONIC,
+                                               JLS_MAJOR_PENTATONIC, JLS_MELODIC_MINOR, JLS_HARMONIC_MINOR};
+const struct jlunit jlunit_fm1 = {15u, 1, 1, 1, 4u, &JLS_TABLE_FM1};   /* 15 tracks, the clips, UNDO, Record held's ring, 4-note chords */
+#endif

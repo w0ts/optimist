@@ -20,6 +20,24 @@
 #include "../../../../third_party/jank/jank_lpstep.c"
 #include "../../../../third_party/jank/jank_lpclips.c"
 #include "../../../../third_party/jank/jank_lpapp.c"
+#if JLAPP_UNIT_RT                                /* (LAUNCHPAD_DN2: the core's run-time unit also builds the Digitone's Session page and transport) */
+#include "../../../../third_party/jank/jank_lpsess.c"
+#include "../../../../third_party/jank/jank_lpsessapp.c"
+#include "../../../../third_party/jank/jank_lptrans.c"
+#endif
+#if FELUCCA_LAUNCHPAD_DN2                        /* the Launchpad drives the FM-1 or a Digitone II: Session + scene 1 / scene 2 (the User 2026-12-04) */
+#include "../../../../third_party/jank/jank_lpscales_dn2.c"
+#include "../../../../third_party/jank/jank_lpswitch.c"
+#include "../../../../third_party/jank/jank_lpout.c"
+#include "../../../../third_party/jank/jank_dn2rpc.c"
+#include "../../../../third_party/jank/jank_dn2live.c"
+#include "../../../../third_party/jank/jank_dn2live9.c"   /* (LINK MODE and its requests: jank_fm1.h JDL_STAGE9) */
+#include "../../../../third_party/jank/jank_dn2menu.c"    /* (LINK MODE's rules, jdm_*: what a request is answered and does) */
+#include "../../../../third_party/jank/jank_lpdn2.c"   /* (the Digitone side: its live control, the reads, the acts) */
+static int lp_dn2_room(void);                    /* the platform's (ui/opt_launchpad.h; the tests' own): packets the Digitone's ring takes now */
+static void lp_dn2_tx(uint32_t pkt);             /* one USB-MIDI packet to it */
+static int lp_link_beat(int64_t *ub, int32_t *mpb);   /* the platform's: Link's session beat now (micro-beats) and tempo (us a beat); 0 not running */
+#endif
 #endif
 #include "lp_unit.c"
 #if FELUCCA_LAUNCHPAD
@@ -41,7 +59,19 @@ static struct {
     uint8_t up, init, programmer_pending, setup_pending, tries;
     uint32_t try_at, settle_at, refresh_at, news_ms;
     uint8_t sel_seen, playing_seen, scale_seen, root_seen;
+#if FELUCCA_LAUNCHPAD_DN2
+    struct jlapp dn2;                            /* the Digitone II as the core's unit 1 (its own state, kept across a switch) */
+    struct jlsw sw;                              /* the switch between the two (jank_lpswitch.h) */
+    uint8_t dn2_up;                              /* the Digitone is on the USB host */
+    uint8_t units_init;
+    struct jlpd2 d2;                             /* its live control and reads (jank_lpdn2.h) */
+#endif
 } lp;
+#if FELUCCA_LAUNCHPAD_DN2
+#define LP_ACTS_MAX JLSW_ACTS_MAX
+#else
+#define LP_ACTS_MAX JLAPP_ACTS_MAX
+#endif
 
 static void lp_send(const uint8_t *b, size_t n)  /* n bytes of packets for the Launchpad (whole or not at all: a cut SysEx is lost) */
 {
@@ -200,6 +230,138 @@ static void lp_messages(void)
     if (jlapp_take_message(&lp.app, m, sizeof m))
         ui_lpmsg(m);                             /* (full screen in the large face, about 1 s: ui/optimist/op_state.c) */
 }
+#if FELUCCA_LAUNCHPAD_DN2
+static void lp_dn2_act(const struct jlapp_act *a)   /* the Digitone's act: to its live channel (jank_lpdn2) */
+{
+    jlpd2_act(&lp.d2, a, fm1_ms);
+}
+static size_t lpd_room(void *ctx) { int n = lp_dn2_room(); (void)ctx; return n > 0 ? (size_t)n : 0u; }
+static void lpd_send(void *ctx, const uint8_t *b, size_t n)
+{
+    size_t i;
+    (void)ctx;
+    for (i = 0; i + 4u <= n; i += 4u)
+        lp_dn2_tx((uint32_t)b[i] | (uint32_t)b[i + 1] << 8 | (uint32_t)b[i + 2] << 16 | (uint32_t)b[i + 3] << 24);
+}
+static void lpd_session(void *ctx, enum jlpd2_session r)   /* the FM-1 leads (the User 2026-12-04): the Digitone's start / stop is the FM-1's */
+{
+    (void)ctx;
+    if (r == JLPD2_SESSION_TOGGLE)
+        lu_transport(!song.playing);
+    else if (r == JLPD2_SESSION_START || r == JLPD2_SESSION_STOP)
+        lu_transport(r == JLPD2_SESSION_START);
+}
+static int lpd_peers(void *ctx) { (void)ctx; return 1; }   /* (the host leads the transport: the start / stop scene asks the FM-1) */
+static int lpd_playing(void *ctx) { (void)ctx; return song.playing != 0; }
+static int lpd_beat16(void *ctx, uint32_t now, uint32_t *t) { (void)ctx, (void)now, (void)t; return 0; }
+static int lpd_screen(void *ctx, const char *m) { (void)ctx; ui_lpmsg(m); return 1; }   /* (the FM-1's screen only, the User 2026-12-04) */
+/* LINK MODE, as with jank (the User 2026-12-05: "this worked perfectly with dn2 + jank"; jank's firmware/main/usb_lpmenu.c, its LINK part; the rules are
+ * jank_dn2menu.h's jdm_*): while the FM-1 follows Link, the Digitone's PLAY / STOP ask the FM-1 (a LINK REQUEST) instead of starting / stopping it. A start is
+ * answered PENDING with the time to Link's bar line (the Digitone blinks) and the FM-1's PLAY waits for that bar (clock_sync.c sync_local), its MIDI Start
+ * reaching the Digitone there; the FM-1 already playing: a Start for the Digitone alone on the FM-1's next bar line (clock_out.c clko_host_go). A stop
+ * stops the FM-1 (a start still waiting for its bar is called off), or, with nothing playing, the Digitone's own TRANSPORT STOP. Off when the FM-1 does not
+ * follow Link: the Digitone's keys are its own again (lpd_session: the FM-1 follows them). jank's page on the Digitone's screen is not served here */
+static struct jdm lpd_jdm;
+static int lpd_link_leads(void)                  /* the FM-1 follows Link (Link has peers): its PLAY waits for the bar line */
+{
+#if FELUCCA_LINK
+    return sy.src == MSRC_LINK;
+#else
+    return 0;
+#endif
+}
+static int lpd_link_busy(void)                   /* the FM-1 plays, or a start waits for its bar line (jank's "the clock runs or waits") */
+{
+#if FELUCCA_LINK
+    if (link_hop)
+        return 1;
+#endif
+    return song.playing || transport_req == 1u;
+}
+static void lpd_link_init(void *ctx) { (void)ctx; jdm_init(&lpd_jdm); }
+static void lpd_link_request(struct jdl *d, uint32_t t, const struct jdl_link_req *r)
+{
+    uint8_t sx[JLPD2_REQUEST_MAX];
+    struct jdm_act a;
+    int64_t ub = 0;
+    int32_t mpb = 0;
+    int known = lp_link_beat(&ub, &mpb);
+    jdm_on_request(&lpd_jdm, r, t, lpd_link_leads(), lpd_link_busy(), jdm_ms_to_bar(known, ub, mpb, 4), &a);
+    if (a.record)
+        jlpd2_send(&lp.d2, sx, jdl_record(d, t, 1, sx, sizeof sx));
+    jlpd2_send(&lp.d2, sx, jdl_link_mode(d, t, a.answer, a.ms, a.id, sx, sizeof sx));
+    switch (a.session) {
+    case JDM_SESSION_START:
+        lu_transport(1);                         /* (following Link: on its next bar line) */
+        break;
+    case JDM_SESSION_USB_START:                  /* the FM-1 plays (or waits for its bar): the Digitone joins on a bar line */
+        if (!song.playing)
+            lu_transport(1);                     /* (still waiting: its own start brings the Digitone's) */
+#if FELUCCA_MIDI_CLKOUT
+        else
+            clko_host_go = 1;
+#endif
+        break;
+    case JDM_SESSION_STOP:
+        if (song.playing)
+            lu_transport(0);
+        else
+            transport_req = 2u;                  /* (a start waiting for its bar: called off, as the panel's STOP) */
+        break;
+    case JDM_SESSION_DN2_STOP:
+        jlpd2_send(&lp.d2, sx, jdl_transport(d, t, JDL_TR_STOP, sx, sizeof sx));
+        break;
+    default:
+        break;
+    }
+}
+static void lpd_link_input(void *ctx, struct jdl *d, uint32_t t)
+{
+    struct jdl_link_req r;
+    (void)ctx;
+    if (jdl_take_link_request(d, &r))
+        lpd_link_request(d, t, &r);
+}
+static void lpd_link_pump(void *ctx, struct jdl *d, uint32_t t, int live, int live_start)
+{
+    uint8_t sx[JLPD2_REQUEST_MAX];
+    int op;
+    (void)ctx;
+    if (live_start)
+        jdm_live_start(&lpd_jdm);
+    if (!live || !d->link_ok)
+        return;
+    op = jdm_link_step(&lpd_jdm, t, lpd_link_leads(), lpd_link_busy(), d->p8_valid, d->p8.link_on);
+    if (op != JDM_SEND_NONE && !jlpd2_try_sysex(&lp.d2, sx, jdl_link_mode(d, t, (uint8_t)op, 0, 0, sx, sizeof sx)))
+        jdm_link_unsent(&lpd_jdm);               /* (no room: again at the next pass) */
+}
+static void lp_units_init(void)                  /* the FM-1 and the Digitone as the core's two units, once */
+{
+    static const struct jlpd2_io io = {NULL, lpd_room, lpd_send, lpd_session, lpd_peers, lpd_playing, lpd_playing, lpd_beat16,
+                                       lpd_screen, lpd_link_init, lpd_link_input, lpd_link_pump, NULL};
+    if (lp.units_init)
+        return;
+    lp.units_init = 1;
+    jdm_init(&lpd_jdm);
+    jlapp_init(&lp.dn2, &jlunit_dn2, jls_dn2_get(JLS_DN2_MAJOR));
+    jlpd2_init(&lp.d2, &lp.dn2, &io);
+    jlpd2_set_dac(&lp.d2, 1);                    /* (the FM-1 plays the Digitone's cue mix: LIVE ON says the DAC role with the note push) */
+    jlsw_init(&lp.sw, &lp.app, "FM-1", &lp.dn2, "DIGITONE");
+}
+static void lp_dn2_rx(uint32_t pkt)              /* the platform: a packet from the Digitone (its SysEx: the live channel's answers) */
+{
+    const uint8_t p[4] = {(uint8_t)pkt, (uint8_t)(pkt >> 8), (uint8_t)(pkt >> 16), (uint8_t)(pkt >> 24)};
+    if (lp.units_init && lp.dn2_up)
+        (void)jlpd2_rx(&lp.d2, p, fm1_ms);
+}
+static void lp_unit_act(uint8_t unit, const struct jlapp_act *a)
+{
+    if (unit)
+        lp_dn2_act(a);
+    else
+        lp_act(a);
+}
+#endif
 
 /* ------------------------------------------------------------------ the platform's calls --- */
 static int lp_name_ok(const char *name) { return name && name[0] && jlx_model_find(name) != NULL; }
@@ -207,7 +369,14 @@ static void lp_attach(const char *name)
 {
     if (!lp.init) {
         lp.init = 1;
+#if JLAPP_UNIT_RT
+        jlapp_init(&lp.app, &jlunit_fm1, jls_get(JLS_MAJOR));
+#if FELUCCA_LAUNCHPAD_DN2
+        lp_units_init();
+#endif
+#else
         jlapp_init(&lp.app, jls_get(JLS_MAJOR));
+#endif
     }
     lp.m = jlx_model_find(name);
     if (!lp.m)
@@ -226,6 +395,14 @@ static void lp_attach(const char *name)
 #endif
     jlapp_set_loop_unit(&lp.app, 1, 1, NSTEP, 1); /* (the sequencer loops a range of steps, a loop for each track: seq.c trk_loop; a clip can be lengthened up to NSTEP = 64 steps) */
     lu_tap(1);
+#if FELUCCA_LAUNCHPAD_DN2
+    {
+        struct jlapp_act none[JLSW_ACTS_MAX];
+        uint8_t unit;
+        (void)jlsw_set_attached(&lp.sw, 1, lp.dn2_up, none, JLSW_ACTS_MAX, &unit);
+        jlpd2_lpx_attach(&lp.d2);
+    }
+#endif
 }
 static void lp_detach(void)
 {
@@ -236,15 +413,31 @@ static void lp_detach(void)
     lp.up = lp.programmer_pending = lp.setup_pending = 0;
     for (i = 0, n = jlapp_release_acts(&lp.app, off, sizeof off / sizeof off[0]); i < n; i++)
         lp_act(&off[i]);
+#if FELUCCA_LAUNCHPAD_DN2
+    for (i = 0, n = jlapp_release_acts(&lp.dn2, off, sizeof off / sizeof off[0]); i < n; i++)
+        lp_dn2_act(&off[i]);
+    jlpd2_lpx_detach(&lp.d2, fm1_ms);
+#endif
     jlapp_set_dn2(&lp.app, 0);
     lp.out_r = lp.out_w;
     lu_all_off();
     lu_tap(0);
 }
+#if FELUCCA_LAUNCHPAD_DN2
+static uint32_t lp_sess_presses, lp_scene_held;  /* Session presses, scene presses with Session held (a diagnostic) */
+/* the switch's state (the console's usbh): bit 0..1 units attached, 2 the Digitone's in use, 3 Session held, 4 lp.dn2_up,
+ * 5 units_init, 6 the Launchpad up; 16.. Session presses (low 8 bits), 24.. scene presses with Session held (low 8 bits) */
+static uint32_t lp_switch_diag(void)
+{
+    return (uint32_t)lp.sw.attached[0] | (uint32_t)lp.sw.attached[1] << 1 | (uint32_t)(lp.sw.active != 0) << 2 |
+           (uint32_t)(lp.sw.sess_held != 0) << 3 | (uint32_t)lp.dn2_up << 4 | (uint32_t)lp.units_init << 5 |
+           (uint32_t)lp.up << 6 | (lp_sess_presses & 0xFFu) << 16 | (lp_scene_held & 0xFFu) << 24;
+}
+#endif
 static void lp_in(uint32_t pkt)
 {
     uint8_t p[4] = {(uint8_t)pkt, (uint8_t)(pkt >> 8), (uint8_t)(pkt >> 16), (uint8_t)(pkt >> 24)};
-    struct jlapp_act acts[JLAPP_ACTS_MAX];
+    struct jlapp_act acts[LP_ACTS_MAX];
     struct jlx_ev ev;
     uint32_t cin = p[0] & 0x0Fu;
     size_t i, made;
@@ -262,9 +455,25 @@ static void lp_in(uint32_t pkt)
         return;
     jlapp_tick(&lp.app, fm1_ms);
     lp_undo_news();
+#if FELUCCA_LAUNCHPAD_DN2
+    {
+        uint8_t unit = 0;
+        jlapp_tick(&lp.dn2, fm1_ms);
+        if (ev.kind == JLX_TOP && ev.idx == BUTTON_SESSION_IDX && ev.value)
+            lp_sess_presses++;                   /* (the console's usbh: the switch seen from here) */
+        if (ev.kind == JLX_SIDE && ev.value && lp.sw.sess_held)
+            lp_scene_held++;
+        made = jlsw_on_lpx(&lp.sw, &ev, acts, LP_ACTS_MAX, &unit);
+        for (i = 0; i < made; i++)
+            lp_unit_act(unit, &acts[i]);
+        if (jlsw_take_repaint(&lp.sw))
+            jlx_forget(&lp.shown);               /* (the other unit's lights, all of them) */
+    }
+#else
     made = jlapp_on_lpx_acts(&lp.app, &ev, acts, JLAPP_ACTS_MAX);
     for (i = 0; i < made; i++)
         lp_act(&acts[i]);
+#endif
     lp_messages();
 }
 static void lp_lights(uint32_t now)              /* the Launchpad's side: its mode, then the lights that changed */
@@ -301,7 +510,11 @@ static void lp_lights(uint32_t now)              /* the Launchpad's side: its mo
             return;
         }
     }
+#if FELUCCA_LAUNCHPAD_DN2
+    jlsw_frame(&lp.sw, &want);                   /* (the unit in use; scenes 1 and 2 lit while Session is held) */
+#else
     jlapp_frame(&lp.app, &want);
+#endif
     while ((room = lp_room()) != 0u) {           /* as many lights as the ring holds, not one bulk packet's 16: the unit's pass comes once in a frame (16 ms and more), jank's own task many times a ms, */
         n = jlx_diff(lp.m, &lp.shown, &want, b, room < LP_BATCH ? room : LP_BATCH);   /* so 16 a pass made a repaint (a mode, a track, a page) four passes long */
         if (!n)
@@ -315,6 +528,12 @@ static void lp_step(uint32_t now)
     size_t i, made;
     if (lu.nheld)
         lu_flush();                              /* (an off the ring had no room for: again) */
+#if FELUCCA_LAUNCHPAD_DN2
+    if (lp.units_init && lp.dn2_up) {            /* (the Digitone's live control, with or without the Launchpad) */
+        jlpd2_pump(&lp.d2, now);
+        jlpd2_deliver_messages(&lp.d2, now);
+    }
+#endif
     if (!lp.up)
         return;
     jlapp_tick(&lp.app, now);
@@ -322,9 +541,31 @@ static void lp_step(uint32_t now)
     made = jlapp_pump_acts(&lp.app, slides, JLMX_SLIDES);   /* the mixer's slow faders */
     for (i = 0; i < made; i++)
         lp_act(&slides[i]);
+#if FELUCCA_LAUNCHPAD_DN2
+    jlapp_tick(&lp.dn2, now);
+    made = jlapp_pump_acts(&lp.dn2, slides, JLMX_SLIDES);
+    for (i = 0; i < made; i++)
+        lp_dn2_act(&slides[i]);
+#endif
     lp_messages();
     lp_lights(now);
 }
+#if FELUCCA_LAUNCHPAD_DN2
+static void lp_dn2_present(int on)               /* the platform: the Digitone came (1) or went (0) on the USB host */
+{
+    struct jlapp_act none[JLSW_ACTS_MAX];
+    uint8_t unit;
+    lp_units_init();
+    if (lp.dn2_up == (uint8_t)(on != 0))
+        return;
+    lp.dn2_up = (uint8_t)(on != 0);
+    if (lp.dn2_up)
+        jlpd2_dn2_attach(&lp.d2);
+    else
+        jlpd2_dn2_detach(&lp.d2);
+    (void)jlsw_set_attached(&lp.sw, 1, lp.dn2_up, none, JLSW_ACTS_MAX, &unit);   /* (gone while in use: back to the FM-1; its ends have nobody to play them) */
+}
+#endif
 static int lp_out(uint32_t *pkt)
 {
     if (lp.out_r == lp.out_w)

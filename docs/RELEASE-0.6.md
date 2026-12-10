@@ -3,7 +3,7 @@
 ## New
 
 - **More Launchpads**: the Mini MK3 works like the X (its pads play at the track's VEL). The Pro (first one) and the old red / green ones (first, S, Mini) should work, not tried yet. Not the MK2.
-- **Launchpad and Digitone II together** (builder item LAUNCHPAD_DN2): both on one hub; the Launchpad plays the FM-1, the Digitone gets its MIDI out, clock and start / stop. The Digitone runs [dn2-wishes](https://w0ts.github.io/dn2-wishes/controller.html).
+- **One Launchpad for the FM-1 and a Digitone II** (builder item LAUNCHPAD_DN2): both on one hub; hold Session, scene 1 plays the FM-1, scene 2 the Digitone. The Digitone follows the FM-1's clock (on Link's bar with Link); the FM-1's sound goes to it over USB and its cue comes back on the FM-1's output. The Digitone runs [dn2-wishes](https://w0ts.github.io/dn2-wishes/controller.html).
 - **SYSTEM > WI-FI, JANK and USB ETH**: three settings, each with its own switch; USB ETH runs whatever the Wi-Fi does. In the web editor too.
 - **Wi-Fi remote** (builder item WIFI_REMOTE, for tests): the editor's SysEx over the network while the USB port is a host.
 - **Builder**: a Download button for a finished cloud build.
@@ -15,6 +15,10 @@
 - The Wi-Fi modes are OFF, MAN, AUTO, AP MAN, AP AUTO again.
 - A jank next to a router no longer leaks to the computer as multicast.
 - The builder starts from the newest release, not the last published one.
+
+## Known
+
+- A click when the Launchpad switches between the FM-1 and the Digitone.
 
 ## Before installing
 

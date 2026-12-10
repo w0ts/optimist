@@ -693,6 +693,116 @@ static void lpt_rechold_tests(void)
 }
 
 #include "launchpad_latency.h"
+#if FELUCCA_LAUNCHPAD_DN2
+static uint32_t lpt_dn2_pkts;                    /* what went to the Digitone (its USB ring: always room here) */
+static int lp_dn2_room(void) { return 64; }
+static void lp_dn2_tx(uint32_t pkt) { (void)pkt; lpt_dn2_pkts++; }
+static int64_t lpt_link_ub = -1;                 /* Link's beat now (micro-beats), -1: not running */
+static int64_t lp_link_phase(int64_t ub, int64_t q)
+{
+    int64_t r = ub % q;
+    return r < 0 ? r + q : r;
+}
+static int lp_link_beat(int64_t *ub, int32_t *mpb)
+{
+    if (lpt_link_ub < 0)
+        return 0;
+    *ub = lpt_link_ub;
+    *mpb = 500000;                               /* (120 BPM) */
+    return 1;
+}
+/* LINK MODE (the User 2026-12-05: as with jank): the Digitone's PLAY / STOP (a LINK REQUEST) ask the FM-1. Not following Link: a start is called off and
+ * nothing moves (its keys are its own then); following Link: a start is the FM-1's PLAY (it waits for the bar line), a start while the FM-1 plays is a
+ * Start for the Digitone alone on the next bar line, a stop stops the FM-1, or calls off its start still waiting */
+static void lpt_link_mode_tests(void)
+{
+    struct jdl_link_req start = {JDL_LR_START, 0, 0, 1}, stop = {JDL_LR_STOP, 0, 0, 2};
+    jdm_init(&lpd_jdm);
+    song.playing = 0;
+    transport_req = 0;
+    lpd_link_request(&lp.d2.jdl, fm1_ms, &start);
+    check(transport_req == 0u && !lpd_jdm.pending, "LINK MODE: not following Link, the Digitone's start is called off: the FM-1 does not move");
+#if FELUCCA_LINK && FELUCCA_MIDI_CLKOUT
+    sy.src = MSRC_LINK;
+    lpt_link_ub = 4500000;                       /* (beat 4.5: the bar line is 3.5 beats away, 1750 ms at 120) */
+    check(jdm_ms_to_bar(1, lpt_link_ub, 500000, 4) == 1750u, "LINK MODE: the time to Link's bar line (3.5 beats at 120 BPM: 1750 ms)");
+    start.id = 6;                                /* (a new request: the same id again is the Digitone's resend, answered but not acted on) */
+    lpd_link_request(&lp.d2.jdl, fm1_ms, &start);
+    check(transport_req == 1u && lpd_jdm.pending, "LINK MODE: following Link, the Digitone's start is the FM-1's PLAY (it waits for the bar line)");
+    stop.id = 3;
+    lpd_link_request(&lp.d2.jdl, fm1_ms, &stop);
+    check(transport_req == 2u, "LINK MODE: a stop calls off the FM-1's start still waiting for its bar line");
+    transport_req = 0;
+    song.playing = 1;
+    clko_host_go = 0;
+    start.id = 4;
+    lpd_link_request(&lp.d2.jdl, fm1_ms, &start);
+    check(clko_host_go == 1u && transport_req == 0u, "LINK MODE: the FM-1 already plays: a Start for the Digitone alone on its next bar line");
+    stop.id = 5;
+    lpd_link_request(&lp.d2.jdl, fm1_ms, &stop);
+    check(transport_req == 2u, "LINK MODE: a stop while the FM-1 plays stops it");
+    song.playing = 0;
+    transport_req = 0;
+    clko_host_go = 0;
+    sy.src = 0;
+    lpt_link_ub = -1;
+#endif
+}
+/* The switch (the User 2026-12-04): Session held + scene 1 drives the FM-1, + scene 2 the Digitone II; without the Digitone there
+ * is no switch (scene 2 keeps its own meaning); what the old unit holds ends there; each unit says its name on the screen; the
+ * Digitone gone while in use: back to the FM-1. (CC 95 Session, 89 scene 1, 79 scene 2) */
+static void lpt_session_scene(uint32_t scene_cc)
+{
+    lpt_cc(95, 127);
+    lpt_cc(scene_cc, 127);
+    lpt_cc(scene_cc, 0);
+    lpt_cc(95, 0);
+    lpt_steps(20);
+}
+static void lpt_switch_tests(void)
+{
+    struct jlx_frame f;
+    lpt_said[0] = 0;
+    check(jlsw_active(&lp.sw) == &lp.app && !lp.dn2_up, "launchpad switch: no Digitone: the Launchpad drives the FM-1");
+    lpt_session_scene(79);
+    check(jlsw_active(&lp.sw) == &lp.app && lpt_said[0] != 'D', "launchpad switch: no Digitone: Session + scene 2 does not switch");
+    lp_dn2_present(1);
+    lpt_cc(95, 127);
+    jlsw_frame(&lp.sw, &f);
+    check(f.led[JLX_SIDE0].color == JLSW_COLOR_UNIT0 && f.led[JLX_SIDE0 + 1u].color == JLSW_COLOR_UNIT1,
+          "launchpad switch: Session held with the Digitone there: scene 1 lit 49, scene 2 lit 36");
+    lpt_cc(95, 0);
+    lpt_steps(20);
+    lpt_pad(0, 0, 100);
+    v14_blocks(2);
+    check(lu.nheld == 1u, "launchpad switch: on the FM-1, a pad plays it");
+    lpt_session_scene(79);
+    v14_blocks(40);
+    check(jlsw_active(&lp.sw) == &lp.dn2 && lu.nheld == 0u && str_eq(lpt_said, "DIGITONE"),
+          "launchpad switch: Session + scene 2: the Digitone; the FM-1's held note ends; the screen says DIGITONE");
+    lpt_pad(0, 0, 0);
+    lpt_pad(1, 1, 100);
+    v14_blocks(2);
+    lpt_steps(50);
+    check(lu.nheld == 0u && lpt_dn2_pkts > 0u, "launchpad switch: on the Digitone, a pad plays nothing on the FM-1; the Digitone is talked to (its live control)");
+    lpt_pad(1, 1, 0);
+    lpt_steps(100);
+    lpt_take();
+    lpt_session_scene(89);
+    check(jlsw_active(&lp.sw) == &lp.app && str_eq(lpt_said, "FM-1"), "launchpad switch: Session + scene 1: the FM-1 again; the screen says FM-1");
+    lpt_steps(100);
+    lpt_take();
+    check(lpt_lights >= 16u, "launchpad switch: the FM-1's lights again, all of them");
+    lpt_pad(0, 0, 100);
+    v14_blocks(2);
+    check(lu.nheld == 1u, "launchpad switch: back on the FM-1, a pad plays it");
+    lpt_pad(0, 0, 0);
+    v14_blocks(40);
+    lpt_session_scene(79);
+    lp_dn2_present(0);
+    check(jlsw_active(&lp.sw) == &lp.app && !lp.dn2_up, "launchpad switch: the Digitone unplugged while in use: back to the FM-1");
+}
+#endif
 /* The other Launchpads (the owner 2026-12-06): a Mini MK3 is brought into Programmer mode with its own SysEx header, an old one (S: red / green, no SysEx) by plain CC messages, its pads
  * are notes 16 x row (0 = top) + column, and its lights are 16 x green + red + 12 */
 static uint32_t lpt_ring[256], lpt_ring_n;
@@ -1072,6 +1182,10 @@ static void lpt_tests(void)
     lpt_grid_mute_solo_tests();
     lpt_rechold_tests();
     lat_tests();
+#if FELUCCA_LAUNCHPAD_DN2
+    lpt_switch_tests();
+    lpt_link_mode_tests();
+#endif
     /* detach: what the pads held ends, nothing more goes out */
     lpt_pad(2, 2, 100);
     lp_detach();

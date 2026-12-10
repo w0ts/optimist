@@ -5,13 +5,13 @@
 
 #define SCENE_COL 7u                   /* the rightmost pad column: the scenes */
 
-void jlapp_page_init(struct jlapp *a)
+void jlapp_clips_init(struct jlapp *a)
 {
     for (unsigned i = 0; i < JLCL_TRACKS; i++)
-        a->sess.t[i].playing = a->sess.t[i].queued = JLCL_NONE;
+        JLAPP_CL(a).t[i].playing = JLAPP_CL(a).t[i].queued = JLCL_NONE;
 }
 
-void jlapp_page_open(struct jlapp *a, int live)   /* nothing to read: the unit sends its news */
+void jlapp_clips_open(struct jlapp *a, int live)   /* nothing to read: the unit sends its news */
 {
     (void)a;
     (void)live;
@@ -19,13 +19,13 @@ void jlapp_page_open(struct jlapp *a, int live)   /* nothing to read: the unit s
 
 void jlapp_on_clips(struct jlapp *a, const struct jlcl_track t[JLCL_TRACKS], uint32_t scenes)
 {
-    memcpy(a->sess.t, t, sizeof a->sess.t);
-    a->sess.scenes = scenes;
+    memcpy(JLAPP_CL(a).t, t, sizeof JLAPP_CL(a).t);
+    JLAPP_CL(a).scenes = scenes;
 }
 
-size_t jlapp_session_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
+size_t jlapp_clips_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
 {
-    unsigned s = a->sess.half * 8u + 7u - ev->row;     /* the slot (or the scene) of the row */
+    unsigned s = JLAPP_CL(a).half * 8u + 7u - ev->row;     /* the slot (or the scene) of the row */
     if (!ev->value || max < 1)
         return 0;
     if (ev->col == SCENE_COL) {
@@ -34,7 +34,7 @@ size_t jlapp_session_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
     }
     if (ev->col >= JLCL_TRACKS)
         return 0;
-    if (s == a->sess.t[ev->col].playing) {   /* the playing slot: a stop */
+    if (s == JLAPP_CL(a).t[ev->col].playing) {   /* the playing slot: a stop */
         s = JLCL_NONE;
         jlapp_say(a, "TRACK %u STOP", ev->col + 1u);
     } else {
@@ -43,14 +43,14 @@ size_t jlapp_session_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
     return jlapp_act(out, JLAPP_ACT_CLIP, ev->col, (uint8_t)s);   /* when (vel): at the pattern's end */
 }
 
-void jlapp_page_frame(const struct jlapp *a, struct jlx_frame *f)
+void jlapp_clips_frame(const struct jlapp *a, struct jlx_frame *f)
 {
     for (unsigned y = 0; y < 8u; y++) {
-        unsigned s = a->sess.half * 8u + 7u - y;
+        unsigned s = JLAPP_CL(a).half * 8u + 7u - y;
         struct jlx_led *l = &f->led[JLX_PAD0 + y * 8u];
-        l[SCENE_COL].color = (a->sess.scenes >> s) & 1u ? JLCL_COLOR_SCENE : 0u;
+        l[SCENE_COL].color = (JLAPP_CL(a).scenes >> s) & 1u ? JLCL_COLOR_SCENE : 0u;
         for (unsigned x = 0; x < JLCL_TRACKS; x++) {
-            const struct jlcl_track *t = &a->sess.t[x];
+            const struct jlcl_track *t = &JLAPP_CL(a).t[x];
             if (s == t->playing || s == t->queued) {   /* (flashing with dark) */
                 l[x].color = JLCL_COLOR_PLAYING;
                 l[x].mode = s == t->playing && t->queued != JLCL_STOP ? JLX_PULSE : JLX_FLASH;

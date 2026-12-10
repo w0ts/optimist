@@ -779,11 +779,19 @@ static void wf_cell(uint32_t it, cell_t *c)
 }
 
 /* ---- the actions */
+/* the page's news: the big message in the middle, as the panel's own (the User, 2026-12-04: "big, middle of the screen",
+ * not the top line) */
+static void wf_toast(const char *a, const char *b)
+{
+    ui.toast_next = 1;
+    ui_say(a, b);
+    ui.toast_next = 0;
+}
 static void wf_say(const char *a, uint32_t len, const uint8_t *ssid)   /* "<a><name>" */
 {
     char nm[WN_SSID_MAX + 1u];
     wf_txt(nm, ssid, len);
-    ui_say(a, nm);
+    wf_toast(a, nm);
 }
 static void wf_let_go(void)                             /* the join under way, or the network joined, ended (a request waiting for its scan too) */
 {
@@ -842,7 +850,7 @@ static void wf_save(void)                               /* SAVE tapped on the pa
     if (wf_joined() || wf_joining()) {
         wf_cur_name(nm, &ssid, &len);
         wf_let_go();
-        ui_say("DISCONNECTED ", nm);
+        wf_toast("DISCONNECTED ", nm);
         return;
     }
     if (!wf_radio_ok()) {
@@ -902,7 +910,7 @@ static void wf_forget(void)
         wf_cur_name(nm, &ssid, &len);
         if (wn_find(&wn_st, ssid, len) < 0) {           /* (a network that was never saved: nothing to ask, the link just ends) */
             wf_let_go();
-            ui_say("DISCONNECTED ", nm);
+            wf_toast("DISCONNECTED ", nm);
             return;
         }
     } else {
@@ -944,7 +952,7 @@ static void wf_forget_do(void)                          /* the question answered
     }
     wn_forget(&wn_st, (uint32_t)slot);
     settings_later = 1;
-    ui_say("FORGOTTEN ", nm);
+    wf_toast("FORGOTTEN ", nm);
 }
 static int wf_key(uint32_t b, int held)                 /* op_input.c: SAVE on the WI-FI page, any line -> 1 taken */
 {

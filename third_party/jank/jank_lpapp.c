@@ -3,7 +3,24 @@
 #include "jank_lpapp.h"
 #include "jank_lpstr.h"
 #include "jank_lpapp_int.h"
+#if JLAPP_UNIT_RT                      /* the unit's scale list (struct jls_table) */
+#define SCALES_COUNT(a) ((unsigned)(a)->unit->scales->count)
+#define SCALE_GET(a, i) ((a)->unit->scales->get(i))
+#define SCALE_INDEX_OF(a, s) ((a)->unit->scales->index_of(s))
+#define SCALE_AT(a, which) ((unsigned)(a)->unit->scales->which)   /* major, minor, minor_pentatonic ... */
+#else                                  /* the unit's jank_lpscales.h */
 #include "jank_lpscales.h"
+#define SCALES_COUNT(a) jls_count()
+#define SCALE_GET(a, i) jls_get(i)
+#define SCALE_INDEX_OF(a, s) jls_index_of(s)
+#define SCALE_AT_major JLS_MAJOR
+#define SCALE_AT_minor JLS_MINOR
+#define SCALE_AT_minor_pentatonic JLS_MINOR_PENTATONIC
+#define SCALE_AT_major_pentatonic JLS_MAJOR_PENTATONIC
+#define SCALE_AT_melodic_minor JLS_MELODIC_MINOR
+#define SCALE_AT_harmonic_minor JLS_HARMONIC_MINOR
+#define SCALE_AT(a, which) SCALE_AT_##which
+#endif
 
 #define BUTTON_UP 0u                   /* the top buttons, left to right */
 #define BUTTON_DOWN 1u
@@ -13,13 +30,15 @@
 #define WHY_EVERY_MS 2000u             /* "why the pads do not play" is said at most this often */
 #define QUADRANT 4u                    /* the step modes' lower quadrants are 4 x 4 */
 #define FIXED_VEL(a) ((JLAPP_FIXED_VEL && (a)->fixed_vel) || (!JLX_ONLY_X && (a)->no_vel))   /* jank_lpunit.h: a unit without the switch, with the X alone, has none */
-#if JLAPP_CLIPS
+#if JLAPP_UNIT_RT
+#define TRANSPORT_LIT(a) (JLU_CLIPS(a) ? (a)->transport : jltr_lit(&(a)->tr, (a)->live_state == JDL_LIVE))
+#elif JLAPP_CLIPS
 #define TRANSPORT_LIT(a) ((a)->transport)   /* scene 5's light: another unit's own transport runs */
 #else
 #define TRANSPORT_LIT(a) jltr_lit(&(a)->tr, (a)->live_state == JDL_LIVE)   /* ... the Digitone's while it leads, else Jank's session */
 #endif
 
-#if !JLAPP_CLIPS                       /* jank's devices (jank_lpapp.h) */
+#if JLAPP_HAS_DN2                      /* jank's devices (jank_lpapp.h) */
 enum jlapp_role jlapp_role_from_name(const char *product)
 {
     if (!product)
@@ -34,22 +53,66 @@ enum jlapp_role jlapp_role_from_name(const char *product)
 unsigned jlapp_midi_interface_index(enum jlapp_role r) { return r == JLAPP_LPX ? 1u : 0u; }
 #endif
 
+#if JLAPP_UNIT_RT
+/* the Session page's hooks, the unit's (jank_lpapp_int.h) */
+void jlapp_page_init(struct jlapp *a)
+{
+    if (JLU_CLIPS(a))
+        jlapp_clips_init(a);
+    else
+        jlapp_pats_init(a);
+}
+
+void jlapp_page_open(struct jlapp *a, int live)
+{
+    if (JLU_CLIPS(a))
+        jlapp_clips_open(a, live);
+    else
+        jlapp_pats_open(a, live);
+}
+
+size_t jlapp_session_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
+{
+    return JLU_CLIPS(a) ? jlapp_clips_pad(a, ev, out, max) : jlapp_pats_pad(a, ev, out, max);
+}
+
+void jlapp_page_frame(const struct jlapp *a, struct jlx_frame *f)
+{
+    if (JLU_CLIPS(a))
+        jlapp_clips_frame(a, f);
+    else
+        jlapp_pats_frame(a, f);
+}
+
+void jlapp_init(struct jlapp *a, const struct jlunit *unit, const struct jln_scale *scale)
+#else
 void jlapp_init(struct jlapp *a, const struct jln_scale *scale)
+#endif
 {
     memset(a, 0, sizeof *a);
     jln_init(&a->n);
+#if JLAPP_UNIT_RT
+    a->unit = unit;
+    a->n.tracks = unit->tracks;
+#endif
     a->scale = scale;
-    a->minor_idx = JLS_MINOR;
+    a->minor_idx = (uint8_t)SCALE_AT(a, minor);
     a->play_ok = 1;
     a->chord_add = 1;
+    a->step_mute_ok = 1;
+    a->grid_ok = 1;
+    a->grid = JLAPP_GRID_OTHER;        /* not known until the unit says (a Digitone's GRID read): the first press goes to 1/16 */
     a->step_kind = JLST_MELODIC;
     jlst_init(&a->step, JLST_MELODIC);
     jlmx_init(&a->mix);
+#if JLAPP_UNIT_RT
+    a->mix.tracks = unit->tracks;
+#endif
     a->mix_writes = 1;
     a->record_ok = 1;
     a->dn2_present = 1;
     jlapp_page_init(a);
-#if !JLAPP_CLIPS
+#if JLAPP_HAS_DN2
     jltr_init(&a->tr);
 #endif
     for (uint32_t i = 0; i < JLAPP_PADS; i++)
@@ -81,9 +144,13 @@ void jlapp_set_live(struct jlapp *a, int state, int play_ok, int read_ok)
         jlapp_page_open(a, 1);         /* live control is back on the Session page: everything is read again */
     if (state != (int)JDL_LIVE && was_live) {
         jlapp_page_open(a, 0);         /* what the page showed may not be true any more */
-#if !JLAPP_CLIPS
+#if JLAPP_HAS_DN2
         jltr_lost(&a->tr);             /* TRANSPORT must answer again */
 #endif
+    }
+    if (state != (int)JDL_LIVE) {
+        a->grid_have = 0;              /* the division is read again when live control is back */
+        a->grid_req = a->n.track;
     }
     if (state != (int)JDL_LIVE)
         a->dn2_seen = 0;               /* the next reading after live control is back is a first one again */
@@ -182,8 +249,8 @@ static int held_elsewhere(const struct jlapp *a, uint32_t pad, const struct jlap
 }
 
 /* the tracks the arrows and the track pads switch between, and a pad past them: the parts and lanes layout has 4 (jank_lpapp.h), else the unit's */
-static unsigned track_limit(const struct jlapp *a) { return a->lanes ? JLAPP_NOTE_TRACKS : JLN_TRACKS; }
-static int no_track(const struct jlapp *a, uint8_t t) { return JLN_NO_TRACK(t) || (unsigned)t >= track_limit(a); }
+static unsigned track_limit(const struct jlapp *a) { return a->lanes ? JLAPP_NOTE_TRACKS : JLN_TRACKS_OF(&a->n); }
+static int no_track(const struct jlapp *a, uint8_t t) { return JLN_NO_TRACK_OF(&a->n, t) || (unsigned)t >= track_limit(a); }
 
 void jlapp_set_lane_layout(struct jlapp *a, int on) { a->lanes = on != 0; }
 
@@ -300,7 +367,11 @@ static size_t note_quadrant_release(struct jlapp *a, const struct jlx_ev *ev, st
 static const uint8_t WHITE_KEY[7] = {0, 2, 4, 5, 7, 9, 11};      /* C D E F G A B */
 #define FROM_TOP(y) (7u - (y))
 #define SCALE_PAGE_ROW 3u              /* the row above the scales: the page pads (owner 2026-11-24; the octave row that was here is gone) */
-#define SCALE_PAGES ((JLS_COUNT + JLAPP_SCALES_PER_PAGE - 1u) / JLAPP_SCALES_PER_PAGE)   /* ... one pad a page: the Digitone's 36 scales three, the FM-1's 16 one */
+#if JLAPP_UNIT_RT
+#define SCALE_PAGES(a) ((SCALES_COUNT(a) + JLAPP_SCALES_PER_PAGE - 1u) / JLAPP_SCALES_PER_PAGE)
+#else
+#define SCALE_PAGES(a) ((JLS_COUNT + JLAPP_SCALES_PER_PAGE - 1u) / JLAPP_SCALES_PER_PAGE)
+#endif   /* ... one pad a page: the Digitone's 36 scales three, the FM-1's 16 one */
 #define FIRST_SCALE_ROW 4u             /* the unit's scales in banks of 2 rows of 8 (JLAPP_SCALES_PER_PAGE) */
 #define FIRST_TRACK_ROW (8u - JLAPP_TRACK_ROWS)   /* the bottom rows: the tracks, a press selects (owner 2026-11-24) */
 #define FIFTH_UP 7u                   /* the circle of fifths: a fifth up is 7 semitones, a fifth down 5 */
@@ -316,7 +387,7 @@ static void say_key(struct jlapp *a) { jlapp_say(a, "KEY %s", NOTE_NAME[a->n.key
 
 static void set_scale(struct jlapp *a, unsigned idx)
 {
-    const struct jln_scale *s = jls_get(idx);
+    const struct jln_scale *s = SCALE_GET(a, idx);
     if (s) {
         a->scale = s;
         a->scale_page = (uint8_t)(idx / JLAPP_SCALES_PER_PAGE);   /* the page of the scale in use is the one shown */
@@ -327,7 +398,7 @@ static void set_scale(struct jlapp *a, unsigned idx)
 /* the scale page opens on the page that holds the scale in use */
 static void show_scale_page_of_scale(struct jlapp *a)
 {
-    int idx = jls_index_of(a->scale);
+    int idx = SCALE_INDEX_OF(a, a->scale);
     if (idx >= 0)
         a->scale_page = (uint8_t)((unsigned)idx / JLAPP_SCALES_PER_PAGE);
 }
@@ -335,18 +406,18 @@ static void show_scale_page_of_scale(struct jlapp *a)
 /* major <-> the minor last used, minor pentatonic <-> major pentatonic; another scale has no relative one */
 static void relative_scale(struct jlapp *a)
 {
-    int idx = jls_index_of(a->scale);
-    unsigned to = JLS_MAJOR, up = MINOR_THIRD_UP;
+    int idx = SCALE_INDEX_OF(a, a->scale);
+    unsigned to = SCALE_AT(a, major), up = MINOR_THIRD_UP;
     struct jln *n = &a->n;
-    if (idx == (int)JLS_MAJOR) {
+    if (idx == (int)SCALE_AT(a, major)) {
         to = a->minor_idx;
         up = MAJOR_SIXTH_UP;
-    } else if (idx == (int)JLS_MINOR || idx == (int)JLS_HARMONIC_MINOR || idx == (int)JLS_MELODIC_MINOR) {
+    } else if (idx == (int)SCALE_AT(a, minor) || idx == (int)SCALE_AT(a, harmonic_minor) || idx == (int)SCALE_AT(a, melodic_minor)) {
         a->minor_idx = (uint8_t)idx;
-    } else if (idx == (int)JLS_MINOR_PENTATONIC) {
-        to = JLS_MAJOR_PENTATONIC;
-    } else if (idx == (int)JLS_MAJOR_PENTATONIC) {
-        to = JLS_MINOR_PENTATONIC;
+    } else if (idx == (int)SCALE_AT(a, minor_pentatonic)) {
+        to = SCALE_AT(a, major_pentatonic);
+    } else if (idx == (int)SCALE_AT(a, major_pentatonic)) {
+        to = SCALE_AT(a, minor_pentatonic);
         up = MAJOR_SIXTH_UP;
     } else {
         jlapp_say(a, "NO RELATIVE SCALE");
@@ -432,21 +503,21 @@ static uint8_t page_pad(struct jlapp *a, uint8_t x, uint8_t y, int press)
     if (r >= FIRST_TRACK_ROW)          /* the tracks: WHITE, the selected one AMBER (a track that sounds RED) */
         return track_colour(a, track_of_pad(y, x), 0);
     if (r == SCALE_PAGE_ROW) {         /* the scales' page pads, AMBER, not the scales' blue: only browsing, the scale in use is not changed */
-        if (x >= SCALE_PAGES)
+        if (x >= SCALE_PAGES(a))
             return 0;
         if (press) {
             unsigned first = x * JLAPP_SCALES_PER_PAGE, last = first + JLAPP_SCALES_PER_PAGE;
             a->scale_page = x;
-            jlapp_say(a, "SCALES %u-%u", first + 1u, last < jls_count() ? last : jls_count());
+            jlapp_say(a, "SCALES %u-%u", first + 1u, last < SCALES_COUNT(a) ? last : SCALES_COUNT(a));
         }
         return on_off(x == a->scale_page, JLAPP_AMBER, JLAPP_AMBER_THIRD);
     }
     idx = a->scale_page * JLAPP_SCALES_PER_PAGE + (unsigned)(r - FIRST_SCALE_ROW) * 8u + x;   /* Modus: the two rows of the page shown */
-    if (idx >= jls_count())
+    if (idx >= SCALES_COUNT(a))
         return 0;
     if (press)
         set_scale(a, idx);
-    return on_off((int)idx == jls_index_of(a->scale), JLAPP_BLUE, JLAPP_BLUE_THIRD);
+    return on_off((int)idx == SCALE_INDEX_OF(a, a->scale), JLAPP_BLUE, JLAPP_BLUE_THIRD);
 }
 
 /* ---- buttons ---- */
@@ -523,12 +594,16 @@ static struct jlst_ctx step_ctx(const struct jlapp *a, struct jln *n)
     c.recent = a->recent;
     c.recent_n = JLAPP_RECENT;
     c.deleting = a->erase_on;
+#if JLAPP_UNIT_RT
+    c.chord_max = a->unit->chord_max;
+#endif
     c.mute_held = JLAPP_MUTE && a->mute_on;
     c.mute = a->mix.masks ? a->mix.m.mute : 0u;
     c.lanes = a->lanes;
     c.recording = a->record_on;
     c.loop_ok = a->loop_ok;
     c.chord_add = a->chord_add;
+    c.step_mute = a->step_mute_ok;
     c.loop_per_track = a->loop_per_track;
     c.loop_whole = a->loop_whole;
     c.loop_extend = a->loop_extend;
@@ -649,9 +724,10 @@ static size_t grid_button(struct jlapp *a, struct jlapp_act *out, size_t max)
         return 0;
     }
     a->grid = (uint8_t)next;
+    a->grid_track = a->n.track;
     a->grid_on = 1;
     a->grid_ms = a->now_ms;
-    jlapp_say(a, "GRID %s", GRID_NAME[next]);
+    jlapp_say(a, a->grid_all ? "GRID %s ALL" : "GRID %s", GRID_NAME[next]);   /* ALL: one speed for the whole pattern (the Digitone's per-pattern mode) */
     return jlapp_act(out, JLAPP_ACT_GRID, a->n.track, (uint8_t)next);
 }
 
@@ -662,6 +738,28 @@ void jlapp_set_masks(struct jlapp *a, uint32_t mute, uint32_t solo)
 }
 
 void jlapp_set_grid(struct jlapp *a, unsigned grid) { a->grid = grid < JLAPP_GRIDS ? (uint8_t)grid : (uint8_t)JLAPP_GRID_OTHER; }
+
+void jlapp_set_grid_ok(struct jlapp *a, int ok) { a->grid_ok = ok != 0; }
+
+void jlapp_on_grid(struct jlapp *a, uint8_t track, uint8_t grid, uint8_t mode)
+{
+    if (track != a->n.track)
+        return;                        /* an answer for a track the pads have left: the next read is for the current one */
+    jlapp_set_grid(a, grid);
+    a->grid_all = mode == 0u;
+    a->grid_have = 1;
+    a->grid_track = track;
+    a->grid_req = track;
+}
+
+int jlapp_grid_due(struct jlapp *a, uint8_t *track)
+{
+    if (!JLAPP_GRID || !a->grid_ok || !a->grid_have || a->grid_all || a->live_state != JDL_LIVE || a->n.track == a->grid_track || a->n.track == a->grid_req)
+        return 0;
+    a->grid_req = a->n.track;          /* once for this track: an answer that never comes is not asked for again */
+    *track = a->n.track;
+    return 1;
+}
 
 int jlapp_masks_wanted(const struct jlapp *a)
 {
@@ -675,7 +773,7 @@ static size_t step_mute_pad(struct jlapp *a, const struct jlx_ev *ev, struct jla
     uint8_t t;
     *taken = 0;
     if (ev->row >= 4u) {
-        if (!JLAPP_STEP_MUTE) {
+        if (!JLAPP_STEP_MUTE || !a->step_mute_ok) {
             *taken = 1;
             if (why_due(a))
                 jlapp_say(a, "NO STEP MUTE");
@@ -750,11 +848,21 @@ static void session_button(struct jlapp *a, int down)
         a->sess_prev = a->mode;
         a->mode = JLAPP_MODE_SESSION;
         jlapp_page_open(a, 1);         /* everything read again: patterns may have been filled or cleared since */
-        jlapp_say(a, "SESSION %s", JLAPP_HALF_NAME(a->sess.half));
+        jlapp_say(a, "SESSION %s", JLAPP_HALF_NAME(a, JLAPP_SESS_HALF(a)));
         return;
     }
     a->mode = a->sess_prev;
     jlapp_say(a, "SESSION OFF");
+}
+
+void jlapp_session_cancel(struct jlapp *a)
+{
+    a->sess_down = 0;                  /* its release: nothing */
+    if (a->mode != JLAPP_MODE_PALETTE)
+        return;
+    a->mode = a->palette_prev;         /* the chart this hold opened goes, the mode it came from is back */
+    if (a->mode == JLAPP_MODE_SESSION)
+        jlapp_page_open(a, 1);
 }
 
 static size_t button_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_act *out, size_t max)
@@ -785,11 +893,11 @@ static size_t button_event(struct jlapp *a, const struct jlx_ev *ev, struct jlap
         int down = ev->idx == BUTTON_DOWN;
         if (a->mode == JLAPP_MODE_MIXER) {   /* the banks, as the Digitone's trig keys lie: up the upper row (1-8), down the lower (9-16) */
             if (jlmx_bank_step(&a->mix, down ? 1 : -1))
-                jlapp_say(a, "TRACKS %u-%u", a->mix.bank * JLMX_COLUMNS + 1u, a->mix.bank ? (unsigned)JLN_TRACKS : JLMX_COLUMNS);
+                jlapp_say(a, "TRACKS %u-%u", a->mix.bank * JLMX_COLUMNS + 1u, a->mix.bank ? JLN_TRACKS_OF(&a->n) : JLMX_COLUMNS);
         } else if (a->mode == JLAPP_MODE_SESSION) {   /* the Session page's two halves: up the first (banks A-D, slots 1-8), down the other */
-            if (a->sess.half != down) {
-                a->sess.half = (uint8_t)down;
-                jlapp_say(a, "%s", JLAPP_HALF_NAME(down));
+            if (JLAPP_SESS_HALF(a) != down) {
+                JLAPP_SESS_HALF(a) = (uint8_t)down;
+                jlapp_say(a, "%s", JLAPP_HALF_NAME(a, down));
             }
         } else if (!(a->mode == JLAPP_MODE_STEP && lapp_step_kind_now(a) == JLST_DRUM)) {   /* the octave; drum step has none */
             jln_octave_step(&a->n, down ? -1 : 1);
@@ -799,7 +907,7 @@ static size_t button_event(struct jlapp *a, const struct jlx_ev *ev, struct jlap
     return 0;                          /* the rest has no job yet */
 }
 
-static const char *const VIEW_NAME[JLMX_VIEWS] = {"VOLUME", "PAN", "DELAY SEND", "REVERB SEND", "CHORUS SEND", "MUTE AND SOLO", "MUTE AND SOLO"};
+static const char *const VIEW_NAME[JLMX_VIEWS] = {"VOLUME", "PAN", "DELAY SEND", "REVERB SEND", "CHORUS SEND", "MUTE SOLO CUE", "MUTE SOLO CUE", "MUTE SOLO CUE"};
 
 static size_t mix_act(struct jlapp_act *out, const struct jlmx_write *w)
 {
@@ -807,6 +915,10 @@ static size_t mix_act(struct jlapp_act *out, const struct jlmx_write *w)
         jlapp_act(out, JLAPP_ACT_MIX, w->track, 0);
         out->vel = w->value;
         out->op = w->param;
+    } else if (w->kind == JLMX_WRITE_CUE) {
+        jlapp_act(out, JLAPP_ACT_CUE, 0, (uint8_t)(w->mask & 0xFFu));
+        out->step = (uint8_t)(w->mask >> 8);
+        out->vel = w->value;           /* the mode: 1 dim, 0 off */
     } else {
         jlapp_act(out, JLAPP_ACT_MUTE, 0, (uint8_t)(w->mask & 0xFFu));
         out->op = w->which;
@@ -830,6 +942,10 @@ static size_t mixer_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_a
         jlapp_say(a, "%s", VIEW_NAME[a->mix.view]);
         return 0;
     }
+    if (jlmx_cue_press(&a->mix, ev->col, ev->row, a->now_ms, &w)) {   /* the cue pad needs no live control for its light; the host sends CUE SET only to a protocol 14 Digitone that is live */
+        jlapp_say(a, "%sCUE TRACK %u", jlmx_cued(&a->mix, jlmx_pad_track(&a->mix, ev->col, ev->row)) ? "" : "UN", jlmx_pad_track(&a->mix, ev->col, ev->row) + 1u);
+        return max >= 1 ? mix_act(out, &w) : 0;
+    }
     if (a->live_state != JDL_LIVE) {
         jlapp_say_why_not(a);
         return 0;
@@ -851,12 +967,12 @@ static size_t lapp_rec_release(struct jlapp *a, struct jlapp_act *out, size_t ma
     size_t n = 0;
     if (a->rh_state == JLAPP_RH_CLEARING)
         return 0;                      /* (held to the end: the clear runs on) */
-    if (JLAPP_RECHOLD_UNIT && a->rh_state == JLAPP_RH_RING && max >= 1)
+    if (JLU_RECHOLD_UNIT(a) && a->rh_state == JLAPP_RH_RING && max >= 1)
         n = jlapp_act(out, JLAPP_ACT_REC_RING, a->rh_track, 0);   /* let go before the end: the ring goes, nothing is done (vel 0) */
     a->rh_state = JLAPP_RH_NONE;
     return n;
 }
-#if !JLAPP_RECHOLD_UNIT
+#if JLAPP_HAS_RH_OWN
 static void lapp_rh_bar(struct jlapp *a, unsigned steps)    /* "CLEAR T3 ###....." */
 {
     char bar[JLAPP_RECHOLD_BARS + 1u];
@@ -914,8 +1030,8 @@ static size_t lapp_rh_pump(struct jlapp *a, struct jlapp_act *out, size_t max)
         a->rh_state = JLAPP_RH_NONE;
         return 0;
     }
-#if !JLAPP_RECHOLD_UNIT
-    if (a->rh_state == JLAPP_RH_CLEARING)
+#if JLAPP_HAS_RH_OWN
+    if (!JLU_RECHOLD_UNIT(a) && a->rh_state == JLAPP_RH_CLEARING)
         return lapp_rh_clear(a, out, max);
 #endif
     if (a->rh_state == JLAPP_RH_DOWN) {
@@ -927,11 +1043,14 @@ static size_t lapp_rh_pump(struct jlapp *a, struct jlapp_act *out, size_t max)
         a->record_on = a->rh_prev;
         a->record_hold = 1;
         a->record_ms = a->now_ms;
-#if JLAPP_RECHOLD_UNIT
-        jlapp_act(out, JLAPP_ACT_REC_RING, a->rh_track, 0);
-        out->vel = 1u;
-        return 1;
-#else
+#if JLAPP_HAS_RH_UNIT
+        if (JLU_RECHOLD_UNIT(a)) {
+            jlapp_act(out, JLAPP_ACT_REC_RING, a->rh_track, 0);
+            out->vel = 1u;
+            return 1;
+        }
+#endif
+#if JLAPP_HAS_RH_OWN
         memset(a->rh_trig, 0, sizeof a->rh_trig);
         a->rh_pages = a->rh_seen = 0;
         lapp_rh_bar(a, 0);
@@ -943,19 +1062,21 @@ static size_t lapp_rh_pump(struct jlapp *a, struct jlapp_act *out, size_t max)
     el = a->now_ms - a->rh_t1;         /* the ring fills */
     if (a->n.track != a->rh_track) {   /* another track chosen meanwhile: the ring goes, nothing is cleared */
         a->rh_state = JLAPP_RH_DONE;
-#if JLAPP_RECHOLD_UNIT
-        jlapp_act(out, JLAPP_ACT_REC_RING, a->rh_track, 0);
-        return 1;
-#else
+        if (JLU_RECHOLD_UNIT(a)) {
+            jlapp_act(out, JLAPP_ACT_REC_RING, a->rh_track, 0);
+            return 1;
+        }
         return 0;
-#endif
     }
     if (el >= JLAPP_RECHOLD_CLEAR_MS) {
-#if JLAPP_RECHOLD_UNIT
-        a->rh_state = JLAPP_RH_DONE;
-        jlapp_act(out, JLAPP_ACT_REC_CLEAR, a->rh_track, 0);
-        return 1;
-#else
+#if JLAPP_HAS_RH_UNIT
+        if (JLU_RECHOLD_UNIT(a)) {
+            a->rh_state = JLAPP_RH_DONE;
+            jlapp_act(out, JLAPP_ACT_REC_CLEAR, a->rh_track, 0);
+            return 1;
+        }
+#endif
+#if JLAPP_HAS_RH_OWN
         a->rh_state = JLAPP_RH_CLEARING;
         a->rh_t1 = a->now_ms;
         a->rh_cursor = 0;
@@ -964,8 +1085,8 @@ static size_t lapp_rh_pump(struct jlapp *a, struct jlapp_act *out, size_t max)
         return lapp_rh_clear(a, out, max);
 #endif
     }
-#if !JLAPP_RECHOLD_UNIT
-    if (el * JLAPP_RECHOLD_BARS / JLAPP_RECHOLD_CLEAR_MS != a->rh_bar)
+#if JLAPP_HAS_RH_OWN
+    if (!JLU_RECHOLD_UNIT(a) && el * JLAPP_RECHOLD_BARS / JLAPP_RECHOLD_CLEAR_MS != a->rh_bar)
         lapp_rh_bar(a, el * JLAPP_RECHOLD_BARS / JLAPP_RECHOLD_CLEAR_MS);
 #endif
     return 0;
@@ -1069,8 +1190,8 @@ static size_t start_stop(struct jlapp *a, struct jlapp_act *out, size_t max)
 {
     if (max < 1)
         return 0;
-#if !JLAPP_CLIPS
-    {
+#if JLAPP_HAS_DN2
+    if (!JLU_CLIPS(a)) {
         uint8_t op;
         if (jltr_press(&a->tr, a->live_state == JDL_LIVE, a->now_ms, &op)) {
             jlapp_say(a, op == JDL_TR_PLAY ? "START" : "STOP");
@@ -1128,11 +1249,11 @@ static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
             jlapp_say(a, "%s", VIEW_NAME[a->mix.view]);
         return 0;
     }
-    if (JLAPP_UNDO && (ev->idx == JLAPP_SIDE_UNDO || ev->idx == JLAPP_SIDE_REDO) && a->mode != JLAPP_MODE_SESSION)
+    if (JLU_UNDO(a) && (ev->idx == JLAPP_SIDE_UNDO || ev->idx == JLAPP_SIDE_REDO) && a->mode != JLAPP_MODE_SESSION)
         return ev->value ? lapp_undo_button(a, ev->idx == JLAPP_SIDE_REDO, out, max) : 0;
     if (JLAPP_RECORD && ev->idx == JLAPP_SIDE_RECORD && ev->value && a->mode != JLAPP_MODE_SESSION)
         return record_button(a, out, max);
-    if (JLAPP_GRID && ev->idx == JLAPP_SIDE_GRID && ev->value && a->mode != JLAPP_MODE_SESSION)
+    if (JLAPP_GRID && a->grid_ok && ev->idx == JLAPP_SIDE_GRID && ev->value && a->mode != JLAPP_MODE_SESSION)
         return grid_button(a, out, max);
     if (JLAPP_MUTE && ev->idx == JLAPP_SIDE_MUTE && a->mode != JLAPP_MODE_SESSION) {
         a->mute_on = ev->value != 0;
@@ -1152,7 +1273,7 @@ static size_t lpx_acts(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
     if (ev->kind == JLX_PAD && ev->row < 8u && ev->col < 8u) {
         int track_pad = a->track_pads && ev->row < JLAPP_TRACK_ROWS;
         if (a->page && ev->value) {    /* a press on the scale page edits it; a release still ends a note that was down before the page opened */
-            int idx0 = jls_index_of(a->scale), idx1;
+            int idx0 = SCALE_INDEX_OF(a, a->scale), idx1;
             uint8_t key0 = a->n.key, before = a->n.track;
             a->note_used = 1;
             if (ev->row < JLAPP_TRACK_ROWS) {   /* the two bottom rows of the page select a track (owner 2026-11-24) */
@@ -1162,7 +1283,7 @@ static size_t lpx_acts(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
                 return chose_track(a, before, 1, out, max);
             }
             page_pad(a, ev->col, ev->row, 1);
-            idx1 = jls_index_of(a->scale);
+            idx1 = SCALE_INDEX_OF(a, a->scale);
             if (max >= 1 && idx1 >= 0 && (idx1 != idx0 || a->n.key != key0)) {   /* the scale or the key changed: the Digitone is told */
                 jlapp_act(out, JLAPP_ACT_SCALE, a->n.track, (uint8_t)idx1);
                 out->vel = a->n.key;
@@ -1232,10 +1353,10 @@ size_t jlapp_on_lpx_acts(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
 void jlapp_on_dn2_scale(struct jlapp *a, unsigned idx, int has_root, unsigned root)
 {
     int first = !a->dn2_seen;
-    if (idx >= jls_count())
+    if (idx >= SCALES_COUNT(a))
         return;
     if (first || idx != a->dn2_idx) {  /* the Digitone's scale is new to us: take it (no message: the Digitone's own screen says it) */
-        a->scale = jls_get(idx);
+        a->scale = SCALE_GET(a, idx);
         a->scale_page = (uint8_t)(idx / JLAPP_SCALES_PER_PAGE);
     }
     if (has_root && root < 12u && (first || !a->dn2_has_root || root != a->dn2_root))
@@ -1250,7 +1371,7 @@ int jlapp_following(const struct jlapp *a) { return a->follow && a->live_state =
 
 void jlapp_on_active_track(struct jlapp *a, unsigned track)
 {
-    if (!a->follow || track >= JLN_TRACKS || track == a->n.track)
+    if (!a->follow || track >= JLN_TRACKS_OF(&a->n) || track == a->n.track)
         return;
     if (a->lanes && track == JLN_DRUM_TRACK && a->n.track > JLN_DRUM_TRACK)
         return;                        /* (a lane is the drum track the unit reports) */
@@ -1265,7 +1386,7 @@ void jlapp_on_push(struct jlapp *a, const struct jdl_note *notes, size_t n)
 {
     for (size_t i = 0; i < n; i++) {
         struct jlapp_recent *r = &a->recent[a->recent_head];
-        if (notes[i].track >= JLN_TRACKS || notes[i].note > 127u)
+        if (notes[i].track >= JLN_TRACKS_OF(&a->n) || notes[i].note > 127u)
             continue;
         r->at_ms = a->now_ms;
         r->track = notes[i].track;
@@ -1277,18 +1398,31 @@ void jlapp_on_push(struct jlapp *a, const struct jdl_note *notes, size_t n)
     }
 }
 
+uint32_t jlapp_next_light_ms(const struct jlapp *a, uint32_t now_ms)
+{
+    uint32_t left = a->push ? jlapp_next_fade_ms(a->recent, JLAPP_RECENT, now_ms) : 0u;
+#if JLAPP_HAS_DN2
+    if (!JLU_CLIPS(a) && a->step.head_on && (uint32_t)(now_ms - a->step.head_ms) < JLST_HEAD_MS) {   /* the step modes' playhead: lit as long as a pushed note */
+        uint32_t h = JLST_HEAD_MS - (uint32_t)(now_ms - a->step.head_ms);
+        if (!left || h < left)
+            left = h;
+    }
+#endif
+    return left;
+}
+
 static void refresh_clock(struct jlapp *a) { jlst_set_clock(&a->step, a->transport && a->beat_ok, a->tick16); }
 
 void jlapp_set_transport(struct jlapp *a, int playing)
 {
     a->transport = playing != 0;
-#if !JLAPP_CLIPS
+#if JLAPP_HAS_DN2
     jltr_set_jank(&a->tr, playing, a->now_ms);   /* (a change Jank made: the Digitone following it is not sent back) */
 #endif
     refresh_clock(a);
 }
 
-#if !JLAPP_CLIPS
+#if JLAPP_HAS_DN2
 void jlapp_on_dn2_rt(struct jlapp *a, uint8_t byte) { jlst_on_rt(&a->step, byte, a->now_ms); }
 #endif
 
@@ -1301,8 +1435,8 @@ void jlapp_set_beat(struct jlapp *a, int known, uint32_t tick16)
 
 size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[JLST_WANT_MAX])
 {
-#if JLAPP_RECHOLD && !JLAPP_RECHOLD_UNIT
-    if ((a->rh_state == JLAPP_RH_RING || a->rh_state == JLAPP_RH_CLEARING) && a->live_state == JDL_LIVE && !lapp_rh_scanned(a)) {
+#if JLAPP_HAS_RH_OWN
+    if (!JLU_RECHOLD_UNIT(a) && (a->rh_state == JLAPP_RH_RING || a->rh_state == JLAPP_RH_CLEARING) && a->live_state == JDL_LIVE && !lapp_rh_scanned(a)) {
         size_t n = 0;                  /* a Record hold's clear needs every page of its track (which steps hold a trig) */
         for (unsigned p = 0; p < (a->rh_pages ? a->rh_pages : 1u) && n < JLST_WANT_MAX; p++)
             if (!((a->rh_seen >> p) & 1u))
@@ -1317,8 +1451,8 @@ size_t jlapp_step_wanted(const struct jlapp *a, uint8_t pages[JLST_WANT_MAX])
 
 void jlapp_on_page(struct jlapp *a, const struct jdl_page *pg)
 {
-#if JLAPP_RECHOLD && !JLAPP_RECHOLD_UNIT
-    if ((a->rh_state == JLAPP_RH_RING || a->rh_state == JLAPP_RH_CLEARING) && pg->track == a->rh_track && pg->pages && pg->pages <= JLST_PAGES && pg->page < pg->pages) {
+#if JLAPP_HAS_RH_OWN
+    if (!JLU_RECHOLD_UNIT(a) && (a->rh_state == JLAPP_RH_RING || a->rh_state == JLAPP_RH_CLEARING) && pg->track == a->rh_track && pg->pages && pg->pages <= JLST_PAGES && pg->page < pg->pages) {
         uint8_t *t = &a->rh_trig[pg->page * 2u];
         t[0] = t[1] = 0;
         for (unsigned i = 0; i < JDL_PAGE_STEPS; i++)
@@ -1341,9 +1475,34 @@ void jlapp_set_loop_unit(struct jlapp *a, int loop_ok, int per_track, unsigned m
 
 void jlapp_set_chord_add(struct jlapp *a, int ok) { a->chord_add = ok != 0; }
 
+void jlapp_set_step_notes(struct jlapp *a, int ok) { a->step_notes = ok != 0; }
+
+void jlapp_set_step_mute(struct jlapp *a, int ok) { a->step_mute_ok = ok != 0; }
+
+int jlapp_step_notes_due(struct jlapp *a, uint8_t *track, uint8_t *step)
+{
+    int due = a->mode == JLAPP_MODE_STEP && jlst_take_notes_due(&a->step, a->now_ms, step);
+    *track = a->n.track;
+    return due && a->live_state == JDL_LIVE && a->chord_add && a->step_notes;
+}
+
+void jlapp_on_step_notes(struct jlapp *a, const struct jdl_step_notes *sn) { jlst_on_step_notes(&a->step, a->n.track, sn); }
+
+void jlapp_set_chord_refused(struct jlapp *a, uint32_t count)
+{
+    if (count < a->chord_full_seen)    /* the counters restarted (jdl_init) */
+        a->chord_full_seen = count;
+    if (count != a->chord_full_seen) {
+        a->chord_full_seen = count;
+        jlapp_say(a, "CHORD FULL");
+    }
+}
+
 void jlapp_set_loop_whole(struct jlapp *a, int whole) { a->loop_whole = whole != 0; }
 
 void jlapp_on_loop(struct jlapp *a, uint8_t start, uint8_t len) { jlst_set_loop(&a->step, start, len, a->now_ms); }
+
+int jlapp_step_stale(struct jlapp *a) { return a->mode == JLAPP_MODE_STEP && jlst_take_stale(&a->step); }
 
 int jlapp_step_urgent(const struct jlapp *a) { return a->mode == JLAPP_MODE_STEP && a->live_state == JDL_LIVE && jlst_urgent(&a->step, a->n.track); }
 
@@ -1362,7 +1521,7 @@ size_t jlapp_release_acts(struct jlapp *a, struct jlapp_act *out, size_t max)
     n += jlapp_tracks_off(&a->track_held, out + n, max - n);
     a->mute_on = 0;
 #if JLAPP_RECHOLD
-    if (JLAPP_RECHOLD_UNIT && a->rh_state == JLAPP_RH_RING && n < max)   /* the Launchpad went away with the ring filling: it is cancelled */
+    if (JLU_RECHOLD_UNIT(a) && a->rh_state == JLAPP_RH_RING && n < max)   /* the Launchpad went away with the ring filling: it is cancelled */
         n += jlapp_act(&out[n], JLAPP_ACT_REC_RING, a->rh_track, 0);
     a->rh_state = JLAPP_RH_NONE;
 #endif
@@ -1474,8 +1633,8 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
         up = a->mix.bank > 0u;
         down = a->mix.bank + 1u < JLMX_BANKS;
     } else if (a->mode == JLAPP_MODE_SESSION) {
-        up = a->sess.half;
-        down = !a->sess.half;
+        up = JLAPP_SESS_HALF(a);
+        down = !JLAPP_SESS_HALF(a);
     } else if (!(step && lapp_step_kind_now(a) == JLST_DRUM)) {
         up = a->n.octave + 1u < jln_octaves(&a->n);
         down = a->n.octave > 0u;
@@ -1503,12 +1662,12 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
     if (a->mode != JLAPP_MODE_SESSION) {   /* the Session page: only start / stop (owner 2026-11-25: "rec and mute(delete/erase) should not be on session") */
         if (JLAPP_ERASE)               /* delete: bright while held */
             f->led[JLX_SIDE0 + JLAPP_SIDE_DELETE].color = on_off(a->erase_on, JLAPP_PINK, JLAPP_PINK_THIRD);
-        if (JLAPP_UNDO) {              /* undo / redo: dim, bright for a moment after a press that did something */
+        if (JLU_UNDO(a)) {             /* undo / redo: dim, bright for a moment after a press that did something */
             int flash = a->undo_which && (uint32_t)(a->now_ms - a->undo_ms) < JLAPP_UNDO_FLASH_MS;
             f->led[JLX_SIDE0 + JLAPP_SIDE_UNDO].color = on_off(flash && a->undo_which == 1u, JLAPP_COLOR_UNDO, JLAPP_COLOR_UNDO_DIM);
             f->led[JLX_SIDE0 + JLAPP_SIDE_REDO].color = on_off(flash && a->undo_which == 2u, JLAPP_COLOR_REDO, JLAPP_COLOR_REDO_DIM);
         }
-        if (JLAPP_GRID) {              /* grid speed: dim, bright for a moment after a press */
+        if (JLAPP_GRID && a->grid_ok) {   /* grid speed: dim, bright for a moment after a press */
             int flash = a->grid_on && (uint32_t)(a->now_ms - a->grid_ms) < JLAPP_GRID_FLASH_MS;
             f->led[JLX_SIDE0 + JLAPP_SIDE_GRID].color = on_off(flash, JLAPP_COLOR_GRID, JLAPP_COLOR_GRID_DIM);
         }

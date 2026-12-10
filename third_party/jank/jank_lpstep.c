@@ -56,6 +56,20 @@ int jlapp_played(const struct jlapp_recent *r, unsigned n, uint32_t now_ms, uint
     return 0;
 }
 
+uint32_t jlapp_next_fade_ms(const struct jlapp_recent *r, unsigned n, uint32_t now_ms)
+{
+    uint32_t best = 0;
+    for (; n; n--, r++) {
+        uint32_t age = (uint32_t)(now_ms - r->at_ms), left;
+        if (!r->used || age >= JLAPP_PUSH_LIGHT_MS)
+            continue;
+        left = JLAPP_PUSH_LIGHT_MS - age;
+        if (!best || left < best)
+            best = left;
+    }
+    return best;
+}
+
 /* ---- the steps ---- */
 
 static int on_drum(const struct jlst_ctx *c);
@@ -103,6 +117,14 @@ static size_t step_press(struct jlst *s, const struct jlst_ctx *c, unsigned k, s
 }
 
 #if JLAPP_CHORD_STEP
+#if JLAPP_UNIT_RT
+#define CHORD_MAX(c) ((c)->chord_max)  /* the unit's (struct jlunit) */
+#else
+#if JLAPP_CHORD_MAX > JDL_CHORD_NOTES
+#error "JLAPP_CHORD_MAX: at most JDL_CHORD_NOTES"
+#endif
+#define CHORD_MAX(c) JLAPP_CHORD_MAX
+#endif
 /* ---- the chord gesture: a melodic step pad HELD shows the step's notes on the keys, a key toggles its note ---- */
 
 static struct jdl_step *hold_step_of(struct jlst *s, const struct jlst_ctx *c)
@@ -157,6 +179,8 @@ static int chord_open(struct jlst *s, const struct jlst_ctx *c, unsigned k, size
     s->hold_step = (uint8_t)step;
     s->hold_keys = 0;
     s->hold_ms = c->now_ms;
+    s->notes_due = 1;                  /* the notes of the step are read once now */
+    s->notes_at = c->now_ms;
     return 1;
 }
 
@@ -167,6 +191,7 @@ static size_t chord_end(struct jlst *s, const struct jlst_ctx *c, struct jlapp_a
     unsigned k = s->hold_k;
     int tap = s->hold_on && !s->hold_keys && (uint32_t)(c->now_ms - s->hold_ms) < JLST_HOLD_TAP_MS;   /* (a pad held longer only looked at the step's notes: it changes nothing) */
     s->hold_on = 0;
+    s->notes_due = 0;
     if (tap)
         n = step_press(s, c, k, out, max);
     return n;
@@ -182,7 +207,7 @@ static void chord_act(struct jlapp_act *out, uint8_t track, uint8_t step, uint8_
 }
 
 /* A key (a note) was pressed while the step is held: its note joins the step's chord, or leaves it when it is lit. Returns the acts made (0 or 1); the key's own sound is the caller's.
- * A unit that cannot add or remove (c->chord_add 0: the Digitone's STEP today) sets or clears the ONE note it shows; a step with a chord there says NO CHORD EDIT and is left alone. */
+ * A unit that cannot add or remove (c->chord_add 0: a Digitone without the lpcmd chord ops) sets or clears the ONE note it shows; a step with a chord there says NO CHORD EDIT and is left alone. */
 static size_t chord_key(struct jlst *s, const struct jlst_ctx *c, uint8_t note, struct jlapp_act *out, size_t max)
 {
     struct jdl_step *st = max < 1 ? 0 : hold_step_of(s, c);
@@ -207,7 +232,7 @@ static size_t chord_key(struct jlst *s, const struct jlst_ctx *c, uint8_t note, 
             else if (st->listed)
                 st->note = st->chord[0];
         } else {
-            if (st->trig && st->notes >= JLAPP_CHORD_MAX) {
+            if (st->trig && st->notes >= CHORD_MAX(c)) {
                 s->say = JLST_SAY_CHORD_FULL;
                 return 0;
             }
@@ -238,6 +263,8 @@ static size_t chord_key(struct jlst *s, const struct jlst_ctx *c, uint8_t note, 
         }
     }
     s->hold_keys++;
+    s->notes_due = 1;                  /* read what the Digitone made of it, once, after it had its UI pass */
+    s->notes_at = c->now_ms + JLST_NOTES_AFTER_MS;
     chord_act(out, track, s->hold_step, op, note, first);
     if (op == JDL_STEP_NOTE || op == JDL_STEP_CLEAR)
         out->len = LEN_OWN;            /* (the wire's ops: the track's own length) */
@@ -247,6 +274,53 @@ static size_t chord_key(struct jlst *s, const struct jlst_ctx *c, uint8_t note, 
 }
 #endif
 
+int jlst_take_notes_due(struct jlst *s, uint32_t now_ms, uint8_t *step)
+{
+#if JLAPP_CHORD_STEP
+    if (s->hold_on && s->notes_due && (int32_t)(now_ms - s->notes_at) >= 0) {
+        s->notes_due = 0;
+        *step = s->hold_step;
+        return 1;
+    }
+#else
+    (void)s;
+    (void)now_ms;
+    (void)step;
+#endif
+    return 0;
+}
+
+void jlst_on_step_notes(struct jlst *s, uint8_t track, const struct jdl_step_notes *sn)
+{
+#if JLAPP_CHORD_STEP
+    unsigned abs_page, n;
+    struct jdl_step *st;
+    if (!s->hold_on || s->notes_due || sn->step != s->hold_step || sn->track != track)
+        return;
+    abs_page = sn->step / 16u;
+    if (!is_of(s, abs_page, track) || abs_page >= s->pages_known)
+        return;
+    st = &s->pg[abs_page % JLST_SLOTS].step[sn->step % 16u];
+    n = sn->n < JDL_CHORD_NOTES ? sn->n : JDL_CHORD_NOTES;
+    st->listed = 1;
+    st->trig = sn->n != 0;
+    st->notes = (uint8_t)n;
+    for (unsigned i = 0; i < JDL_CHORD_NOTES; i++)
+        st->chord[i] = i < n ? sn->note[i] : 0u;
+    if (n) {
+        st->note = sn->note[0];
+        if (sn->vel[0] != 255u)
+            st->vel = sn->vel[0];
+        if (sn->len[0] != 255u)
+            st->len = sn->len[0];
+    }
+#else
+    (void)s;
+    (void)track;
+    (void)sn;
+#endif
+}
+
 /* Mute held + a step pad (JLAPP_STEP_MUTE units): the step's notes stay and it does not play, or plays again. A step with nothing in it has nothing to mute; the drum track as a whole (no lane
  * chosen) has no hit to name. Shown at once; the next read confirms it */
 static size_t step_mute_press(struct jlst *s, const struct jlst_ctx *c, unsigned k, struct jlapp_act *out, size_t max)
@@ -254,7 +328,7 @@ static size_t step_mute_press(struct jlst *s, const struct jlst_ctx *c, unsigned
     unsigned step = lst_view(s) + k, abs_page = step / 16u;
     uint8_t track = c->n->track;
     struct jdl_step *st;
-    if (!JLAPP_STEP_MUTE || !lst_shown(s, step) || max < 1 || !is_of(s, abs_page, track) || abs_page >= s->pages_known)
+    if (!JLAPP_STEP_MUTE || !c->step_mute || !lst_shown(s, step) || max < 1 || !is_of(s, abs_page, track) || abs_page >= s->pages_known)
         return 0;
     if (on_drum(c) && track < JLN_LANE0)
         return 0;
@@ -303,7 +377,7 @@ static uint8_t quad_track(const struct jlst_ctx *c, uint8_t x, uint8_t y)
 {
     if (!c->lanes) {
         uint8_t t = (uint8_t)((QUAD - 1u - y) * QUAD + x);
-        return JLN_NO_TRACK(t) ? JLST_PAD_NONE : t;
+        return JLN_NO_TRACK_OF(c->n, t) ? JLST_PAD_NONE : t;
     }
     return jlst_lanes_track(x, y);
 }
@@ -690,10 +764,36 @@ void jlst_on_page(struct jlst *s, uint8_t track, const struct jdl_page *pg, uint
     slot = pg->page % JLST_SLOTS;
     if (is_of(s, pg->page, track) && s->edit_on && (uint32_t)(now_ms - s->edit_ms) < JLST_EDIT_HOLD_MS)
         return;                        /* what a press just changed (on this very track): the next read will agree */
+#if JLAPP_CHORD_STEP
+    {                                  /* the held step's notes came from STEP NOTES (listed); STEPS lists only the main note: keep the list while the count agrees */
+        unsigned h = s->hold_step % 16u;
+        const struct jdl_step *old = &s->pg[slot].step[h];
+        const struct jdl_step *now = &pg->step[h];
+        int keep = s->hold_on && s->hold_step / 16u == pg->page && is_of(s, pg->page, track) && old->listed && !now->listed && now->trig == old->trig && now->notes == old->notes;
+        uint8_t list[JDL_CHORD_NOTES];
+        for (unsigned i = 0; i < JDL_CHORD_NOTES; i++)
+            list[i] = old->chord[i];
+        s->pg[slot] = *pg;
+        if (keep) {
+            s->pg[slot].step[h].listed = 1;
+            for (unsigned i = 0; i < JDL_CHORD_NOTES; i++)
+                s->pg[slot].step[h].chord[i] = list[i];
+        }
+    }
+#else
     s->pg[slot] = *pg;
+#endif
     s->have[slot] = 1;
     s->pages_ms = now_ms;
+    s->stale = 0;
     s->edit_on = 0;                    /* a page that was read replaces whatever a press showed */
+}
+
+int jlst_take_stale(struct jlst *s)
+{
+    int r = s->stale;
+    s->stale = 0;
+    return r;
 }
 
 int jlst_urgent(const struct jlst *s, uint8_t track)
@@ -723,7 +823,7 @@ static int loop_index(const struct jlst *s, unsigned len, unsigned step)
 /* the clock the playhead goes by, in sixteenths, and which one it is (0: none): the Digitone's own while its ticks come, else Jank's session beat */
 static unsigned base16(const struct jlst *s, uint32_t now_ms, uint32_t *base)
 {
-    if (!JLAPP_CLIPS && s->rt_run && (uint32_t)(now_ms - s->rt_last_ms) < JLST_RT_ALIVE_MS) {   /* (the Digitone's clock: jank's; another unit's playhead runs on jlapp_set_beat) */
+    if (JLAPP_HAS_DN2 && s->rt_run && (uint32_t)(now_ms - s->rt_last_ms) < JLST_RT_ALIVE_MS) {   /* (the Digitone's clock: jank's; another unit's playhead runs on jlapp_set_beat) */
         *base = s->rt_ticks / JLST_TICKS_PER_STEP;
         return 2;
     }
@@ -740,6 +840,8 @@ void jlst_on_push(struct jlst *s, uint8_t track, uint8_t step, uint32_t now_ms)
     uint32_t base = 0;
     unsigned src = base16(s, now_ms, &base);
     int at = loop_index(s, len, step);
+    if (is_of(s, step / 16u, track) && !s->pg[(step / 16u) % JLST_SLOTS].step[step % 16u].trig)
+        s->stale = 1;                  /* the Digitone plays a trig the page does not show: it was set there (no push says so): read the page now */
     s->head_on = 1;
     s->head_track = track;
     s->head_step = step;
@@ -752,7 +854,7 @@ void jlst_on_push(struct jlst *s, uint8_t track, uint8_t step, uint32_t now_ms)
     }
 }
 
-#if !JLAPP_CLIPS
+#if JLAPP_HAS_DN2
 void jlst_on_rt(struct jlst *s, uint8_t byte, uint32_t now_ms)
 {
     if (byte == 0xFAu) {
@@ -786,6 +888,7 @@ size_t jlst_release(struct jlst *s, struct jlapp_act *out, size_t max)
     s->tap_pad = JLST_PAD_NONE;
 #if JLAPP_CHORD_STEP
     s->hold_on = 0;
+    s->notes_due = 0;
 #endif
     for (unsigned i = 0; i < JLST_KEYS && n < max; i++)
         if (s->key_note[i] >= 0) {

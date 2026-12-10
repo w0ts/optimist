@@ -507,7 +507,7 @@ def launchpad_page(title, body):
     import site_launchpad
     head = "".join(('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="initial-scale=1, width=device-width">\n',
                     f"<title>w0ts / Optimist / {html_escape(title)}</title>\n",
-                    '<meta name="description" content="Ableton Link and jank, and a Novation Launchpad X that plays and edits the M-VAVE FM-1 running Optimist.">\n',
+                    '<meta name="description" content="Ableton Link and jank, and a Novation Launchpad that plays and edits the M-VAVE FM-1 running Optimist.">\n',
                     '<link rel="icon" href="../../icon.svg" type="image/svg+xml"><link rel="icon" href="../../favicon.ico" sizes="32x32">\n',
                     f'<link rel="stylesheet" href="{COMMON_CSS}">\n<style>{shared_css()}\n{site_launchpad.STYLE}</style>\n{SWITCHER}\n</head>\n'))
     return head + f'<body>\n{shared_header("launchpad", "Optimist")}\n<main>\n{body}</main>\n</body>\n</html>\n'

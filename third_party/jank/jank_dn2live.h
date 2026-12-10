@@ -18,10 +18,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifndef JDL_STAGE9
+#define JDL_STAGE9 1                   /* stage 9 (jank_dn2live9.c: Jank's page on the Digitone, its keys, OPEN, LINK MODE) is built; 0: stubbed (below) */
+#endif
+
 #define JDL_CMD_LIVE 44u               /* sub 0 status, 1 on, 3 ERASE (a u16 mask of tracks: the Digitone deletes each step of those tracks just before it plays, on its own playhead, since its lp2) */
 #define JDL_CMD_MIXER 45u              /* read the mixer: every track's VOL, PAN, sends and LEVEL, the mute and solo masks */
 #define JDL_CMD_MIXER_SET 56u          /* set one value of one track (stage 6) */
 #define JDL_CMD_MUTE_SET 57u           /* set the mute or the solo mask (stage 6) */
+#define JDL_CMD_CUE_SET 76u            /* set the track cue (dn2-wishes branch claude/cue, protocol 14: written to its spec, NOT tested on a Digitone) */
 #define JDL_CMD_RECORD 58u             /* u8 on: 0 off, 1 on, 255 read -> u8 on (stage 7, dn2-wishes 2026-11-24 measured format, NOT built there yet): the Digitone's own live record. On = what
                                         * [RECORD]+[PLAY] does but it does not start the sequencer (it only arms while stopped); off = what [PLAY] does during live record. Status 6 while GRID or
                                         * STEP RECORDING is on; 2 on a build without it. PLAY's notes are recorded as its keys' are (its quantise, PLAY's velocity, on the PLAYED track) */
@@ -37,6 +42,9 @@ enum jdl_mix_param { JDL_MIX_VOL = 0, JDL_MIX_PAN = 1, JDL_MIX_DEL = 2, JDL_MIX_
 #define JDL_ROOT_UNCHANGED 255u
 #define JDL_CMD_STEPS 46u              /* read a page of 16 steps of a track */
 #define JDL_CMD_STEP 48u               /* set / clear a trig, set its note */
+#define JDL_CMD_GRID 73u               /* a track's step division: u8 track = read; u8 track, u8 grid (0 1/4 .. 3 1/32) = set -> u8 track, u8 grid (255 other), u8 speed index, u8 mode (dn2-wishes claude/lpcmd, written to its spec, NOT tried on a Digitone) */
+#define JDL_CMD_STEP_MUTE 75u          /* mute / unmute one step: u8 track, u8 step, u8 mute (1 muted, 0 on) -> STEP's reply (dn2-wishes claude/lpcmd, written to its spec, NOT tried on a Digitone) */
+#define JDL_CMD_STEP_NOTES 74u         /* read all of a step's notes (dn2-wishes claude/lpcmd, written to its spec, NOT tried on a Digitone) */
 #define JDL_CMD_TRACK 49u
 #define JDL_CMD_MESSAGE 54u            /* u8 duration (100 ms units, 0 = 1 s), then 1..20 characters 0x20..0x7e: a box over the Digitone's page (stage 5) */
 #define JDL_MSG_MAX 20u
@@ -45,6 +53,7 @@ enum jdl_mix_param { JDL_MIX_VOL = 0, JDL_MIX_PAN = 1, JDL_MIX_DEL = 2, JDL_MIX_
 #define JDL_NOTES_MAX 16u              /* notes in one push */
 
 #define JDL_KEEPALIVE_MS 4000u         /* a live request at least this often while live (the lease is 10 s) */
+#define JDL_REASK_MS 20u               /* LIVE ON after a "not live" answer: this long the first time, doubling up to JDL_ASK_MS (no other request waits for it) */
 #define JDL_ASK_MS 1000u               /* LIVE ON again this often while nothing answers */
 #define JDL_IDLE_ASK_MS 5000u          /* ... and this often once the Digitone has said REMOTE CONTROL is off, or that it has no live control */
 
@@ -68,16 +77,31 @@ struct jdl_note {
  * u8 vel, u8 len`): op 0 clear, 1 set a trig (the track's default entry), 2 set a note (places the trig if none); vel 1..127 or 255 (the track's), len 0..127 or 255.
  * Status 2 (bad arguments, or not understood) and 5 (16 writes already waiting) refuse that one request and change nothing else. */
 #define JDL_PAGE_STEPS 16u
-/* JDL_STEP_ADD (3) and JDL_STEP_REMOVE (4), PROPOSED for the Digitone, not in its STEP yet (a build without them answers status 2 and jdl.chord_ok goes 0): add `note` to the step's chord
- * (the trig placed if there is none; a note already in it is left; a full chord, 8 entries, is refused), and take `note` out of it (removing the last one is stock's trig removal; a note not
- * in it: nothing). The FM-1 has both. */
+/* JDL_STEP_ADD (3) and JDL_STEP_REMOVE (4): add `note` to the step's chord (the trig placed if there is none; a note already in it is left, status 0; a full chord, 8 entries, is refused with
+ * status 2), and take `note` out of it (removing the last one is stock's trig removal; a note not in it, or a step with no trig: nothing, status 0). The Digitone has them only in the dn2-wishes
+ * branch claude/lpcmd (2026-11-30: written to its spec, emulator-tested there, NOT tried on a real Digitone, not merged): a build without them answers status 2 and jdl.chord_ok goes 0 (a status 2 of
+ * a Digitone that has them is a full chord: jdl.lpcmd says which, below). The FM-1 has both. */
 enum jdl_step_op { JDL_STEP_CLEAR = 0, JDL_STEP_TRIG = 1, JDL_STEP_NOTE = 2, JDL_STEP_ADD = 3, JDL_STEP_REMOVE = 4 };
-#define JDL_CHORD_NOTES 4u             /* the notes of a step's chord a page can list (jdl_step.chord): the FM-1's 4 */
+#ifndef JDL_CHORD_NOTES
+#define JDL_CHORD_NOTES 8u             /* the notes of a step's chord a page can list (jdl_step.chord): the Digitone's 8; the FM-1 builds with -DJDL_CHORD_NOTES=4u (its step_t holds 4) */
+#endif
 struct jdl_step {
     uint8_t trig, note, vel, len, notes;
-    uint8_t muted;                     /* the step's notes are muted (the unit's own; the Digitone's page does not say: 0) */
+    uint8_t muted;                     /* the step's trig is muted (the FM-1's own; the Digitone's STEPS flags bit 2, `(flags & 4)`) */
     uint8_t listed;                    /* the unit lists the step's notes: chord[0 .. min(notes, JDL_CHORD_NOTES)) (the FM-1); 0 (the Digitone's page: one note and a count): only `note` is known */
     uint8_t chord[JDL_CHORD_NOTES];
+};
+/* GRID SPEED's answer (73, below): the track, its division (0 1/4 .. 3 1/32, 255 another speed), the speed index (0..6), the mode (1 per-track speeds, 0 one speed for the pattern) */
+struct jdl_grid {
+    uint8_t track, grid, speed, mode;
+};
+/* STEP NOTES (74, dn2-wishes claude/lpcmd; written to its spec, NOT tried on a Digitone): request `u8 track (0..15), u8 step (0..127)` -> `u8 track, u8 step, u8 n (0..8)`, then n x `{u8 note, u8 vel, u8 len}`;
+ * the first is the step's main note, vel / len 255 are the track's, n 0 a step with no trig. Needs only REMOTE CONTROL on (status 7 otherwise); status 2 for a bad argument, and for a build without it:
+ * jdl.notes_ok goes 0 and (while the Digitone is not known to have the lpcmd commands) so does jdl.chord_ok. Read once when a step is held in the chord gesture, and after each write of the hold */
+struct jdl_step_notes {
+    uint8_t track, step;
+    uint8_t n;                         /* the notes the Digitone has in the step, 0..8 */
+    uint8_t note[JDL_CHORD_NOTES], vel[JDL_CHORD_NOTES], len[JDL_CHORD_NOTES];   /* the first min(n, JDL_CHORD_NOTES) of them */
 };
 struct jdl_page {
     uint8_t track, page, pages, length;
@@ -101,6 +125,16 @@ struct jdl_live7 {
     uint16_t chain_count, chain_pos;
     uint8_t loop_valid, loop_mask;     /* the loop mask came (JDL_LOOP_BYTE) */
     uint8_t loop_start, loop_len;      /* protocol 10: the loop in steps (JDL_LOOP_START_BYTE, JDL_LOOP_LEN_BYTE; 0, 0 when the answer is shorter than JDL_LOOP2_STATUS_BYTES) */
+    uint8_t p11_valid;                 /* protocol >= 11 and the answer has JDL_P11_STATUS_BYTES (124): the change signals below came */
+    uint8_t edit, active_trk, mix, loopc, pat;   /* bytes 119..123: edit counter, active track 0..15, mute/solo counter, loop/length counter, UI pattern (255 none) */
+    uint8_t p12_valid;                 /* protocol >= 12 and the answer has JDL_P12_STATUS_BYTES (125): the mixer counter came */
+    uint8_t fad;                       /* byte 124: the mixer / fader counter (VOL, PAN, DEL, REV, CHR, LEVEL of any track), u8, wraps */
+    uint8_t p14_valid;                 /* protocol >= 14 and the answer has JDL_P14_STATUS_BYTES (128): the track cue came */
+    uint8_t cue_active;                /* byte 125: the Digitone's cue mode is on (FUNC click-and-a-half held on its panel) */
+    uint8_t cue_mode;                  /* byte 126: enum jdl_cue_mode */
+    uint16_t cue_mask;                 /* bytes 127..128, big-endian: the cued track (at most one bit) */
+    uint8_t cue_vol, cue_bal;          /* bytes 129, 130 (0..127): knob A, the headphone volume (only reported: for the DAC), knob B, the balance of the cue against the main */
+    uint8_t cue_ack;                   /* this copy came from CUE SET's answer (the state after the write), not from a status */
     uint8_t counters;                  /* the two counters below came */
     uint32_t applied, refused;
 };
@@ -217,6 +251,20 @@ struct jdl_chain {
 #define JDL_LOOP_START_BYTE 117u       /* LIVE STATUS protocol 10 */
 #define JDL_LOOP_LEN_BYTE 118u
 #define JDL_LOOP2_STATUS_BYTES 119u
+#define JDL_P11_STATUS_BYTES 124u      /* LIVE STATUS protocol 11: the change signals, bytes 119..123 */
+#define JDL_P12_STATUS_BYTES 125u      /* LIVE STATUS protocol 12: the mixer counter, byte 124 */
+#define JDL_P14_STATUS_BYTES 131u      /* LIVE STATUS protocol 14 (dn2-wishes claude/cue): the cue, bytes 125..130 */
+#define JDL_CUE_ACTIVE_BYTE 125u       /* 1 while the Digitone's cue mode is on */
+#define JDL_CUE_MODE_BYTE 126u         /* 0 off, 1 dim, 2 bright; then u16 big-endian: the cued track's bit (bit t = track t + 1), 0 when off; then knob A (129) and knob B (130) */
+enum jdl_cue_mode { JDL_CUE_OFF = 0, JDL_CUE_DIM = 1, JDL_CUE_BRIGHT = 2 };
+#define JDL_FAD_BYTE 124u
+#define JDL_EDIT_BYTE 119u
+#define JDL_ACTIVE_BYTE 120u
+#define JDL_MIXC_BYTE 121u
+#define JDL_LOOPC_BYTE 122u
+#define JDL_PAT_BYTE 123u
+#define JDL_CHG_STEPS 1u               /* jdl_take_changes: the edit counter, the pattern index or the loop counter moved: read STEPS */
+#define JDL_CHG_MIX 2u                 /* the mute / solo counter moved, or (protocol 12) the mixer counter: read MIXER */
 #define JDL_STEPS_LOOP_BYTES 107u      /* STEPS with the loop in steps */
 /* a page line's length byte (dn2-wishes, confirmed 2026-11-26): bits 0..4 the length, bit 5 always 0; bit 6 the line is centred; bit 7 split at the FIRST double space,
  * the left part at the left, the rest right-aligned at the right edge, the two spaces not drawn. Bits 6 and 7 together, or bit 5, are refused (status 2): never sent.
@@ -267,7 +315,42 @@ struct jdl_live8 {
     uint32_t requests;
 };
 
+/* The request-rate record (jdl_stat_*): every request counted where it is made (send() in jank_dn2live.c), by class; every answer by status; a request with no answer
+ * within JDL_STAT_TIMEOUT_MS; and requests per second (the last full second, the peak, the last 10 seconds). Read by the diag (hostdiag_rate). */
+#define JDL_STAT_CLASSES 8u            /* LIVE 44, STEPS 46, MIXER 45, SCALE 50, PATTERNS 51, PATTERN 60, writes (48 55 56 57 58 61 67 68 69), other */
+#define JDL_STAT_PENDING 16u           /* requests waiting for their answer, to tell a timeout */
+#define JDL_STAT_TIMEOUT_MS 2000u
+struct jdl_stat {
+    uint32_t cls[JDL_STAT_CLASSES];    /* requests sent, by class */
+    uint32_t st[5];                    /* answers with status 0, 2, 4, 5, other */
+    uint32_t timeouts;                 /* requests that got no answer within JDL_STAT_TIMEOUT_MS */
+    uint16_t win[10];                  /* requests in each of the last 10 full seconds (a ring), */
+    uint16_t cur, last, peak;          /* in the second now running, in the last full second, the most in one second since the start */
+    uint8_t win_at, started;
+    uint32_t sec_ms;                   /* when the running second began */
+    uint16_t pend_seq[JDL_STAT_PENDING];
+    uint32_t pend_ms[JDL_STAT_PENDING];
+    uint16_t pend_used;                /* bit k: slot k waits for an answer */
+    uint8_t pend_next;
+};
+void jdl_stat_sent(struct jdl_stat *s, uint32_t now_ms, uint16_t seq, uint8_t cmd);   /* a request was made (both send() functions call it) */
+uint32_t jdl_stat_total(const struct jdl_stat *s);                 /* requests sent in all */
+uint16_t jdl_stat_mean10x10(const struct jdl_stat *s);            /* requests a second over the last 10 full seconds, times 10 */
+
+/* A request's seq counts in bits 0..14 only: bit 15 is the host's "pause the engine" mark of a transfer (Multitone docs/protocol-7d03.md), and a
+ * Digitone with Wishes shows TRANSFER: ENGINE PAUSED while messages carry it. 1..0x7FFF, then 1 again (0 is never sent). */
+#define JDL_SEQ_MASK 0x7FFFu
+uint16_t jdl_seq_next(uint16_t seq);
+uint16_t jdl_seq_after(uint16_t a, uint16_t b);                  /* how far a is after b, 0..0x7FFF; "after" when 1..0x3FFF */
+#define JDL_SEQ_HALF 0x3FFFu
+
+/* What jank knows of the lpcmd commands: UNKNOWN until one of them is answered. A status 0 to any of them is YES. A status 2 to a one while UNKNOWN is a build without them: that command is
+ * latched off (chord_ok, notes_ok, mute_ok, grid_ok), and a refused PROBE (the first STEP NOTES read, or the GRID read at connect) latches all of them (NO). With YES a status 2 is that one request
+ * refused (a full chord, a mute of a step with no trig): counted, nothing is latched */
+enum jdl_lpcmd { JDL_LPCMD_UNKNOWN = 0, JDL_LPCMD_YES = 1, JDL_LPCMD_NO = 2 };
+
 struct jdl {
+    struct jdl_stat stat;              /* the request-rate record */
     struct jdl_status st;              /* the Digitone's last LIVE STATUS */
     uint8_t p8_valid;                  /* protocol >= 8: p8 holds the last status's stage-9 part */
     uint8_t p8_fresh;                  /* ... and it was not taken yet (jdl_take_live8) */
@@ -299,10 +382,25 @@ struct jdl {
     uint8_t scale_ok;                  /* SCALE has not been refused (status 2): 1 until it is */
     uint8_t scale_set_ok;              /* SCALE SET has not been refused (an older Digitone build): 1 until it is */
     uint32_t scale_set_refused;        /* SCALE SET answered 2 by a build that has it (protocol >= 5): that write refused, the next may go */
+    uint32_t cue_set_refused;          /* CUE SET answered 2 (a bad argument), 4 or 5: that request only */
     uint8_t mix_set_ok;                /* MIXER SET / MUTE SET have not been refused by a build without them: 1 until they are */
     uint32_t mix_set_refused;          /* ... answered 2 or 5 by a build that has them: that write refused */
-    uint8_t chord_ok;                  /* STEP op 3 (add a note to the chord) has not been refused (status 2: a build without it): 1 until it is */
-    uint16_t chord_seq;                /* the sequence number of the last op 3 sent: its refusal is the one that clears chord_ok */
+    uint8_t chord_ok;                  /* STEP ops 3 / 4 (add / remove a note of the chord) have not been refused (status 2: a build without them): 1 until they are */
+    uint16_t chord_seq;                /* the sequence number of the last op 3 / 4 sent: its refusal is the one that clears chord_ok */
+    uint8_t lpcmd;                     /* does this Digitone have the dn2-wishes lpcmd commands (STEP ops 3 / 4, 74 STEP NOTES, 75 STEP MUTE, 73 GRID SPEED)? enum jdl_lpcmd; LIVE STATUS does not say (no protocol number) */
+    uint32_t chord_full;               /* op 3 / 4 answered 2 by a Digitone that has them (lpcmd YES): that write refused, a full chord of 8; the app says CHORD FULL */
+    uint8_t mute_ok;                   /* STEP MUTE (75) has not been refused by a build without it (status 2 while the lpcmd commands are not known to be there): 1 until it is */
+    uint16_t mute_seq;                 /* the sequence number of the last STEP MUTE sent */
+    uint32_t mute_refused;             /* STEP MUTE answered 2 by a Digitone that has it (a step with no trig): that write only, nothing latched */
+    uint8_t grid_ok;                   /* GRID SPEED (73) has not been refused (a build without it): 1 until it is */
+    uint8_t grid_probed;               /* the first GRID read has been sent on this connection (jdl_probe_grid) */
+    uint16_t grid_read_seq;            /* the sequence number of the last GRID read: only its answer is taken (a SET's answer shows the old value) */
+    uint8_t grid_has_read, grid_fresh;
+    struct jdl_grid gr;                /* the last answer to a GRID read, until taken (grid_fresh) */
+    uint32_t grid_busy, grid_refused;  /* GRID SET answered 5 (queue full) / 2 by a Digitone that has the lpcmd commands */
+    uint8_t notes_ok;                  /* STEP NOTES (74) has not been refused (status 2: a build without it): 1 until it is */
+    struct jdl_step_notes sn;          /* the last STEP NOTES answer, until taken (sn_fresh) */
+    uint8_t sn_fresh;
     uint8_t loop_ok, length_ok;        /* LOOP (68) / LENGTH (69) have not been refused by a build without them (status 2): 1 until they are */
     uint8_t loop_fresh, loop_start, loop_len;   /* LOOP's last answer (the echo), until taken */
     uint8_t length_fresh, length_track, length_steps;   /* LENGTH's last answer, until taken */
@@ -320,14 +418,21 @@ struct jdl {
     uint16_t seq;
     uint8_t state;                     /* enum jdl_state */
     uint8_t no_push;                   /* LIVE ON without the note push (jdl_want_push) */
+    uint8_t dac;                       /* the DAC bit with the note push too (jdl_want_dac) */
+    uint8_t dn2_proto;                 /* the protocol the Digitone last said in a LIVE STATUS: kept across jdl_restart, forgotten by jdl_init (0: not known) */
     uint8_t play_ok;                   /* PLAY has not been refused (status 2): 1 until it is */
     uint8_t msg_ok;                    /* MESSAGE has not been refused (status 2: a Digitone build without it): 1 until it is */
     uint8_t asked;                     /* a live request has been sent, at sent_ms */
+    uint32_t on_ms;                    /* the last LIVE ON */
+    uint8_t on_sent, relive;           /* a LIVE ON has been sent; "not live" answers since it last stayed live (jdl_poll's back-off) */
     uint32_t sent_ms, status_ms;       /* the last request of any kind (the lease), the last LIVE STATUS asked (the fast status of protocol 7) */
     uint16_t read_seq, select_seq;     /* the last active-track read and the last select sent */
     uint8_t has_read, has_select;
     uint8_t read_ok;                   /* the no-argument TRACK read has not been refused (status 2): 1 until it is */
     uint8_t play_probed;               /* PLAY has been asked about on this connection (jdl_probe_play) */
+    uint8_t p11_base, p11_chg;         /* protocol 11: the counters of the last status are the baseline; the changes since jdl_take_changes (JDL_CHG_*) */
+    uint8_t p11_edit, p11_mix, p11_loop, p11_pat;
+    uint8_t p12_base, p12_fad;         /* protocol 12: the mixer counter of the last status, once there is a baseline */
     uint8_t fresh, active;             /* an answer to the last read, not yet taken: the Digitone's active track */
 };
 
@@ -351,16 +456,42 @@ int jdl_take_open(struct jdl *d, struct jdl_open *out);
 int jdl_take_link_request(struct jdl *d, struct jdl_link_req *out);
 int jdl_take_page_resend(struct jdl *d);
 int jdl_take_live8(struct jdl *d, struct jdl_live8 *out);     /* the protocol-8 part of the last LIVE STATUS, once per status */
-/* (jank_dn2live.c's jdl_input calls these) a stage-9 frame: 1 when taken (*kind what jdl_input returns), 0 when it is not one; the protocol-8 part of a LIVE STATUS */
+/* (jank_dn2live.c's jdl_input calls these) a stage-9 frame: 1 when taken (*kind what jdl_input returns), 0 when it is not one; the protocol-8 part of a LIVE STATUS.
+ * JDL_STAGE9 0 (a unit without Jank's page and LINK MODE: the FM-1 hosting a Digitone, 2026-12-04): stubs, and jank_dn2live9.c is not built */
 struct jd2_reply;
+#if JDL_STAGE9
 int jdl9_input(struct jdl *d, const struct jd2_reply *r, enum jdl_in *kind);
 void jdl9_status(struct jdl *d, const uint8_t *s, size_t n);
+#else
+static inline int jdl9_input(struct jdl *d, const struct jd2_reply *r, enum jdl_in *kind)
+{
+    (void)d;
+    (void)r;
+    (void)kind;
+    return 0;
+}
+static inline void jdl9_status(struct jdl *d, const uint8_t *s, size_t n)
+{
+    (void)d;
+    (void)s;
+    (void)n;
+}
+#endif
 #define JDL_JANK_PAGE_SX_MAX (6u + (3u + JDL_PAGE_ARGS_MAX) + (3u + JDL_PAGE_ARGS_MAX + 6u) / 7u + 1u)   /* 271: the longest page's SysEx */
 
 void jdl_init(struct jdl *d);
-/* LIVE ON asks for the note push (the Launchpad's lights) only while on (jdl_init: on); the Digitone alone (Jank's menu, LINK MODE) needs none. Taken at the next
- * LIVE ON */
+/* live control afresh as jdl_init does, but what the Digitone said about itself (its protocol) is kept: a Launchpad that comes (or a Digitone that stays) does not
+ * make the next LIVE ON forget it. jdl_init (the Digitone went) forgets it. Only on a struct that was jdl_init'ed already. */
+void jdl_restart(struct jdl *d);
+/* the next LIVE ON is sent at once (the role changed: a Launchpad left or came; jdl_want_push says which): what the Digitone said is kept */
+void jdl_reask(struct jdl *d);
+/* LIVE ON asks for the note push (the Launchpad's lights) only while on (jdl_init: on); the Digitone alone (Jank's menu, LINK MODE) needs none: from protocol 15
+ * it says "jank is the audio DAC" instead (bit 1, only after a LIVE STATUS showed protocol >= 15; an older Digitone takes 0). Taken at the next LIVE ON */
 void jdl_want_push(struct jdl *d, int on);
+/* a host that is the Digitone's audio DAC WITH a Launchpad too (the FM-1: the Digitone's cue audio comes over its USB, the User 2026-12-04): LIVE ON says both, the note
+ * push and the DAC role (what 3), once the Digitone said protocol >= 15. Off (jdl_init, and Jank: its DAC role is only without a Launchpad): as jdl_want_push says. Taken at the
+ * next LIVE ON; jdl_init / jdl_restart turn it off */
+void jdl_want_dac(struct jdl *d, int on);
 int jdl_is_live(const struct jdl *d);
 int jdl_can_play(const struct jdl *d);                       /* live, and PLAY has not been refused */
 
@@ -383,6 +514,12 @@ int jdl_take_mixer(struct jdl *d, struct jdl_mixer *out);
  * MIXER SET {track 0..15 (255 = the active one), param (enum jdl_mix_param), value 0..127}; MUTE SET {which 0 mute / 1 solo, u16 mask (bit t = track t + 1)}: the whole mask */
 size_t jdl_mixer_set(struct jdl *d, uint32_t now_ms, uint8_t track, enum jdl_mix_param param, uint8_t value, uint8_t *out, size_t cap);
 size_t jdl_mute_set(struct jdl *d, uint32_t now_ms, uint8_t which, uint16_t mask, uint8_t *out, size_t cap);
+/* CUE SET (76, protocol 14 only; 0 and nothing sent on an older Digitone, when not live, a mode over 2 or more than one bit): request `u8 mode (0 off, 1 dim, 2 bright), u16 mask` (big-endian,
+ * bit t = track t + 1, at most one bit, 0 = off), reply the state (its answer `u8 cue mode, u8 mode, u16 mask, u8 A, u8 B` is the state after: it comes back through jdl_take_live7 with cue_ack set). One request per call, no retry: status 2 or 5
+ * ends that request (counted in cue_set_refused), 4 (not live) is live control's usual: LIVE ON again. The state also comes with every LIVE STATUS (bytes 125..130) */
+size_t jdl_cue_set(struct jdl *d, uint32_t now_ms, uint8_t mode, uint16_t mask, uint8_t *out, size_t cap);
+/* 1 while the last LIVE STATUS has the track cue (protocol 14) */
+int jdl_proto14(const struct jdl *d);
 /* RECORD (58): on 0 / 1 (255 reads). 0 unless live control is on and the Digitone has not said it lacks RECORD */
 size_t jdl_record(struct jdl *d, uint32_t now_ms, uint8_t on, uint8_t *out, size_t cap);
 /* PAGES (67): loop the pages whose bit is set (0: all pages, no loop). 0 bytes for a mask past JDL_PAGES_MASK_MAX or once the build has refused it. jdl_take_pages: the last answer's
@@ -421,6 +558,24 @@ size_t jdl_erase(struct jdl *d, uint32_t now_ms, uint16_t tracks, uint8_t *out, 
 size_t jdl_steps_read(struct jdl *d, uint32_t now_ms, uint8_t track, uint8_t page, uint8_t *out, size_t cap);
 size_t jdl_step_edit(struct jdl *d, uint32_t now_ms, uint8_t track, uint8_t step, enum jdl_step_op op, uint8_t note, uint8_t vel, uint8_t len, uint8_t *out, size_t cap);
 int jdl_take_page(struct jdl *d, struct jdl_page *out);
+/* GRID SPEED (73): request `u8 track (0..15)` reads, `u8 track, u8 grid` (0 1/4, 1 1/8, 2 1/16, 3 1/32: enum jlapp_grid) sets; both answer `u8 track, u8 grid (the division now, 255 = another speed), u8 speed index (0..6),
+ * u8 mode (1 per-track speeds, 0 one speed for the pattern)`. After a SET the answer still shows the OLD value (the write is queued for the UI pass): jank reads again a little later and takes only the answers
+ * to its READS. In per-pattern mode (the stock default) one speed holds for the whole pattern, so a set changes every track. Status 2: a bad argument (or a build without it: grid_ok 0 and, while the lpcmd
+ * commands are not known to be there, the others with it); 4 / 7 not live (a set only); 5 queue full */
+size_t jdl_grid_read(struct jdl *d, uint32_t now_ms, uint8_t track, uint8_t *out, size_t cap);
+size_t jdl_grid_set(struct jdl *d, uint32_t now_ms, uint8_t track, uint8_t grid, uint8_t *out, size_t cap);
+/* the first GRID read of a connection (the track's): it tells at once whether this Digitone has the lpcmd commands (a refusal latches them all off), and gives the speed before the first press; once per connection, 0 when not live or asked */
+size_t jdl_probe_grid(struct jdl *d, uint32_t now_ms, uint8_t track, uint8_t *out, size_t cap);
+int jdl_take_grid(struct jdl *d, struct jdl_grid *out);   /* the answer to the last READ, once (1 and *out filled), else 0 */
+
+/* STEP MUTE (75): `mute` 1 mutes the step's trig (it keeps its notes and does not play), 0 plays it again; the reply is STEP's (`u8 track, u8 step, u8 mute, u8 writes waiting`), the step's flags in STEPS
+ * (bit 2, jdl_step.muted) show the result. Status 2: a bad argument, or a mute of a step with no trig (nothing to mute: that write only); 4 / 7 not live, 5 queue full. A build without it answers 2:
+ * mute_ok goes 0 while the Digitone is not known to have the lpcmd commands (jdl.lpcmd). 0 bytes unless live, not refused, and the arguments are valid */
+size_t jdl_step_mute(struct jdl *d, uint32_t now_ms, uint8_t track, uint8_t step, uint8_t mute, uint8_t *out, size_t cap);
+
+/* STEP NOTES (74): the notes of a step (only while live and not refused; 0 for arguments the Digitone would refuse). jdl_take_step_notes: the last answer, once (1 and *out filled), else 0 */
+size_t jdl_step_notes_read(struct jdl *d, uint32_t now_ms, uint8_t track, uint8_t step, uint8_t *out, size_t cap);
+int jdl_take_step_notes(struct jdl *d, struct jdl_step_notes *out);
 
 /* A short message for the Digitone's screen (MESSAGE, 54; Jank has no screen of its own): `text` of 1..JDL_MSG_MAX printable ASCII characters, shown `tenths` x 100 ms (0: the
  * Digitone's default, 1 s). Only while live and while MESSAGE has not been refused; else 0 (also for text the Digitone would refuse: empty, too long, a character outside
@@ -435,6 +590,19 @@ size_t jdl_probe_play(struct jdl *d, uint32_t now_ms, uint8_t *out, size_t cap);
 /* TRACK with no argument asks for the active track (PROPOSED to the Digitone session 2026-11-24, not confirmed; a refusal, status 2, ends the asking). Only the
  * answer to the last read counts, and only when the read was sent after the last select: jdl_take_active gives that track (0..15) once, else -1 */
 int jdl_can_read_track(const struct jdl *d);
+/* 1 while the Digitone's last LIVE STATUS is protocol 11 with the change signals (the polls then fall back to a safety-net rate); 0 for an older Digitone or none */
+int jdl_proto11(const struct jdl *d);
+/* the slow safety-net period of a poll: `old_ms` (its rate without the change signals) on an older Digitone, `p11_ms` on protocol 11 (the STEPS poll JDL_STEPS_FALLBACK_MS, the MIXER poll JDL_MIXER_FALLBACK_MS) */
+#define JDL_STEPS_FALLBACK_MS 5000u
+#define JDL_MIXER_FALLBACK_MS 2000u
+uint32_t jdl_fallback_ms(const struct jdl *d, uint32_t old_ms, uint32_t p11_ms);
+/* protocol 12 (the mixer counter, JDL_CHG_MIX): 1 while the last LIVE STATUS has it */
+int jdl_proto12(const struct jdl *d);
+#define JDL_MIXER_FALLBACK12_MS 5000u
+/* the MIXER poll's safety-net period: `old_ms` without the change signals, JDL_MIXER_FALLBACK_MS on protocol 11, JDL_MIXER_FALLBACK12_MS on protocol 12 */
+uint32_t jdl_mixer_fallback_ms(const struct jdl *d, uint32_t old_ms);
+/* the changes (JDL_CHG_*) the statuses showed since the last call, then cleared; the first status of a connection is only the baseline. Always 0 without protocol 11 */
+unsigned jdl_take_changes(struct jdl *d);
 size_t jdl_track_read(struct jdl *d, uint32_t now_ms, uint8_t *out, size_t cap);
 int jdl_take_active(struct jdl *d);
 

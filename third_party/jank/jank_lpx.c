@@ -214,10 +214,12 @@ static uint8_t *put(const struct jlx_model *m, uint8_t *out, uint32_t i, uint8_t
 static size_t light(const struct jlx_model *m, uint32_t i, const struct jlx_led *w, uint8_t *out)
 {
     uint8_t *p = out;
+#if !JLX_ONLY_X                        /* (LEG_PAL exists only with the other models) */
     if (LEGACY(m)) {                   /* red and green only; a flash is the colour and off, a pulse is a static light */
         uint8_t c = w->mode == JLX_FLASH && !w->color ? w->alt : w->color, g = (uint8_t)(LEG_PAL[(c & 127u) >> 1] >> (c & 1u ? 4 : 0));
         return (size_t)(put(m, p, i, 0, (uint8_t)(c ? 16u * (g >> 2 & 3u) + (g & 3u) + (w->mode == JLX_FLASH ? 8u : 12u) : 12u)) - out);
     }
+#endif
     if (w->mode == JLX_STATIC) {
         p = put(m, p, i, 0, w->color);
     } else if (LPX_MODEL(m)->sysex_flash) {
