@@ -163,28 +163,27 @@ Hosts with a drop-in, as release assets of this repository (`tools/toolchain.py`
 
 | Host | Asset |
 | --- | --- |
-| Linux x86-64 | `pi32v2-llvm-dropin-<llvm>-<isa>.tar.xz` (72 MB) |
-| macOS arm64 | `pi32v2-llvm-dropin-<llvm>-<isa>-macos-arm64.tar.xz` (38 MB) |
+| Linux x86-64 | `pi32v2-llvm-dropin-<version>.tar.xz` (71 MB) |
+| macOS arm64 | `pi32v2-llvm-dropin-<version>-macos-arm64.tar.xz` (38 MB) |
 
-The archive is made from pinned commits on the host it is for (about an hour on 8 cores for Linux; 16 cores of a Mac:
-about the same):
+Since 23.1.7-2 (2026-12-10) the drop-in is made from Julius's own release packages, with no LLVM build: each package has
+`bin/` (clang, ld.lld, the tools) and one merged `libclang_rt.builtins.a`, which `tools/make_dropin_from_release.sh`
+splits back into the two archives pi32v2-isa's `make_dropin.sh` takes, then runs it (on the host the package is for:
+the Linux one on Linux):
 
 ```
-git clone --branch pi32v2 https://github.com/jvitkauskas/pi32v2-llvm LLVM && git -C LLVM checkout 4f631b31b
-git clone https://github.com/jvitkauskas/pi32v2-isa ISA && git -C ISA checkout e575321
-sh ISA/tools/llvm/package.sh LLVM build prefix/pi32v2-llvm            # clang, ld.lld, the tools; build/runtime
-sh ISA/tools/dropin/make_dropin.sh --copy prefix/pi32v2-llvm/bin build/runtime pi32v2-llvm-dropin-4f631b31b-e575321
+gh release download pi32v2-23.1.7-2 -R jvitkauskas/pi32v2-llvm -p 'pi32v2-llvm-23.1.7-2-linux-x64.tar.xz' -p SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing && mkdir pkg && tar -xJf pi32v2-llvm-23.1.7-2-linux-x64.tar.xz -C pkg
+git clone https://github.com/jvitkauskas/pi32v2-isa ISA && git -C ISA checkout 058b89bb   # (the release's VERSION names it)
+sh tools/make_dropin_from_release.sh pkg/pi32v2-llvm-23.1.7-2-linux-x64 ISA pi32v2-llvm-dropin-23.1.7-2
+tar -cJf pi32v2-llvm-dropin-23.1.7-2.tar.xz pi32v2-llvm-dropin-23.1.7-2       # macOS: COPYFILE_DISABLE=1, --no-xattrs
 ```
 
-On macOS two things differ from that recipe (2026-11-03): `package.sh` links statically (`-DLLVM_BUILD_STATIC=ON`), which
-macOS cannot do, so run its `cmake` with `-DLLVM_BUILD_STATIC=OFF` (a copy of the script with that one flag changed), and
-the LLVM fork needs one cast that Apple clang insists on and GCC does not (`PI32V2AsmBackend.cpp`, `unsigned(L.InsnBytes) *
-8` as `uint8_t(...)`: line 164 of `4f631b31b`; it is in the macOS archive as `licenses/pi32v2-llvm-macos-arm64.patch`
-and belongs upstream). Then the licences (`LLVM/LICENSE.TXT`, `ISA/LICENSE`, `ISA/LICENSES/*`) into `licenses/`, a `VERSION`
-file with the two commits, and `tar -cJf` of the directory (`COPYFILE_DISABLE=1` on macOS). Licences: Apache-2.0 WITH
+The licences (LLVM's, pi32v2-isa's) and the package's `VERSION` go into the drop-in. Licences: Apache-2.0 WITH
 LLVM-exception (LLVM), MIT-0 (pi32v2-isa's tools), so unlike the vendor's toolchain it may be passed on. The build's checks
 read the disassembly with `-mcpu=r3` (`tools/build.py` `OBJDUMP_CPU`: without it the FPU's instructions are not decoded),
-and the ROM check flags a constant only where it is used as an address (`tools/romref.py`).
+and the ROM check flags a constant only where it is used as an address (`tools/romref.py`). Before 23.1.7-2 the drop-in
+(4f631b31b-e575321) was built from the LLVM sources with pi32v2-isa's `tools/llvm/package.sh` (about an hour).
 
 ### The SDK's licence
 
