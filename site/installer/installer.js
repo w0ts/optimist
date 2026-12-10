@@ -119,7 +119,7 @@ export const TEXT = {
   bootWhy: "An open bootloader by Julius Vitkauskas (MIT): REC while switching on for download mode, PLAY for a recovery menu. It is installed with a full backup of the flash first, which only M-Flasher on a computer makes: this page installs the firmware over USB-MIDI and keeps the bootloader.",
   bootLater: " m-bootloader was not installed: on a computer, python tools/fm1_install.py with this package, or M-Flasher's Install m-bootloader (a full backup first).",
   mfTitle: "M-Flasher {v} for {os} (MIT, Julius Vitkauskas), checked by its SHA-256 after you download it: ", mfSha: "SHA-256 ", mfOther: "Other systems and all files", mfMobile: "This switch needs a computer: M-Flasher for macOS, Windows or Linux. ", mfNone: "M-Flasher: ",
-  keepBoot: "Install over USB-MIDI instead, keeping this bootloader",
+  keepBoot: "Install over USB-MIDI instead, keeping this bootloader", savePkg: "Save {f} (for M-Flasher)",
   needsDownload: "Not installed. ", softKey: "Switch the FM-1 to download mode (for M-Flasher on this computer)", softSent: "Sent: the FM-1 restarts in download mode (its screen stays as it was). Switch it off and on to leave it.",
   /* step 4 */
   r1h: "The install stopped halfway", r1: "The FM-1 stays in update mode. Press Install again: it finishes.",
@@ -550,8 +550,10 @@ export function mountInstaller(container, opts = {}) {
         if (!st.mine.name) { st.mine = { ...st.mine, name: b.name }; syncChoice(); }
         const r = await fetchFn(cloudFileUrl(repo, shelf.sha, b.fwsc));
         if (!r.ok) throw codeError("loadfail", `HTTP ${r.status}`);
-        pkg = await checkPackage(new Uint8Array(await r.arrayBuffer()));
+        const raw = new Uint8Array(await r.arrayBuffer());
+        pkg = await checkPackage(raw);
         if (pkg.stock || (pkg.sha256 && pkg.sha256 !== b.sha256)) throw codeError("badpkg", `sha256 ${pkg.sha256}, expected ${b.sha256}`);
+        pkg.raw = raw;                               /* (kept: "Save" when it must go through M-Flasher) */
         pkg.title = `${b.name} (${TEXT.mineTitle}${b.id})`;
         try {                                        /* (its .config beside it on the shelf: BOOTLOADER) */
           const c = await fetchFn(cloudFileUrl(repo, shelf.sha, b.config));
@@ -562,7 +564,9 @@ export function mountInstaller(container, opts = {}) {
         const meta = packages[Number(st.choice)];
         const r = await fetch(meta.pkg, { cache: "no-cache" });   /* (Pages lets a browser keep a file 10 min: a newer deploy's package against an older page's checksum read "damaged") */
         if (!r.ok) throw codeError("loadfail", `HTTP ${r.status}`);
-        pkg = await checkPackage(new Uint8Array(await r.arrayBuffer()), meta);
+        const raw = new Uint8Array(await r.arrayBuffer());
+        pkg = await checkPackage(raw, meta);
+        pkg.raw = raw;
         pkg.title = meta.title; pkg.version = meta.release || version;
         pkg.bootloader = meta.bootloader === "m-bootloader" || meta.bootloader === "keep" ? meta.bootloader : null;
         pkg.file = decodeURIComponent(String(meta.pkg).split(/[/?#]/).filter(Boolean).pop() || "");
@@ -915,12 +919,21 @@ export function mountInstaller(container, opts = {}) {
     log(`route ${route.method}: ${route.why}`);
     return route;
   }
+  /** the package's bytes saved on this computer, by its file name */
+  function savePackage(pkg) {
+    const url = URL.createObjectURL(new Blob([pkg.raw], { type: "application/octet-stream" }));
+    const a = h("a", { href: url, download: pkg.file });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
   function needsDownload(route, pkg) {
     say(el.status, "");
     const mf = h("div", { class: "mflasher" });
     /* (m-bootloader asked for, not on the FM-1: the install over USB-MIDI that keeps the bootloader is the other choice, as good) */
     const keep = route.wantsMboot ? h("button.quiet.sm.oi-keepboot", { type: "button", onclick: () => { el.boot.checked = false; render(); install(); } }, TEXT.keepBoot) : null;
-    el.err.replaceChildren(h("p", {}, TEXT.needsDownload + nextStep(route, pkg.file || "PACKAGE.fwsc")), ...(keep ? [keep] : []), mf, ...(route.softKey ? [el.soft] : []));
+    /* (a package this page fetched: saved here for M-Flasher; a file the user chose is on the computer already) */
+    const save = pkg.raw && pkg.file ? h("button.quiet.sm.oi-save", { type: "button", onclick: () => savePackage(pkg) }, TEXT.savePkg.replace("{f}", pkg.file)) : null;
+    el.err.replaceChildren(h("p", {}, TEXT.needsDownload + nextStep(route, pkg.file || "PACKAGE.fwsc")), ...(save ? [save] : []), ...(keep ? [keep] : []), mf, ...(route.softKey ? [el.soft] : []));
     mflasherLinks(mf);
     el.soft.hidden = !route.softKey;
     el.err.hidden = false;
