@@ -11,7 +11,8 @@
 
 ## Changed
 
-- The compiler is pi32v2-llvm 23.1.7-2 (Julius's fixes of two 64-bit miscompiles); the firmware is about 1 KB smaller.
+- The compiler is pi32v2-llvm 23.1.7-2 (Julius's fixes of two 64-bit miscompiles).
+- fm1-base's latest: its SD card and flash changes.
 
 ## Fixed
 
@@ -19,6 +20,8 @@
 - The Wi-Fi modes are OFF, MAN, AUTO, AP MAN, AP AUTO again.
 - A jank next to a router no longer leaks to the computer as multicast.
 - The builder starts from the newest release, not the last published one.
+- TRS MIDI in no longer misses a last note-off or Stop.
+- The battery level is steadier.
 
 ## Known
 
