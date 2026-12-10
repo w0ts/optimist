@@ -649,6 +649,12 @@ def fm1base_tests(py, env, python_only):
     fenv = dict(env, OPTIMIST=str(ROOT), PYTHON=py[0])
     fenv.pop("OPTIMIST_CLASSIC", None)
     fenv["PATH"] = str(Path(py[0]).parent) + os.pathsep + fenv.get("PATH", "")
+    # the release's builds (tools/fm1base.py, OPT_TREE_COPY=1) leave build/optimist a copy of firmware/; run.sh links it and
+    # refuses a copy ("is not a link"): the gate's profile builds come before its test (sandbox, 2026-12-10). A copy is
+    # rewritten at every build: drop it
+    tree = fm1base.APP / "build" / "optimist"
+    if tree.is_dir() and not tree.is_symlink():
+        shutil.rmtree(tree)
     fails = 0
     for label, script in (("fm1base/optimist/run.sh (none + dev)", fm1base.APP / "run.sh"),
                           ("fm1base/tests/run_tests.sh", fm1base.DIR / "tests" / "run_tests.sh")):
