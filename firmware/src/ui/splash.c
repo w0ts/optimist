@@ -143,7 +143,7 @@ static void boot_splash(void)
     while (p[i] && v[i] == p[i])
         i++;
     if (!p[i])
-        v += i;                                          /* "OPTIMIST 0.5" -> "0.5" (a release says "0.5 BETA") */
+        v += i;                                          /* "OPTIMIST 0.6" -> "0.6" (a release says "0.6 BETA") */
     lcd_fill(0, 0, 240, 240, C_BLACK);
     optimist_logo((240u - LOGO_W) / 2u, LOGO_Y);
     for (r0 = 0; r0 < 56u; r0 += n) {                  /* the name, the version: 56 rows, in passes on a smaller canvas */

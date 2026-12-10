@@ -9,6 +9,10 @@
 - **Builder**: a Download button for a finished cloud build.
 - **Installer**: saves the package when it has to go through M-Flasher.
 
+## Changed
+
+- The compiler is pi32v2-llvm 23.1.7-2 (Julius's fixes of two 64-bit miscompiles); the firmware is about 1 KB smaller.
+
 ## Fixed
 
 - Wi-Fi no longer stays on "getting an ip...": it asks again every 10 s.
