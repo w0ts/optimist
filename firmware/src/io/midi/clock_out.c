@@ -60,6 +60,16 @@ static int clko_ble(void) { return 0; }
 /* on but sending nowhere (the port chosen is the clock followed, or no BLE central listens): the menu shows it amber */
 static int clko_blocked(void) { return clko_on && !clko_usb() && !clko_ble(); }
 
+/* LINK MODE's Start at the bar line, to USB alone (the Digitone); 1 sent. Called from the clock's tick through FAST_CALL:
+ * with SEQ_RAM that tick is RAM code and clko_usb / rt_out_push are out of a direct call's reach (the link failed) */
+static int clko_bar_fa(uint32_t due)
+{
+    if (!clko_usb())
+        return 0;
+    rt_out_push(due, CO_RT(0xFAu));
+    return 1;
+}
+
 static void clko_emit(uint32_t due, uint32_t pkt)
 {
     if (clko_usb())
@@ -155,10 +165,8 @@ static void clko_block(uint32_t n, uint32_t adv, uint32_t ext)
         uint32_t due = base + (uint32_t)(((uint64_t)q8 * SY_TPS_Q8) >> 16);
         if (clko_host_go && song.playing && k >= 0) {
             uint32_t u = (beat & 3u) * BEAT_U + pos + (uint32_t)k;   /* this tick's place in the bar (< 6 beats: no divide) */
-            if ((u == 0u || u == 4u * BEAT_U) && clko_usb()) {
-                rt_out_push(due, CO_RT(0xFAu));           /* the bar line: the Digitone starts here, its first F8 next */
-                clko_host_go = 0;
-            }
+            if ((u == 0u || u == 4u * BEAT_U) && FAST_CALL(seqev, clko_bar_fa)(due))
+                clko_host_go = 0;                         /* the bar line: the Digitone starts here, its first F8 next */
         }
         if (!co.skip || k >= (int32_t)co.skip)
             FAST_CALL(seqev, clko_emit)(due, CO_F8);
