@@ -1555,19 +1555,21 @@ _add("USB_NET", "FELUCCA_USB_NET", "USB network: Link over the cable, the comput
           "without it reads OFF; the old SYSTEM > USB NETWORK, if it was ON, becomes this switch ON). The release "
           "only (fm1-base's); Optimist's own firmware has none. Off by default. Tested on an FM-1 with macOS; not "
           "tried on Windows or Linux yet.")
-_add("LAUNCHPAD", "FELUCCA_LAUNCHPAD", "Launchpad X on the USB host: it plays and edits the FM-1", M, 457,
+_add("LAUNCHPAD", "FELUCCA_LAUNCHPAD", "Launchpad on the USB host: it plays and edits the FM-1", M, 457,
      default=0, parent="USB_HOST", target_only=True,
-     tested="host-tested only; not run on an FM-1 with a Launchpad yet",
-     desc="A Novation Launchpad X on the FM-1's USB host (through a powered hub; the port switches to host by itself) plays and "
-          "edits the FM-1, as jank's Launchpad app plays a Digitone II (the same app, third_party/jank): the pads play "
+     tested="run on an FM-1 with a Launchpad X and a Mini MK3; the Pro (first one) and the old red / green "
+            "Launchpads (first, S, Mini) host-tested only; the MK2 restarted the FM-1",
+     desc="A Novation Launchpad (X, Mini MK3, Pro, or an old red / green one; not the MK2) on the FM-1's USB host "
+          "(through a powered hub; the port switches to host by itself) plays and edits the FM-1, as jank's Launchpad app plays a Digitone II (the same app, third_party/jank): the pads play "
           "the selected track in its scale (the drum track's lanes as pads) and light the notes the FM-1 plays; the step "
           "pages, the mixer (level, pan, the sends, mute, solo), the patterns as clips with the scenes, and PLAY / STOP. "
           "While a Launchpad is the USB device its pads go to the app, not to the tracks as a keyboard's notes. The "
-          "release only (fm1-base's USB host). Off by default.")
-_add("LAUNCHPAD_DN2", "FELUCCA_LAUNCHPAD_DN2", "Launchpad X and a Digitone II together on the USB host", M, 458,
-     default=0, parent="USB_HOST", target_only=True, experimental=True,
-     tested="host-tested only (felucca-bsp's model of two devices on a hub); not run on an FM-1 yet",
-     desc="With LAUNCHPAD: a Launchpad X and an Elektron Digitone II on the same powered hub at once (the FM-1's USB "
+          "release only (fm1-base's USB host). Off by default. The Mini MK3's pads send no velocity: they "
+          "play at the track's VEL.")
+_add("LAUNCHPAD_DN2", "FELUCCA_LAUNCHPAD_DN2", "Launchpad and a Digitone II together on the USB host", M, 458,
+     default=0, parent="USB_HOST", target_only=True,
+     tested="run on an FM-1 with a Launchpad X and a Digitone II running dn2-wishes",
+     desc="With LAUNCHPAD: a Launchpad and an Elektron Digitone II on the same powered hub at once (the FM-1's USB "
           "port has one device address, so the two take turns on it). The Launchpad plays the FM-1; the Digitone gets "
           "the FM-1's MIDI out and its clock as soon as it is seen, whatever CLOCK OUT says. The release only. Off by "
           "default.")
