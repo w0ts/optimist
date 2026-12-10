@@ -76,7 +76,24 @@ export function mountCloud({ S, $, el, toast, opts }) {
     const ix = await fetch(`https://raw.githubusercontent.com/${S.repo}/${sha}/index.json`, { signal: AbortSignal.timeout(8000) });
     if (!ix.ok) return null;
     const b = ((await ix.json()).builds || []).find((x) => x && x.id === id);
-    return b ? { id, name: String(b.name || ""), sim: typeof b.sim === "string" && b.sim.endsWith(".wasm") } : null;
+    if (!b) return null;
+    const fwsc = typeof b.fwsc === "string" && /^optimist-[a-z0-9-]{1,32}-[0-9a-f]{16}\.fwsc$/.test(b.fwsc) ? b.fwsc : "";
+    return { id, name: String(b.name || ""), sim: typeof b.sim === "string" && b.sim.endsWith(".wasm"),
+      fwsc: fwsc ? { name: fwsc, url: `https://raw.githubusercontent.com/${S.repo}/${sha}/${encodeURIComponent(fwsc)}` } : null };
+  }
+
+  /** the build's .fwsc saved on this computer (raw.githubusercontent.com sends CORS: fetched, then saved by its name) */
+  async function download(f, btn) {
+    btn.disabled = true;
+    try {
+      const r = await fetch(f.url, { signal: AbortSignal.timeout(60000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const url = URL.createObjectURL(await r.blob());
+      const a = el("a", { href: url, download: f.name });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { toast(`The download failed (${e.message}): try again`, "err"); }
+    finally { btn.disabled = false; }
   }
 
   /* ---- the progress, in the Build card */
@@ -94,6 +111,7 @@ export function mountCloud({ S, $, el, toast, opts }) {
       done: ["Built: getting it ready for Flash… ", gh],
       ready: [el("b", { text: `${(b && b.name) || w.name || "Your build"} is ready. ` }),
         el("button", { type: "button", class: "primary", text: "Flash it", onclick: () => go("install", w.id) }), " ",
+        b && b.fwsc ? el("button", { type: "button", text: "Download", title: b.fwsc.name, onclick: (ev) => download(b.fwsc, ev.currentTarget) }) : null, " ",
         b && b.sim ? el("button", { type: "button", text: "Try it in the simulator", onclick: () => go("sim", w.id) }) : el("span", { class: "dim", text: "(no simulator for this build) " }),
         " ", gh],
       refused: ["Refused: ", gh, el("pre", { class: "why log", text: w.reason || "" })],
