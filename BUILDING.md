@@ -55,7 +55,7 @@ On macOS and Linux `make` has the same shortcuts (`make help` lists them): `make
 
 The firmware `make`, `make package`, `optimist.py build|package|builder|flash` and the web builder make is the next
 release: Optimist as an app of fm1-base (the FM-1 platform: its build, its update loader, its USB, its second core), in
-the submodule `fm1base/` (the fork `git@github.com:w0ts/fm1-base.git`; the app is `fm1base/optimist/`, its bsp the nested
+the submodule `fm1base/` (the fork https://github.com/w0ts/fm1-base; the app is `fm1base/optimist/`, its bsp the nested
 submodule `fm1base/bsp`). Optimist's own firmware, what `main` still ships, stays available as `--classic`.
 
 ```

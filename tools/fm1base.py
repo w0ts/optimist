@@ -30,8 +30,7 @@ OUT = APP / "build"
 BUILD_PY = DIR / "tools" / "build.py"
 LOCKS = {}                       # app directory -> its lock: one fm1-base build at a time in each
 _LOCKS_GUARD = threading.Lock()
-FETCH = ("git submodule update --init --recursive (the fork, git@github.com:w0ts/fm1-base.git, is not public yet: "
-         "its access is needed; docs/BUILDING.md, \"The release build\")")
+FETCH = "git submodule update --init --recursive (the fork https://github.com/w0ts/fm1-base and its nested bsp)"
 
 
 class FM1BaseError(Exception):
