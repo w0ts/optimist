@@ -7,6 +7,12 @@
 #
 # First run 2026-10-18 (v0.1). The release is created as a draft, so the notes and the files can be read before it is
 # published. The packages are release builds (package --release X.Y: identity FM-1_7(X+2)Y, optimist-X.Y-<name>).
+#
+# Adding flavours to a release that exists (2026-12-11, sd-card-mots into v0.6): run it by hand with `add` (profile
+# names) and `profiles_from` (the ref whose config/profiles/<name>.config to use, main by default). The firmware is
+# still the tag's; only those profiles' files come from that ref. Their packages are attested like the others and
+# uploaded to the release (a file of the same name replaced), and SHA256SUMS.txt gets their lines; nothing else of
+# the release changes. gh workflow run release.yml -f tag=v0.6 -f add=sd-card-mots
 name: release
 
 on:
@@ -17,6 +23,14 @@ on:
       tag:
         description: "the tag to build and release (it must exist)"
         required: true
+      add:
+        description: "only these profiles (space-separated), added to the tag's release, which must exist"
+        required: false
+        default: ""
+      profiles_from:
+        description: "with add: the ref whose config/profiles files to build them from"
+        required: false
+        default: "main"
 
 permissions:
   contents: read
@@ -24,6 +38,7 @@ permissions:
 env:
   PYTHONUNBUFFERED: "1"
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  ADD: ${{ github.event.inputs.add || '' }}
 
 jobs:
   flavours:
@@ -43,7 +58,16 @@ jobs:
         with:
           python-version: "3.12"
       - id: list
-        run: echo "profiles=$(python tools/optimist.py config --published)" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ -z "$ADD" ]; then
+            echo "profiles=$(python tools/optimist.py config --published)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          read -ra names <<< "$ADD"
+          for name in "${names[@]}"; do
+            case "$name" in *[!a-z0-9-]*|"") echo "add: bad profile name '$name'" >&2; exit 1;; esac
+          done
+          echo "profiles=$(python -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "${names[@]}")" >> "$GITHUB_OUTPUT"
 
   package:
     needs: flavours
@@ -59,6 +83,23 @@ jobs:
           submodules: recursive                  # (the firmware is the release: fm1base/ and its nested bsp, as cloud-build.yml fetches them)
           token: ${{ secrets.FM1BASE_TOKEN || github.token }}
           persist-credentials: false
+      - name: The profile from ${{ github.event.inputs.profiles_from }} (add only)
+        if: env.ADD != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.profiles_from }}
+          path: profiles-from
+          sparse-checkout: config/profiles
+          persist-credentials: false
+      - name: Use it
+        if: env.ADD != ''
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          src="profiles-from/config/profiles/$PROFILE.config"
+          if [ ! -f "$src" ]; then echo "no $src" >&2; exit 1; fi
+          cp "$src" "config/profiles/$PROFILE.config" && rm -rf profiles-from
+          git diff --stat
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -93,7 +134,19 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Checksums
-        run: cd dist && sha256sum ./*.fwsc ./*-ui.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist && sha256sum ./*.fwsc ./*-ui.zip > new.txt
+          if [ -n "$ADD" ]; then
+            gh release download "$TAG" --pattern SHA256SUMS.txt --output old.txt
+            awk 'NR == FNR { added[$2] = 1; next } !($2 in added)' new.txt old.txt > SHA256SUMS.txt   # (a file added again: its new line only)
+            cat new.txt >> SHA256SUMS.txt && rm old.txt
+          else
+            mv new.txt SHA256SUMS.txt
+          fi
+          rm -f new.txt && cat SHA256SUMS.txt
       # Build provenance (2026-11-01, as fm1-build's releases): GitHub signs "this file, by its sha256, was built from this
       # repository at this commit by this workflow", so the Firmware Hub (or anyone) can check where a package came from.
       - name: Attest the packages' provenance
@@ -102,7 +155,14 @@ jobs:
           subject-path: |
             dist/*.fwsc
             dist/*-ui.zip
+      - name: Add to the release
+        if: env.ADD != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" dist/*.fwsc dist/*-ui.zip dist/SHA256SUMS.txt --clobber
       - name: Draft the release
+        if: env.ADD == ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
