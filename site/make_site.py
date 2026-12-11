@@ -210,7 +210,7 @@ def shared_header(app, title=None, root=False):
     items.insert(3, (f"{base}editor/#sim", "simulator", "Simulator"))   # (a tab of the editor's page, no page of its own: site/sim/)
     items.append((f"{base}manual/", "manual", "Manual"))                # (the user manual: site/site_manual.py, site/manual/*.html)
     items.append((f"{base}launchpad/", "launchpad", "Link + Launchpad"))      # (a Launchpad X on the USB host: site/site_launchpad.py, site/launchpad/*.html)
-    items.append((f"{base}sd-card/", "sd-card", "SD card"))          # (the SD board: site/site_sdcard.py, a work in progress)
+    items.append((f"{base}sd-card/", "sd-card", "SD card"))          # (the SD board: site/site_sdcard.py)
     links = '<span class="sep" role="separator" aria-orientation="vertical"></span>'.join(
         f'<a href="{href}"' + (' aria-current="page"' if a == app else "") + f">{(EDITOR_ICON + ' ' if a == 'editor' else '')}{t}</a>"
         for href, a, t in items)

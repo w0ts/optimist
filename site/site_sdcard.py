@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The SD card page (webapp/sd-card/): order the SD board from JLCPCB, print its tray, fit it in the FM-1.
 
-A page of the site with its own tab (SD card) and a work-in-progress warning at the top: make_site.py writes it with the
-shared header and style. The
+A page of the site with its own tab (SD card): make_site.py writes it with the shared header and style. The
 text says only what hardware/README.md and the board's files say; the JLCPCB screenshots (assets/sd-card/jlc-*.webp)
-were taken on jlcpcb.com's quote page with the board's Gerber zip, up to its sign-in. A photo still to come is a
+were taken on jlcpcb.com's quote page with the board's Gerber zip, up to its sign-in; the fitting photos (fit-*.webp) are
+the User's, on their FM-1 (2026-12-11), cropped, at most 1000 px, metadata stripped. A photo still to come is a
 placeholder (PHOTO_TODO), listed by todo_photos() so the build can say what is missing."""
 
 GH = "https://github.com/w0ts/optimist"
@@ -28,6 +28,13 @@ PICTURES = {
     "jlc-4-thickness-finish.webp": "JLCPCB's form: PCB Thickness 1.6mm and Surface Finish HASL (with lead) selected, the rest at the defaults",
     "jlc-5-assembly.webp": "JLCPCB's PCB Assembly section switched on: both sides ticked, PCBA Type Standard, Assembly Side Both Sides, and the note that the board grows to 71.36 by 78.2 mm with edge rails",
     "jlc-6-next.webp": "JLCPCB's price panel with the NEXT button",
+    "fit-1-card-slot.webp": "The case's bottom half: the slot cut in its bottom wall for the microSD card",
+    "fit-2-cable-room.webp": "The plastic cut away by the top wall, under the audio jacks, for the ribbon cable",
+    "fit-3-board-in-tray.webp": "The SD board pressed into its printed tray",
+    "fit-4-lcd-unplugged.webp": "The FM-1's top half opened, its LCD cable unplugged from the main board",
+    "fit-5-cable-in-j12.webp": "The new ribbon cable plugged into the main board's J12",
+    "fit-6-lcd-in-j3.webp": "The LCD cable plugged into the SD board's J3",
+    "fit-7-in-place.webp": "Everything in place before closing: the battery, the SD board in its tray right of it, both cables",
 }
 PHOTO_TODO = "PHOTO-TODO"                          # (a placeholder's class: the photo the User will provide)
 
@@ -48,9 +55,6 @@ def photo_todo(what):
 def step(title, body):
     return f"<li><b>{title}</b>{body}</li>\n"
 
-
-WIP = ("This board has not been built and tested yet, and this page is not finished: its parts, "
-       "values and steps may still change. Order it only if you are ready to debug it yourself.")
 
 WHAT = ("A small board that adds a microSD slot to the M-VAVE FM-1. <b>No soldering on the FM-1:</b> it plugs in between the "
         "LCD cable and the main board, and sits in a printed tray right of the battery.")
@@ -111,22 +115,22 @@ def order_steps():
 
 TRAY = f"""<p>Print <a href="{RAW}tray/sd-tray.stl"><code>sd-tray.stl</code></a>. It holds the board right of the battery.</p>
 {picture("tray-with-board.webp", 520)}
-{picture("tray-right-side.webp", 520)}
-{photo_todo("the printed tray")}"""
+{picture("tray-right-side.webp", 520)}"""
 
 
 def fit_steps():
     """fitting the board in the FM-1 (hardware/README.md's steps)"""
     return "<ol>\n" + "".join((
-        step("Open the FM-1.", " Battery off first." + photo_todo("the FM-1 opened, the battery unplugged")),
+        step("Open the FM-1.", " Battery off first."),
         step("Cut the card slot.", " A 15 x 2.5 mm slot in the case's bottom wall, 81.7 mm from the left wall's inside: the microSD card goes in through it."
-             + photo_todo("the slot cut in the case's bottom wall")),
+             + picture("fit-1-card-slot.webp", 520)),
         step("Make room for the cable.", " Cut the plastic under the audio jacks, so the ribbon cable can pass."
-             + photo_todo("the plastic cut under the audio jacks")),
-        step("Board into the tray, tray into the case.", " Right of the battery." + photo_todo("the tray with the board, in place right of the battery")),
+             + picture("fit-2-cable-room.webp", 520)),
+        step("Board into the tray, tray into the case.", " Press the board firmly into the tray. The tray goes right of the battery."
+             + picture("fit-3-board-in-tray.webp", 520)),
         step("The cables.", " Unplug the LCD cable from the main board and plug it into <b>J3</b>, gold contacts up. Then the new FFC cable from the main board's <b>J12</b> into <b>J2</b>, gold contacts down."
-             + photo_todo("the LCD cable in J3 and the new cable from J12 in J2")),
-        step("Close it, card in.", " Battery on, close the case, and push the microSD card into its slot." + photo_todo("the FM-1 closed, the card in its slot")),
+             + picture("fit-4-lcd-unplugged.webp", 520) + picture("fit-6-lcd-in-j3.webp", 520) + picture("fit-5-cable-in-j12.webp", 520)),
+        step("Close it, card in.", " Battery on, close the case, and push the microSD card into its slot." + picture("fit-7-in-place.webp", 520)),
     )) + "</ol>\n"
 
 
@@ -146,7 +150,7 @@ def todo_photos(html):
 def sdcard_body():
     """the page's <main> content"""
     return "".join((
-        f'<div class="wip" role="alert"><b>Work in progress</b>{WIP}</div>\n<section>\n<h2>The SD card board</h2>\n<p class="lead">{WHAT}</p>\n'
+        f'<section>\n<h2>The SD card board</h2>\n<p class="lead">{WHAT}</p>\n'
         f'<p class="pics">{picture("board-top.webp", 260)}{picture("board-bottom.webp", 260)}</p>\n<h3>What it brings to Optimist</h3>\n{BRINGS}\n</section>\n',
         f'<section>\n<h2>What you need</h2>\n{NEED}\n<h3>The files</h3>\n{FILES}\n</section>\n',
         f'<section>\n<h2>Order it from JLCPCB</h2>\n<p>JLCPCB makes the board and solders every part on it.</p>\n{order_steps()}</section>\n',

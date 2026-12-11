@@ -16,9 +16,6 @@ cable and the main board.
 Turn on **SD card mode** in the builder. If the screen stays black with the board in, build with `LCD_BAUD=1`
 (screen at 30 MHz).
 
-> **Not built yet:** this board is not tested, and its resistor values may still change. The board before it
-> ([`research/archive-v6-tested/`](research/archive-v6-tested/)) runs in an FM-1.
-
 ## Order it on JLCPCB
 
 1. Download [`sd-board-gerbers.zip`](https://github.com/w0ts/optimist/raw/main/hardware/sd-board/fab/sd-board-gerbers.zip)
