@@ -4,7 +4,7 @@
 <h2>What to get for the Launchpad</h2>
 <p>The FM-1 is the host: no extra board (no ESP32, no jank), no soldering. It gives its USB port no power, so the hub must bring it up the cable.</p>
 <ul>
-<li><strong>A 4-in-1 USB-C hub</strong> (<a href="https://www.aliexpress.com/item/1005006955083287.html">AliExpress</a>, colour <em>TYPE C PD 60W</em>): its own USB-C plug for the FM-1, a PD 60W USB-C power input, three USB-A ports for the Launchpad (and a Digitone II).</li>
+<li><strong>A USB-C hub that powers its own plug</strong>: its own USB-C plug for the FM-1, a USB-C PD power input, USB-A ports for the Launchpad (and a Digitone II). Tried and working: <a href="https://www.amazon.de/dp/B0GJRW5Z9F">this hub on Amazon</a>, the Sitecom USB-C hub from Action (item 3208394), and a 4-in-1 USB-C hub (<a href="https://www.aliexpress.com/item/1005006955083287.html">AliExpress</a>, colour <em>TYPE C PD 60W</em>).</li>
 <li><strong>A USB-C charger</strong> into the hub's PD input: the hub passes its power up its plug to the FM-1, and to the gear on its ports.</li>
 <li><strong>A Novation Launchpad:</strong> the X or the Mini MK3 (its pads play at the track's VEL). The Pro (first one) and the old red / green ones (first, S, Mini) should work, not tried yet. Not the MK2: the FM-1 restarted with it.</li>
 <li><strong>Optional, a Digitone II</strong> running <a href="https://w0ts.github.io/dn2-wishes/controller.html">dn2-wishes</a>, on the same hub.</li>
@@ -12,5 +12,5 @@
 <li><strong>A computer</strong> with Chrome or Edge, for building and installing Optimist.</li>
 <li>And an FM-1 with Optimist, of course.</li>
 </ul>
-<p>The FM-1 takes one hub of up to seven ports and uses one device on it at a time (two with a Digitone II: the Launchpad and the Digitone); and a hub behind a hub is not supported. Other ways also work: a <strong>plain powered USB hub</strong> with USB ports only, or a <strong>small USB-C laptop dock</strong> with a PD input (the dock's own plug into the FM-1). Which hubs work, and why the hub must power the FM-1's side: <a href="https://w0ts.github.io/jank/manual.html#usb-hub">the USB hub page</a> on the Jank site.</p>
+<p>The FM-1 takes one hub of up to seven ports and uses one device on it at a time (two with a Digitone II: the Launchpad and the Digitone); and a hub behind a hub is not supported. A <strong>small USB-C laptop dock</strong> with a PD input also works (the dock's own plug into the FM-1). A <strong>plain powered USB hub</strong> works only if it sends 5 V up its upstream cable: many power only their ports, and then the FM-1 never sees them. Which hubs work, and why the hub must power the FM-1's side: <a href="https://w0ts.github.io/jank/manual.html#usb-hub">the USB hub page</a> on the Jank site.</p>
 </section>

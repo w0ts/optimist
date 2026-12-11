@@ -2,11 +2,14 @@
 <!-- Launchpad: setup: a page of the Launchpad pages (site/site_launchpad.py wraps it). -->
 <section>
 <h2 id="firmware">1 · The firmware</h2>
-<ul>
-<li>Build Optimist with the Builder items <code>USB_HOST</code> and <code>LAUNCHPAD</code> and install it as for any build.</li>
-<li>For the clips page (Session), the build also needs patterns.</li>
-<li>With a Digitone II on the hub too: add <code>LAUNCHPAD_DN2</code>. The Digitone runs <a href="https://w0ts.github.io/dn2-wishes/controller.html">dn2-wishes</a> with REMOTE CONTROL ON.</li>
-</ul>
+<p>Build Optimist with these Builder items on, and install it as for any build:</p>
+<table class="map">
+<tr><td><code>USB_HOST</code></td><td>Needed: the FM-1's USB port as a host.</td></tr>
+<tr><td><code>LAUNCHPAD</code></td><td>Needed: the Launchpad app (under <code>USB_HOST</code>).</td></tr>
+<tr><td><code>PATTERNS</code></td><td>For the clips page (Session).</td></tr>
+<tr><td><code>LAUNCHPAD_DN2</code></td><td>Only with a Digitone II on the hub too, running <a href="https://w0ts.github.io/dn2-wishes/controller.html">dn2-wishes</a> with REMOTE CONTROL ON.</td></tr>
+</table>
+<p>USB MIDI is always built in: there is no item for it. The USB host is in the release build (the Builder's default), not in Optimist's own firmware.</p>
 </section>
 <section>
 <h2 id="usb-mode">2 · The FM-1's USB port</h2>
@@ -18,7 +21,7 @@
 <section>
 <h2 id="wiring">3 · Wiring</h2>
 <ol class="steps">
-<li>Plug a USB-C charger into the hub's PD input (or the supply of a plain powered hub): the FM-1 gives its port no power.</li>
+<li>Plug a USB-C charger into the hub's PD input: the FM-1 gives its port no power, so the hub must send 5 V up its own cable to the FM-1. Many powered hubs power only their ports: then the FM-1 never sees the hub and the Launchpad stays dark (<a href="hardware.html">Hardware</a>).</li>
 <li>Plug the Launchpad (and the Digitone II) into the hub, and the hub into the FM-1's USB port. With another hub or a dock: the FM-1 into its upstream side (<a href="hardware.html">Hardware</a>).</li>
 <li>Unplug the computer if one is on the FM-1; the FM-1 takes the hub within about 8 s.</li>
 </ol>
