@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """The site's SD card page (site/site_sdcard.py, make_site.py sdcard_page / sdcard_site): written with the shared header and
-a tab of its own (SD card) and a work-in-progress warning at the top; every picture it shows is in assets/sd-card/ and
+a tab of its own (SD card), no work-in-progress warning (the board is built and runs, 2026-12-11); every picture it shows is in assets/sd-card/ and
 every one there is shown; it links the order files and the tray (the files exist in hardware/); make_site writes the page
 and its pictures, and names the photos still to come. Run from the repo root:
   python3 tests/sdcard_page_test.py"""
@@ -35,9 +35,7 @@ for a in ("installer", "editor", "builder"):
 ok('href="webapp/sd-card/">SD card</a>' in make_site.landing_page(), "the About page's header has it too")
 ok("noindex" not in html, "listed: no noindex")
 main = html[html.index("<main>"):]
-warn = re.search(r'<div class="wip" role="alert">(.*?)</div>', main, re.S)
-ok(warn is not None and main.index(warn.group(0)) < main.index("<h2>") and "work in progress" in warn.group(1).lower(),
-   "a work-in-progress warning at the top, before the first heading")
+ok('class="wip"' not in main and "work in progress" not in main.lower(), "live: no work-in-progress warning")
 
 shown = set(re.findall(r'src="\.\./\.\./assets/sd-card/([^"]+)"', html))
 files = {p.name for p in (ROOT / "assets" / "sd-card").iterdir()}
