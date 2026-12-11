@@ -2,12 +2,12 @@
 <!-- Launchpad: setup: a page of the Launchpad pages (site/site_launchpad.py wraps it). -->
 <section>
 <h2 id="firmware">1 · The firmware</h2>
-<p>Build Optimist with these Builder items on, and install it as for any build:</p>
+<p>In the <a href="../builder/">Builder</a>, switch these options on, then build and install as for any build:</p>
 <table class="map">
-<tr><td><code>USB_HOST</code></td><td>Needed: the FM-1's USB port as a host.</td></tr>
-<tr><td><code>LAUNCHPAD</code></td><td>Needed: the Launchpad app (under <code>USB_HOST</code>).</td></tr>
-<tr><td><code>PATTERNS</code></td><td>For the clips page (Session).</td></tr>
-<tr><td><code>LAUNCHPAD_DN2</code></td><td>Only with a Digitone II on the hub too, running <a href="https://w0ts.github.io/dn2-wishes/controller.html">dn2-wishes</a> with REMOTE CONTROL ON.</td></tr>
+<tr><td>Connectivity › <strong>USB MIDI host</strong> (<code>USB_HOST</code>)</td><td>Needed: the FM-1's USB port as a host.</td></tr>
+<tr><td><strong>Launchpad on the USB host</strong> (<code>LAUNCHPAD</code>)</td><td>Needed: shown under USB MIDI host once it is on.</td></tr>
+<tr><td>Sequencer › <strong>per-project patterns and scenes</strong> (<code>PATTERNS</code>)</td><td>For the clips page (Session).</td></tr>
+<tr><td><strong>Launchpad and a Digitone II together</strong> (<code>LAUNCHPAD_DN2</code>)</td><td>Only with a Digitone II on the hub too, running <a href="https://w0ts.github.io/dn2-wishes/controller.html">dn2-wishes</a> with REMOTE CONTROL ON.</td></tr>
 </table>
 <p>USB MIDI is always built in: there is no item for it. The USB host is in the release build (the Builder's default), not in Optimist's own firmware.</p>
 </section>
