@@ -103,12 +103,9 @@ def order_steps():
              + picture("jlc-5-assembly.webp")),
         step("Press NEXT and sign in.", " The steps after this one need a JLCPCB account."
              + picture("jlc-6-next.webp", 320)),
-        step("Upload the BOM and the CPL.", " <code>bom.csv</code> as the BOM, <code>cpl.csv</code> as the pick and place file, then <b>Process BOM &amp; CPL</b>."
-             + photo_todo("JLCPCB's BOM and CPL upload")),
-        step("Check the parts.", " Every line of the BOM should find its part."
-             + photo_todo("JLCPCB's parts list, every part found")),
-        step("Check the placement.", " In the preview, every part sits on its pads, and <b>J2 is on the bottom side</b>."
-             + photo_todo("JLCPCB's placement preview, bottom side with J2")),
+        step("Upload the BOM and the CPL.", " <code>bom.csv</code> as the BOM, <code>cpl.csv</code> as the pick and place file, then <b>Process BOM &amp; CPL</b>."),
+        step("Check the parts.", " Every line of the BOM should find its part."),
+        step("Check the placement.", " In the preview, every part sits on its pads, and <b>J2 is on the bottom side</b>."),
         step("Save to cart and order.", " Pay, and JLCPCB makes, assembles and ships the boards.")
     )) + "</ol>\n"
 
