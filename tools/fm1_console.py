@@ -123,7 +123,7 @@ def main(argv=None):
     ap.add_argument("--midi", action="store_true", help="over USB MIDI (SysEx): works beside USB audio")
     ap.add_argument("--net", help="over the Wi-Fi: the FM-1's address, or find (a build with WIFI_REMOTE)")
     a = ap.parse_args(argv)
-    refused = [c for c in a.commands if c not in READ_ONLY + ALSO and not c.startswith(("sd ls", "sd cat ", "sd diag", "sd stats", "sd irq", "sd clock "))]   # (reads; sd irq N picks the reader, sd clock N remounts at N)
+    refused = [c for c in a.commands if c not in READ_ONLY + ALSO and not c.startswith(("sd ls", "sd cat ", "sd diag", "sd stats", "sd irq", "sd pump", "sd clock "))]   # (reads; sd pump reads 2 MiB as fast as it can; sd irq N picks the reader, sd clock N remounts at N)
     if refused:
         raise SystemExit("fm1_console: refused (not read-only): " + ", ".join(refused))
     if a.net or a.midi or (not a.port and not _have_serial_port()):
