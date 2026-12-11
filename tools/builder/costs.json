@@ -168,7 +168,7 @@
     "ramtext": -2684
    },
    "2": {
-    "flash": 660,
+    "flash": 656,
     "ram": -4,
     "pool": 0,
     "ramtext": -2684
@@ -368,7 +368,7 @@
   },
   "ENG_PROPHET": {
    "2": {
-    "flash": 11240,
+    "flash": 11244,
     "ram": 20,
     "pool": -4,
     "ramtext": 0
@@ -460,7 +460,7 @@
   },
   "X909_HAT": {
    "2": {
-    "flash": -4888,
+    "flash": -4892,
     "ram": 0,
     "pool": 16,
     "ramtext": 0
@@ -564,7 +564,7 @@
   },
   "SET_PIANO": {
    "0": {
-    "flash": -44132,
+    "flash": -44136,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -604,7 +604,7 @@
   },
   "SET_FLUTE": {
    "0": {
-    "flash": -31352,
+    "flash": -31356,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -628,7 +628,7 @@
   },
   "FX_CHORUS": {
    "0": {
-    "flash": -1336,
+    "flash": -1340,
     "ram": -164,
     "pool": -4480,
     "ramtext": -112
@@ -706,7 +706,7 @@
   },
   "TFLT_FINE": {
    "1": {
-    "flash": 52,
+    "flash": 48,
     "ram": 4,
     "pool": 0,
     "ramtext": 60
@@ -714,7 +714,7 @@
   },
   "FX_SLICER": {
    "0": {
-    "flash": -856,
+    "flash": -860,
     "ram": -136,
     "pool": -32768,
     "ramtext": -888
@@ -770,7 +770,7 @@
   },
   "MASTER_COMP": {
    "0": {
-    "flash": -5868,
+    "flash": -5872,
     "ram": -6208,
     "pool": -48,
     "ramtext": -120
@@ -874,7 +874,7 @@
   },
   "INS_SLEW": {
    "1": {
-    "flash": 552,
+    "flash": 548,
     "ram": 904,
     "pool": 0,
     "ramtext": 0
@@ -946,7 +946,7 @@
   },
   "XDLY_LEN": {
    "8192": {
-    "flash": 0,
+    "flash": -4,
     "ram": -4,
     "pool": 0,
     "ramtext": 4
@@ -984,7 +984,7 @@
   },
   "SNAPSHOTS": {
    "2": {
-    "flash": 28,
+    "flash": 32,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1020,7 +1020,7 @@
   },
   "MACROS": {
    "1": {
-    "flash": 2596,
+    "flash": 2600,
     "ram": 384,
     "pool": 0,
     "ramtext": 152
@@ -1028,7 +1028,7 @@
   },
   "ENERGY": {
    "1": {
-    "flash": 484,
+    "flash": 480,
     "ram": 64,
     "pool": 0,
     "ramtext": 0
@@ -1270,7 +1270,7 @@
   },
   "LIVE_SAVE": {
    "1": {
-    "flash": 304,
+    "flash": 300,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1406,7 +1406,7 @@
   },
   "SEQ_RAM": {
    "1": {
-    "flash": 2044,
+    "flash": 2040,
     "ram": -12,
     "pool": 0,
     "ramtext": 13124
@@ -1657,7 +1657,7 @@
   },
   "COND": {
    "1": {
-    "flash": 11844,
+    "flash": 11840,
     "ram": -333,
     "pool": 388,
     "ramtext": 0
@@ -1697,7 +1697,7 @@
   },
   "GRIDS_VEL": {
    "1": {
-    "flash": 200,
+    "flash": 204,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1713,7 +1713,7 @@
   },
   "LANE_FX": {
    "1": {
-    "flash": 3192,
+    "flash": 3196,
     "ram": 120,
     "pool": 0,
     "ramtext": 16
@@ -1733,7 +1733,7 @@
     "ramtext": 0
    },
    "7": {
-    "flash": 124,
+    "flash": 128,
     "ram": 0,
     "pool": -104,
     "ramtext": 0
@@ -1865,7 +1865,7 @@
    }
   }
  },
- "measured": "2026-12-11 14:49",
+ "measured": "2026-12-11 16:45",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
@@ -2285,7 +2285,7 @@
    "contexts": {}
   },
   "sd-card-mots": {
-   "hash": "3e542f55",
+   "hash": "008cb2d5",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -2333,7 +2333,6 @@
     "INS_RING": 1,
     "INS_SUBOCT": 1,
     "INS_DELAY": 1,
-    "INS_JCHORUS": 1,
     "INS_XDLY": 1,
     "XDLY_LEN": 8192,
     "INS_GATER": 1,
@@ -2342,18 +2341,11 @@
     "LANE_FX": 1,
     "REC_PLAIN": 1,
     "NOTEGEN": 1,
-    "USB_CONSOLE": 1,
     "USB_AUDIO": 1,
     "MIDI_EXPR": 0,
     "MIDI_NOTEOUT": 0,
     "FAVORITES": 0,
-    "BACKUP": 0,
-    "LIBRARIAN": 0,
-    "ED_LIVE": 0,
-    "ED_MIX": 0,
-    "ED_SEQ": 0,
-    "ED_SCREENS": 0,
-    "ED_MIRROR": 1,
+    "EDITOR": 0,
     "LIVE_SAVE": 1,
     "SDCARD": 1,
     "LAYOUT": 1,
@@ -2369,7 +2361,7 @@
     "QNT_SEQ": 1,
     "MOTION": 1,
     "ENG_PHYS": 2,
-    "ENG_ACID": 2,
+    "ENG_ACID": 3,
     "ENG_JUNO": 2,
     "REC_MODES": 1,
     "DIV_ORDER": 1,
@@ -2382,12 +2374,12 @@
     "COND": 1,
     "SEQTOOLS": 1
    },
-   "built_hash": "07451ac2",
+   "built_hash": "73837748",
    "sizes": {
-    "flash": 703648,
-    "ram": 110108,
-    "pool": 161848,
-    "ramtext": 34420
+    "flash": 657148,
+    "ram": 105680,
+    "pool": 144472,
+    "ramtext": 47128
    },
    "contexts": {}
   },
@@ -3517,7 +3509,7 @@
    "contexts": {}
   },
   "sd-card-mots~": {
-   "hash": "00de89e0",
+   "hash": "694de618",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -3564,7 +3556,6 @@
     "INS_RING": 1,
     "INS_SUBOCT": 1,
     "INS_DELAY": 1,
-    "INS_JCHORUS": 1,
     "INS_XDLY": 1,
     "INS_GATER": 1,
     "SNAPSHOTS": 0,
@@ -3572,18 +3563,11 @@
     "LANE_FX": 1,
     "REC_PLAIN": 1,
     "NOTEGEN": 1,
-    "USB_CONSOLE": 1,
     "USB_AUDIO": 1,
     "MIDI_EXPR": 0,
     "MIDI_NOTEOUT": 0,
     "FAVORITES": 0,
-    "BACKUP": 0,
-    "LIBRARIAN": 0,
-    "ED_LIVE": 0,
-    "ED_MIX": 0,
-    "ED_SEQ": 0,
-    "ED_SCREENS": 0,
-    "ED_MIRROR": 1,
+    "EDITOR": 0,
     "LIVE_SAVE": 1,
     "SDCARD": 1,
     "LAYOUT": 1,
@@ -3598,7 +3582,7 @@
     "CHANCE": 1,
     "MOTION": 1,
     "ENG_PHYS": 2,
-    "ENG_ACID": 2,
+    "ENG_ACID": 3,
     "ENG_NOISE": 1,
     "ENG_JUNO": 2,
     "REC_MODES": 1,
@@ -3612,12 +3596,12 @@
     "COND": 1,
     "SEQTOOLS": 1
    },
-   "built_hash": "041ae439",
+   "built_hash": "00946c63",
    "sizes": {
-    "flash": 714288,
-    "ram": 112172,
-    "pool": 162324,
-    "ramtext": 34432
+    "flash": 667804,
+    "ram": 107752,
+    "pool": 144948,
+    "ramtext": 47140
    },
    "contexts": {}
   },
@@ -4431,7 +4415,7 @@
    "ramtext": -16
   },
   "SET_PIANO=0,SET_BASS=0,SET_VIBES=0,SET_HORNS=0,SET_STRGS=0,SET_FLUTE=0,SET_SCRCH=0": {
-   "flash": -1264,
+   "flash": -1256,
    "ram": 0,
    "pool": 0,
    "ramtext": 0
@@ -4563,7 +4547,7 @@
    "ramtext": 4
   },
   "MOTION=1,PLOCK=1": {
-   "flash": -2660,
+   "flash": -2661,
    "ram": -352,
    "pool": -1240,
    "ramtext": 0
@@ -4748,7 +4732,7 @@
     "INS_SLEW"
    ],
    "shared": {
-    "flash": 436,
+    "flash": 435,
     "ram": 392,
     "pool": 0,
     "ramtext": 0
@@ -4762,7 +4746,7 @@
     "COND"
    ],
    "shared": {
-    "flash": 11168,
+    "flash": 11167,
     "ram": -333,
     "pool": 388,
     "ramtext": 0
