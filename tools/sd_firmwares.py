@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The latest firmwares onto an SD card, in /FIRMWARES, for MENU.BIN (firmware/stage2) to flash from m-bootloader's
 SD CARD item. The sources: The Firmware Hub's catalogue (M-VAVE's open source firmware too), Optimist's latest GitHub
-release, M-VAVE's download page for its stock firmware, the author's install page for Baud Girl. A download is checked against its SHA-256; M-VAVE and
+release, LOOM-8's latest GitHub release for its SD card build (the hub carries only the plain one), M-VAVE's download page for its stock firmware, the author's install page for Baud Girl. A download is checked against its SHA-256; M-VAVE and
 Baud Girl publish none, so theirs must read as an FM-1 package. Each is read back from the card.
 
   python3 tools/sd_firmwares.py                       download into build/sd-firmwares/, and bring the card's /FIRMWARES
@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 CACHE = ROOT / "build" / "sd-firmwares"
 HUB = "https://thefirmwarehub.com"
 OPTIMIST_RELEASE = "https://api.github.com/repos/w0ts/optimist/releases/latest"
+LOOM_RELEASE = "https://api.github.com/repos/charlesvestal/fm1-loom/releases/latest"
 AGENT = "optimist-sd-firmwares"
 FOLDER = "FIRMWARES"                    # (s2_card.c)
 MANIFEST = "_manifest.json"             # (a name s2_is_firmware does not list)
@@ -131,6 +132,20 @@ def optimist_items(release):
     if not items:
         raise SystemExit("sd_firmwares: Optimist's latest release has no .fwsc")
     return items
+
+
+def loom_card_item(release):
+    """LOOM-8's SD card build (loom-card-VERSION.fwsc) from Charles Vestal's latest release, with its SHA-256"""
+    for asset in release["assets"]:
+        m = re.fullmatch(r"loom-card-(.+)\.fwsc", asset["name"])
+        if not m:
+            continue
+        digest = asset.get("digest") or ""
+        if not digest.startswith("sha256:"):
+            raise SystemExit(f"sd_firmwares: {asset['name']}: the release gives no SHA-256")
+        return {"id": "loom-card", "label": label("LOOM-8 SD", m.group(1)), "url": asset["browser_download_url"],
+                "sha256": digest[7:].lower(), "size": asset["size"], "product": None, "beta": True}
+    raise SystemExit("sd_firmwares: LOOM-8's latest release has no loom-card-*.fwsc")
 
 
 def file_item(path):
@@ -265,6 +280,7 @@ def main():
     ap.add_argument("--list", action="store_true", help="print the catalogue's ids and stop")
     ap.add_argument("--hub", default=HUB, help=argparse.SUPPRESS)
     ap.add_argument("--release-url", default=OPTIMIST_RELEASE, help=argparse.SUPPRESS)
+    ap.add_argument("--loom-release-url", default=LOOM_RELEASE, help=argparse.SUPPRESS)
     ap.add_argument("--cache", default=str(CACHE), help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.download_only and a.card:
@@ -279,6 +295,7 @@ def main():
         return
     items = [] if a.no_optimist else optimist_items(json.loads(fetch(a.release_url)))
     items += hub_items(catalogue, list(dict.fromkeys([*CHOSEN, *a.add])), a.hub)
+    items.append(loom_card_item(json.loads(fetch(a.loom_release_url))))
     if not a.no_makers:
         items.append(mvave_open_item(catalogue, a.hub))
     items += [file_item(f) for f in a.file]

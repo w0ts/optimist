@@ -55,6 +55,15 @@ def test_optimist_release():
     assert refused(S.optimist_items, {"tag_name": "v0.2", "assets": [{**asset, "digest": None}]})
 
 
+def test_loom_card_release():
+    card = {"name": "loom-card-0.30.fwsc", "digest": "sha256:CC", "size": 5, "browser_download_url": "w"}
+    plain = {"name": "loom-0.30.fwsc", "digest": "sha256:DD", "size": 5, "browser_download_url": "x"}
+    item_ = S.loom_card_item({"assets": [plain, card]})
+    assert item_["label"] == "LOOM-8 SD 0.30" and item_["sha256"] == "cc" and item_["url"] == "w", item_
+    assert refused(S.loom_card_item, {"assets": [plain]})
+    assert refused(S.loom_card_item, {"assets": [{**card, "digest": None}]})
+
+
 def test_mvave_open():
     cat = {"stock": {"pkg": "fw/mvave/FM-1_015.fwsc", "sha256": "AB", "size": 9, "product": "FM-1_015"}}
     item_ = S.mvave_open_item(cat, "https://hub")
