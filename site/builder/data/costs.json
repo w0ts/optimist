@@ -128,7 +128,7 @@
     "ramtext": -2168
    },
    "2": {
-    "flash": 620,
+    "flash": 624,
     "ram": -8,
     "pool": 0,
     "ramtext": -2168
@@ -762,7 +762,7 @@
   },
   "FX_DUST": {
    "0": {
-    "flash": -1152,
+    "flash": -1148,
     "ram": -176,
     "pool": 0,
     "ramtext": -856
@@ -1616,7 +1616,7 @@
   },
   "ENG_JUNO": {
    "2": {
-    "flash": 6328,
+    "flash": 6332,
     "ram": 40,
     "pool": 0,
     "ramtext": 0
@@ -1864,25 +1864,25 @@
   },
   "SD_RING": {
    "4": {
-    "flash": 49220,
+    "flash": 49272,
     "ram": 6108,
     "pool": 44704,
     "ramtext": 3340
    },
    "8": {
-    "flash": 49204,
+    "flash": 49272,
     "ram": 6108,
     "pool": 44704,
     "ramtext": 3340
    },
    "12": {
-    "flash": 49204,
+    "flash": 49272,
     "ram": 6108,
     "pool": 44704,
     "ramtext": 3340
    },
    "16": {
-    "flash": 49204,
+    "flash": 49272,
     "ram": 6108,
     "pool": 44704,
     "ramtext": 3340
@@ -1890,26 +1890,26 @@
   },
   "SD_REC": {
    "16": {
-    "flash": 3632,
+    "flash": 3624,
     "ram": 712,
     "pool": 17328,
     "ramtext": 280
    },
    "32": {
-    "flash": 3620,
+    "flash": 3624,
     "ram": 712,
     "pool": 33712,
     "ramtext": 280
    },
    "64": {
-    "flash": 3632,
+    "flash": 3620,
     "ram": 712,
     "pool": 66480,
     "ramtext": 280
    }
   }
  },
- "measured": "2026-12-16 11:13",
+ "measured": "2026-12-16 13:30",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
@@ -2324,7 +2324,7 @@
    },
    "built_hash": "0db22d49",
    "sizes": {
-    "flash": 817516,
+    "flash": 817520,
     "ram": 116296,
     "pool": 63472,
     "ramtext": 54096
@@ -2428,7 +2428,7 @@
    },
    "built_hash": "46a8ac0f",
    "sizes": {
-    "flash": 811412,
+    "flash": 811440,
     "ram": 141464,
     "pool": 105856,
     "ramtext": 67964
@@ -2531,7 +2531,7 @@
    },
    "built_hash": "1af71115",
    "sizes": {
-    "flash": 713020,
+    "flash": 713104,
     "ram": 123636,
     "pool": 296284,
     "ramtext": 55456
@@ -2541,7 +2541,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -44028,
+      "flash": -44112,
       "ram": -7088,
       "pool": -14220,
       "ramtext": 0
@@ -3444,7 +3444,7 @@
    },
    "built_hash": "0af843fe",
    "sizes": {
-    "flash": 822468,
+    "flash": 822512,
     "ram": 143596,
     "pool": 106328,
     "ramtext": 67976
@@ -3549,7 +3549,7 @@
    },
    "built_hash": "00eed67b",
    "sizes": {
-    "flash": 712076,
+    "flash": 712172,
     "ram": 123612,
     "pool": 294512,
     "ramtext": 54544
@@ -3559,7 +3559,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -44060,
+      "flash": -44156,
       "ram": -7056,
       "pool": -14220,
       "ramtext": 0
@@ -4264,7 +4264,7 @@
    "ramtext": 0
   },
   "SDCARD=1,LAYOUT=1,ENG_SAMPLE=0,DRUM_USR=0,SNAPSHOTS=0,PATTERNS=1": {
-   "flash": 43124,
+   "flash": 43192,
    "ram": 1820,
    "pool": 13228,
    "ramtext": 0
@@ -4276,25 +4276,25 @@
    "ramtext": 0
   },
   "ENG_GRAIN=0,SD_RING=4": {
-   "flash": -3020,
+   "flash": -2992,
    "ram": -2052,
    "pool": 4,
    "ramtext": 4
   },
   "ENG_GRAIN=0,SD_RING=8": {
-   "flash": -3004,
+   "flash": -2992,
    "ram": -2052,
    "pool": 4,
    "ramtext": 4
   },
   "ENG_GRAIN=0,SD_RING=12": {
-   "flash": -3000,
+   "flash": -2992,
    "ram": -2052,
    "pool": 4,
    "ramtext": 4
   },
   "ENG_GRAIN=0,SD_RING=16": {
-   "flash": -3000,
+   "flash": -2992,
    "ram": -2052,
    "pool": 4,
    "ramtext": 4
@@ -4312,7 +4312,7 @@
    "ramtext": 0
   },
   "TAB_CODED_ALL=1,ENG_JUNO=2": {
-   "flash": -352,
+   "flash": -356,
    "ram": 0,
    "pool": 2568,
    "ramtext": 0
@@ -4324,7 +4324,7 @@
    "ramtext": 0
   },
   "TAB_CODED_ALL=2,ENG_JUNO=2": {
-   "flash": -352,
+   "flash": -356,
    "ram": 0,
    "pool": 2568,
    "ramtext": 0
