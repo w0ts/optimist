@@ -262,9 +262,10 @@ check("PLUGINS and HEADS_FLASH retired (2026-11-07, bits 453 and 454): no item, 
       and all(it.bit not in (453, 454) for it in R.ITEMS.values())
       and C.parse("# name: old\nSDCARD=1\nLAYOUT=1\nPLUGINS=1\nHEADS_FLASH=1\n", reject_unknown=True)[0]["SDCARD"] == 1)
 _sd60 = dict(C.defaults(), SDCARD=1, LCD_BAUD=0)         # (2026-11-06: the card board's resistors leave the panel black at 60 MHz)
-check("SDCARD with the screen at 60 MHz (LCD_BAUD 0): an error; at 30 MHz none from it",
-      any("LCD_BAUD" in e.keys for e in C.validate(_sd60)[0])
-      and not any("LCD_BAUD" in e.keys for e in C.validate(dict(_sd60, LCD_BAUD=1))[0]))
+check("SDCARD with the screen at 60 MHz (LCD_BAUD 0): a warning, no error; at 30 MHz neither",
+      any("LCD_BAUD" in e.keys for e in C.validate(_sd60)[1])
+      and not any("LCD_BAUD" in e.keys for e in C.validate(_sd60)[0])
+      and not any("LCD_BAUD" in e.keys for r in C.validate(dict(_sd60, LCD_BAUD=1))[:2] for e in r))
 check("FM6's modes are gone: MARK I / MODERN / OPL / MKI_FLASH, STORE, VOICES, ALL, ALGO are retired (their bits 10, 11, 12, 89, 16, 15, 80, 81 never reused), no item",
       all(k not in items and k in R.RETIRED for k in ("FM6_MARK1", "FM6_MODERN", "FM6_OPL", "FM6_MKI_FLASH", "FM6_STORE",
                                                     "FM6_VOICES", "FM6_ALL", "FM6_ALGO")) and
