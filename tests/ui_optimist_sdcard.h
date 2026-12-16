@@ -1316,6 +1316,54 @@ static void sdu_kit_row(void)
     song.sel = 0;
     sdu_card();
 }
+#if FELUCCA_SD_STREAM && FELUCCA_SLICE
+/* USE while the card's first index is made, its pass in slices (the user, 2026-12-16: "not a sample" on a card just filled):
+ * said as it is, the pass left running, the sample taken once it is done */
+static void sdu_use_indexing(void)
+{
+    uint32_t i, idx, n, k;
+    const uint32_t eng = trk[2].engine;
+    song.sel = 2;
+    set_engine_of(&trk[2], ENG_SLOT_SLICE);
+    sdu_frames(1);
+    memset(&sdm_smp[2], 0, sizeof sdm_smp[2]);
+    (void)f_unlink("Optimist/System/index.bin");
+    sdm_ix_force = 1;
+    sdu_ix_ms = 1;                                      /* (a few units a pass) */
+    sdm_st = SDM_OFF;
+    for (i = 0; i < 20000u && !(sdxp.st >= SDXP_WALK && sdxp.k >= 2u); i++)
+        sdu_frames(1);
+    check(sdm_st == SDM_INDEX && sdx_pass_on() && !sdu_has("Optimist/System/index.bin"), "USE, a first index: its pass under way");
+    sdu_row(PR_CSMP);
+    turn(EN_K4, -1);                                    /* (VIEW: from RECENT back to the folders) */
+    turn(EN_K4, -1);
+    for (idx = 0, n = sdm_count(); idx < n && strcmp(sdc_name(idx), "LOOP.WAV"); idx++)
+        ;
+    check(idx < n, "USE, a first index: loop.wav listed");
+    k = sdxp.k;
+    ui.msg[0] = 0;
+    sdu_key(idx);
+    check(sdu_msg("CARD INDEXING"), "USE, a first index: CARD INDEXING said, not NOT A SAMPLE");
+    check(!sdxp.redo && sdxp.st != SDXP_OFF && sdxp.k >= k && k, "USE, a first index: the pass goes on, not started again");
+    for (i = 0; i < 20000u && (sdm_st == SDM_INDEX || sdm_st == SDM_NAMES); i++)
+        sdu_frames(1);
+    sdu_ix_ms = 0xFFFFFFFFu;
+    check(sdu_has("Optimist/System/index.bin"), "USE, a first index: written");
+    sdu_key(idx);
+    check(sdm_smp[2].hash && !strcmp(sdm_smp[2].hint, "loop.wav"), "USE, a first index: the sample taken once it is done");
+    sdu_frames(2);
+    set_engine_of(&trk[2], eng);                        /* (back as the tests after it expect) */
+    for (i = 0; i < 6u; i++) {
+        sdu_frames(1);
+        clk += 30u * SD_TICKS_MS;
+        sst_plan_poll();
+    }
+    sdu_row(PR_CSMP);
+    turn(EN_K4, 1);
+    turn(EN_K4, 1);
+    song.sel = 1;
+}
+#endif
 /* a boot with its index pass in slices (the user, 2026-11-05: "on boot the screen was flashing"): the LCD's clears counted,
  * on HOME and on SYSTEM's page that shows the pass */
 static void sdu_boot_clears(void)
@@ -1906,6 +1954,7 @@ static void sdcard_tests(void)
           "renamed and moved on the card: found by its hash");
 #if FELUCCA_SD_STREAM && FELUCCA_SLICE
     sdu_slice_use();
+    sdu_use_indexing();
 #endif
     song.sel = 0;
     sdu_browse_tests();

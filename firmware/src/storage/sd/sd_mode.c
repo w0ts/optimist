@@ -1930,6 +1930,7 @@ static void sdm_do(uint32_t op, uint32_t k)
         FILINFO fi;
         char t[8];
         int32_t no = -1;
+        FRESULT ix;
 #if FELUCCA_SD_LANES
         if (is_drum(TSEL) && lane_picked())          /* a drum lane picked: its sample (drums/lane_card.c) */
             part = NPART + lane_selected() % DRUM_LANES;
@@ -1941,13 +1942,18 @@ static void sdm_do(uint32_t op, uint32_t k)
             ui_message(FELUCCA_SD_LANES ? "PICK A PART OR A LANE" : "PICK T1 T2 OR T3");
             return;
         }
-        if (sdx_open() == FR_OK && f_stat(sdm.path, &fi) == FR_OK &&
-            (no = sdx_find_path(sdl_rel(sdm.path), &sdx.rec)) >= 0 &&
+        if ((r = sdm_was(f_stat(sdm.path, &fi))) != FR_OK) {
+            ui_message("NOT A SAMPLE");
+            return;
+        }
+        ix = sdx_open();
+        if (ix == FR_OK && (no = sdx_find_path(sdl_rel(sdm.path), &sdx.rec)) >= 0 &&
             (sdx.rec.size != (uint32_t)fi.fsize || sdx.rec.stamp != ((uint32_t)fi.fdate << 16 | fi.ftime)))
             no = -1;                                 /* (changed since the last pass: hashed again now) */
-        if (no < 0 && fi.fsize > SDM_HASH_NOW_MAX) { /* (a long file is hashed in the index's slices, never here: seconds
-                                                      * of a frozen main loop) */
-            sdx_pass_redo();
+        if (no < 0 && (ix != FR_OK || sdx_pass_on() || fi.fsize > SDM_HASH_NOW_MAX)) {
+            /* left to the index's slices: a card with no index yet (its first pass), a pass under way (hashing here would
+             * cut it and start it again: each USE threw away up to 30 s of it), and a long file (seconds of a frozen main
+             * loop) */
             if (!sdx_pass_on())
                 (void)sdx_pass_begin(1);
             sdm_st = SDM_INDEX;
