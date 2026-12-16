@@ -240,17 +240,42 @@ static void hashes(void)
 
 /* ---- the layout ---------------------------------------------------------------------------------------------------- */
 
+static void no_samples(void)                          /* the image's own /SAMPLES (make_images.sh), away: a card without one */
+{
+    f_unlink("SAMPLES/KICK.RAW");
+    f_unlink("SAMPLES/._KICK.RAW");
+    f_unlink("SAMPLES");
+}
+
 static void layout(void)
 {
     char p[40];
     FILINFO fi;
     uint32_t i;
+    no_samples();
     CHECK(sdl_prepare() == FR_OK, "layout: the folders made");
     for (i = 0; i < SDL_N; i++) {
         sdl_path(p, sizeof p, i, 0);
         CHECK(f_stat(p, &fi) == FR_OK && (fi.fattrib & AM_DIR), "layout: %s", p);
     }
     CHECK(sdl_prepare() == FR_OK, "layout: made again: found");
+    /* a card of 0.6 or before: Optimist/Samples moved to the card's root, once; with both there, neither touched */
+    CHECK(f_unlink("Samples") == FR_OK && f_mkdir("Optimist/Samples") == FR_OK && f_mkdir("Optimist/Samples/Kick") == FR_OK &&
+          put_file("Optimist/Samples/Kick/a.wav", "old", 3) == FR_OK && sdl_prepare() == FR_OK &&
+          f_stat("Samples/Kick/a.wav", &fi) == FR_OK && f_stat("Optimist/Samples", &fi) == FR_NO_FILE,
+          "layout: Optimist/Samples moved to /Samples, its files with it");
+    CHECK(f_mkdir("Optimist/Samples") == FR_OK && put_file("Optimist/Samples/b.wav", "both", 4) == FR_OK &&
+          sdl_prepare() == FR_OK && f_stat("Samples/Kick/a.wav", &fi) == FR_OK &&
+          f_stat("Optimist/Samples/b.wav", &fi) == FR_OK, "layout: both folders on the card: both kept as they are");
+    f_unlink("Optimist/Samples/b.wav");
+    f_unlink("Optimist/Samples");
+    f_unlink("Samples/Kick/a.wav");
+    f_unlink("Samples/Kick");
+    CHECK(sdl_path(p, sizeof p, SDL_SAMPLES, "Kick") == 12 && !strcmp(p, "Samples/Kick") &&
+          sdl_path(p, sizeof p, SDL_N, "Samples/a.wav") && !strcmp(p, "Samples/a.wav") &&
+          sdl_path(p, sizeof p, SDL_N, "Kits/a.opk") && !strcmp(p, "Optimist/Kits/a.opk") &&
+          !strcmp(sdl_rel("Optimist/Kits/a.opk"), "Kits/a.opk") && !strcmp(sdl_rel("Samples/a.wav"), "Samples/a.wav"),
+          "a record's path on the card and back: samples at the root, the rest in Optimist");
     CHECK(sdl_path(p, sizeof p, SDL_KITS, "909 house") == 23 && !strcmp(p, "Optimist/Kits/909 house"), "a path: %s", p);
     CHECK(sdl_path(p, 12, SDL_KITS, "x") == 0 && !p[0], "a path that does not fit: 0, empty");
     CHECK(sdl_name_ok("Night Drive") && sdl_name_ok("\xc3\xa9t\xc3\xa9 2") && sdl_name_ok(".hidden"),
@@ -291,14 +316,14 @@ static uint32_t work[64];
 
 static void samples(void)
 {
-    CHECK(f_mkdir("Optimist/Samples/drums") == FR_OK && f_mkdir("Optimist/Samples/drums/909") == FR_OK &&
-          f_mkdir("Optimist/Samples/keys") == FR_OK, "samples: folders");
-    sample("Optimist/Samples/drums/909/kick.wav", 1, 2000);
-    sample("Optimist/Samples/drums/909/snare.wav", 2, 1500);
-    sample("Optimist/Samples/drums/clap long name.wav", 3, 900);
-    sample("Optimist/Samples/keys/rhodes C3.wav", 4, 2999);
-    sample("Optimist/Samples/top.wav", 5, 100);
-    CHECK(put_file("Optimist/Samples/drums/._kick.wav", "junk", 4) == FR_OK, "a computer's ._ file");
+    CHECK(f_mkdir("Samples/drums") == FR_OK && f_mkdir("Samples/drums/909") == FR_OK &&
+          f_mkdir("Samples/keys") == FR_OK, "samples: folders");
+    sample("Samples/drums/909/kick.wav", 1, 2000);
+    sample("Samples/drums/909/snare.wav", 2, 1500);
+    sample("Samples/drums/clap long name.wav", 3, 900);
+    sample("Samples/keys/rhodes C3.wav", 4, 2999);
+    sample("Samples/top.wav", 5, 100);
+    CHECK(put_file("Samples/drums/._kick.wav", "junk", 4) == FR_OK, "a computer's ._ file");
 }
 
 static void index_tests(const char *what)
@@ -324,9 +349,9 @@ static void index_tests(const char *what)
 
     CHECK(sdx_update(buf, sizeof buf) == FR_OK && sdx.hashed == 0 && sdx.kept == 5,
           "%s: a pass again: nothing hashed (%u)", what, (unsigned)sdx.hashed);
-    sample("Optimist/Samples/drums/909/snare.wav", 6, 1400);   /* changed "elsewhere": another size */
-    CHECK(f_rename("Optimist/Samples/top.wav", "Optimist/Samples/keys/moved top.wav") == FR_OK, "%s: moved", what);
-    sample("Optimist/Samples/new.wav", 7, 640);
+    sample("Samples/drums/909/snare.wav", 6, 1400);   /* changed "elsewhere": another size */
+    CHECK(f_rename("Samples/top.wav", "Samples/keys/moved top.wav") == FR_OK, "%s: moved", what);
+    sample("Samples/new.wav", 7, 640);
     CHECK(sdx_update(buf, sizeof buf) == FR_OK && sdx.files == 6 && sdx.hashed == 3 && sdx.kept == 3,
           "%s: a pass without the work table: the changed, the moved and the new hashed (%u %u %u)", what,
           (unsigned)sdx.files, (unsigned)sdx.hashed, (unsigned)sdx.kept);
@@ -338,26 +363,26 @@ static void index_tests(const char *what)
     no = sdx_find_path("Samples/drums/909/kick.wav", &rec);
     CHECK(no >= 0 && sdx_touch((uint32_t)no) == FR_OK && sdx_read((uint32_t)no, &rec) == FR_OK && rec.used == sdx.seq,
           "%s: used: its number %u", what, (unsigned)rec.used);
-    sample("Optimist/Samples/drums/909/kick.wav", 8, 2000);    /* the FM-1 rewrote it (the same size, the same date) */
-    CHECK(sdx_note_written("Optimist/Samples/drums/909/kick.wav", buf, sizeof buf) == FR_OK, "%s: noted", what);
+    sample("Samples/drums/909/kick.wav", 8, 2000);    /* the FM-1 rewrote it (the same size, the same date) */
+    CHECK(sdx_note_written("Samples/drums/909/kick.wav", buf, sizeof buf) == FR_OK, "%s: noted", what);
     CHECK(sdx_find_hash(sample_hash(8, 2000), &rec) == no && rec.used == sdx.seq,
           "%s: the FM-1's write hashed at once, its use kept", what);
     CHECK(sdx_update(buf, sizeof buf) == FR_OK && sdx.hashed == 0,
           "%s: ... and a pass keeps it (its date and size as recorded): %u hashed", what, (unsigned)sdx.hashed);
     cnt = sdx.count;
-    sample("Optimist/Samples/rec 1.wav", 9, 300);
-    CHECK(sdx_note_written("Optimist/Samples/rec 1.wav", buf, sizeof buf) == FR_OK && sdx.count == cnt + 1u &&
+    sample("Samples/rec 1.wav", 9, 300);
+    CHECK(sdx_note_written("Samples/rec 1.wav", buf, sizeof buf) == FR_OK && sdx.count == cnt + 1u &&
           sdx_find_hash(sample_hash(9, 300), &rec) >= 0, "%s: a new file the FM-1 wrote: a record added", what);
     CHECK(sdx_note_written("Optimist/Kits/x", buf, sizeof buf) == FR_INVALID_NAME, "%s: no sample: refused", what);
     CHECK(runs_of(SDX_FILE) == 1, "%s: the index still one run", what);
     while (sdx.count < sdx.cap) {                    /* the run full: a note is refused until a pass makes room */
         char name[48];
-        snprintf(name, sizeof name, "Optimist/Samples/fill %u.wav", (unsigned)sdx.count);
+        snprintf(name, sizeof name, "Samples/fill %u.wav", (unsigned)sdx.count);
         sample(name, 10 + sdx.count, 50);
         CHECK(sdx_note_written(name, buf, sizeof buf) == FR_OK, "%s: %s noted", what, name);
     }
-    sample("Optimist/Samples/one more.wav", 99, 50);
-    CHECK(sdx_note_written("Optimist/Samples/one more.wav", buf, sizeof buf) == FR_DENIED, "%s: no room: FR_DENIED",
+    sample("Samples/one more.wav", 99, 50);
+    CHECK(sdx_note_written("Samples/one more.wav", buf, sizeof buf) == FR_DENIED, "%s: no room: FR_DENIED",
           what);
     cnt = sdx.count + 1u;
     CHECK(sdx_update(buf, sizeof buf) == FR_OK && sdx.count == cnt && sdx.hashed == 1,
@@ -371,7 +396,7 @@ static void index_cuts(const char *what, uint8_t *img, uint32_t sectors, uint32_
     long k, w0, total;
     uint32_t want;
     int bad = 0;
-    sample("Optimist/Samples/cut test.wav", 77, 2500);
+    sample("Samples/cut test.wav", 77, 2500);
     memcpy(snap, img, (size_t)sectors * 512u);
     w0 = C.writes;
     CHECK(sdx_update(buf, sizeof buf) == FR_OK, "%s: the pass (uncut)", what);
@@ -448,29 +473,29 @@ static void browse_tests(const char *what)
     uint32_t i, k, n;
     FILINFO fi;
     static const char LONG[] = "an extremely long sample name that goes on and on past the slot ";   /* 64 B */
-    CHECK(f_mkdir("Optimist/Samples/many") == FR_OK, "%s: a folder of many", what);
+    CHECK(f_mkdir("Samples/many") == FR_OK, "%s: a folder of many", what);
     for (i = 0; i < 37; i++) {                       /* names out of order, mixed case */
-        snprintf(name, sizeof name, "Optimist/Samples/many/%c%02u.wav", (i * 7u % 37u) & 1 ? 'S' : 's',
+        snprintf(name, sizeof name, "Samples/many/%c%02u.wav", (i * 7u % 37u) & 1 ? 'S' : 's',
                  (unsigned)(i * 7u % 37u));
         sample(name, i, 10);
     }
     for (i = 0; i < 3; i++) {                        /* names equal in their first 47 bytes, then the UTF-8 cut */
-        snprintf(name, sizeof name, "Optimist/Samples/many/%s%u.wav", LONG, (unsigned)(2 - i));
+        snprintf(name, sizeof name, "Samples/many/%s%u.wav", LONG, (unsigned)(2 - i));
         sample(name, 50 + i, 10);
     }
-    snprintf(name, sizeof name, "Optimist/Samples/many/%.45s\xc3\xa9\xc3\xa9.wav", LONG);   /* é across the cut */
+    snprintf(name, sizeof name, "Samples/many/%.45s\xc3\xa9\xc3\xa9.wav", LONG);   /* é across the cut */
     sample(name, 60, 10);
-    f_mkdir("Optimist/Samples/many/zz sub");
-    f_mkdir("Optimist/Samples/many/AA sub");
-    put_file("Optimist/Samples/many/._s01.wav", "x", 1);
+    f_mkdir("Samples/many/zz sub");
+    f_mkdir("Samples/many/AA sub");
+    put_file("Samples/many/._s01.wav", "x", 1);
 
-    CHECK(sdb_open(&b, SDB_FOLDER, "Optimist/Samples/many") == FR_OK && b.total == 43 && b.pages == 3,
+    CHECK(sdb_open(&b, SDB_FOLDER, "Samples/many") == FR_OK && b.total == 43 && b.pages == 3,
           "%s: a folder of 43 entries: 3 pages (%u, %u)", what, (unsigned)b.total, (unsigned)b.pages);
     CHECK(b.slot[0].dir && b.slot[1].dir && !strcmp(b.slot[0].name, "AA sub") && !strcmp(b.slot[1].name, "zz sub") &&
           !b.slot[2].dir, "%s: its folders first, by name", what);
     n = pages_check(&b, "folder view");
     CHECK(n == 43, "%s: every entry once (%u)", what, (unsigned)n);
-    CHECK(sdb_open(&b, SDB_FOLDER, "Optimist/Samples/many") == FR_OK, "%s: open again", what);
+    CHECK(sdb_open(&b, SDB_FOLDER, "Samples/many") == FR_OK, "%s: open again", what);
     for (k = 0, i = 0; i < b.n; i++) {
         if (!b.slot[i].cut)
             continue;
@@ -482,16 +507,16 @@ static void browse_tests(const char *what)
     }
     CHECK(k == 4, "%s: 4 names cut (%u)", what, (unsigned)k);
     CHECK(sdb_path(&b, 5, path, sizeof path) && f_stat(path, &fi) == FR_OK, "%s: a slot's path: %s", what, path);
-    CHECK(sdb_into(&b, 0) == FR_OK && !strcmp(b.root, "Optimist/Samples/many/AA sub") && b.total == 0 && b.n == 0 &&
+    CHECK(sdb_into(&b, 0) == FR_OK && !strcmp(b.root, "Samples/many/AA sub") && b.total == 0 && b.n == 0 &&
           b.pages == 1, "%s: into an empty folder", what);
     CHECK(sdb_up(&b) == FR_OK && b.total == 43 && sdb_into(&b, 5) == FR_NO_PATH, "%s: up; a file is no folder", what);
     CHECK(sdb_open(&b, SDB_FOLDER, "Optimist") == FR_OK && sdb_up(&b) == FR_NO_PATH, "%s: never above OPTIMIST", what);
     CHECK(sdb_turn(&b, 5) == FR_OK && b.page == 0, "%s: one page: turning stays", what);
 
-    CHECK(sdb_open(&b, SDB_BYNAME, "Optimist/Samples") == FR_OK && !b.slot[0].dir, "%s: by name, every folder", what);
+    CHECK(sdb_open(&b, SDB_BYNAME, "Samples") == FR_OK && !b.slot[0].dir, "%s: by name, every folder", what);
     n = pages_check(&b, "name view");
     CHECK(n == b.total && n >= 41 + 6, "%s: every sample once (%u)", what, (unsigned)n);
-    CHECK(sdb_open(&b, SDB_BYNAME, "Optimist/Samples") == FR_OK && sdb_turn(&b, 2) == FR_OK && b.page == 2 &&
+    CHECK(sdb_open(&b, SDB_BYNAME, "Samples") == FR_OK && sdb_turn(&b, 2) == FR_OK && b.page == 2 &&
           sdb_path(&b, 3, path, sizeof path) && f_stat(path, &fi) == FR_OK, "%s: page 2, a slot's path %s", what, path);
     CHECK(sdb_turn(&b, 99) == FR_OK && b.page == b.pages - 1u && sdb_turn(&b, -99) == FR_OK && b.page == 0,
           "%s: turned past the ends: clamped", what);
@@ -508,7 +533,7 @@ static void browse_tests(const char *what)
     n = pages_check(&b, "recent view");
     CHECK(n == 21, "%s: recent: 21 (the 20, the kick used before)", what);
     CHECK(sdb_open(&b, SDB_RECENT, 0) == FR_OK && sdb_path(&b, 0, path, sizeof path) &&
-          !strcmp(path, "Optimist/Samples/many/S19.wav"), "%s: a recent slot's path %s", what, path);
+          !strcmp(path, "Samples/many/S19.wav"), "%s: a recent slot's path %s", what, path);
 }
 
 /* ---- the staged save ------------------------------------------------------------------------------------------------ */

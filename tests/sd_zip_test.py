@@ -4,7 +4,7 @@ banks of 16; "the samples we select in the builder just go on the SD card and no
 (core.card_content: a set only when ticked, the sampled kits' sounds and the 909's only when ticked and with the card's
 streams, FM6's packs only when ticked; every factory preset and kit whatever they say; the cache keyed by the ticks
 too); the zip of every tick: every sample set's zones under
-Optimist/Samples/<Set>/z<k>.wav (the generator's bytes), every sample source of the repo on the card at its own rate
+Samples/<Set>/z<k>.wav (the generator's bytes), every sample source of the repo on the card at its own rate
 and length (tools/sd_samples.py: the sets, the sampled kits' sounds, the X0X 909's, the hip-hop pack; 16-bit mono;
 the 909's and the pack's samples the sources' own, sample for sample), the factory ids (a pure function of each sound:
 sd_ids.h, recomputed here by a second XXH64; a second build elsewhere gives the same), every factory preset of every engine under
@@ -84,20 +84,20 @@ def check_sources(f, names):
                                                                     for w in wavs.values()))
     for s in gen_samples.CARD_SETS:
         d = gen_samples.card_set_dir(s)
-        got = sorted(w[2:5:2] for n, w in wavs.items() if n.startswith(f"Optimist/Samples/{d}/"))
+        got = sorted(w[2:5:2] for n, w in wavs.items() if n.startswith(f"Samples/{d}/"))
         want = sorted(source_frames(p, True) for p in (cc0 / s).glob("*.wav"))
         check(f"set {d}: every source ({len(want)}) at its rate and length: "
               + ", ".join(sorted({f"{r} Hz" for r, _ in want})), got == want)
     kit = sd_samples.kit_sources()
-    got = sorted(w[2:5:2] for n, w in wavs.items() if n.startswith("Optimist/Samples/Kits/Acoustic/"))
+    got = sorted(w[2:5:2] for n, w in wavs.items() if n.startswith("Samples/Kits/Acoustic/"))
     want = sorted(source_frames(p, True) for p in kit.values())
     check(f"the sampled kits' sounds: every CC0 kit file ({len(want)} = {len(list((cc0 / 'KIT').glob('*.wav')))}) at "
           "its rate and length, as <nn> - <name>.wav", got == want and len(want) == len(list((cc0 / "KIT").glob("*.wav")))
-          and all(f"Optimist/Samples/Kits/Acoustic/{sd_samples.kit_file(k)}" in wavs for k in range(len(want))))
+          and all(f"Samples/Kits/Acoustic/{sd_samples.kit_file(k)}" in wavs for k in range(len(want))))
     ok = True
     for nm in sd_samples.X909_FILES:
         pcm, _ = sd_samples.gx.read_wav(ROOT / "assets" / "x0x909" / nm)
-        w = wavs.get(f"Optimist/Samples/X0X/909/{nm}")
+        w = wavs.get(f"Samples/X0X/909/{nm}")
         ok = ok and w is not None and w[2] == 44100 and w[5] == struct.pack(f"<{len(pcm)}h", *pcm)
     check("the X0X 909's hh, crash, ride: 44.1 kHz, every sample the source's (the 24-bit hat rounded to 16 bits)", ok)
     pack = json.loads((ROOT / "assets" / "hiphop-pack" / "pack.json").read_text())
@@ -105,7 +105,7 @@ def check_sources(f, names):
     for snd in pack["sounds"]:
         for z in snd["zones"]:
             src = ROOT / "assets" / "hiphop-pack" / z["file"]
-            card = f"Optimist/Samples/Hiphop/{sd_samples.hiphop_folder(z['file'])}/{z['file'].split('/', 1)[1].lower()}"
+            card = f"Samples/Hiphop/{sd_samples.hiphop_folder(z['file'])}/{z['file'].split('/', 1)[1].lower()}"
             sw, w = wav_info(src.read_bytes()), wavs.get(card)
             ok = ok and w is not None and w[2] == sw[2] == 22050 and w[5] == sw[5] and sw[1] == 1 and sw[3] == 16
             n += 1
@@ -234,13 +234,13 @@ def zip_parts(zpath):
     files) of a zip"""
     with zipfile.ZipFile(zpath) as f:
         files = [n for n in f.namelist() if not n.endswith("/")]
-    smp = sorted({n for n in files if n.startswith("Optimist/Samples/") and "/Hiphop/" not in n})
+    smp = sorted({n for n in files if n.startswith("Samples/") and "/Hiphop/" not in n})
     pre = {}
     for n in files:
         if n.startswith("Optimist/Presets/Factory/"):
             pre[n.split("/")[3]] = pre.get(n.split("/")[3], 0) + 1
     kits = [n for n in files if n.startswith("Optimist/Kits/Factory/")]
-    hip = [n for n in files if "/Samples/Hiphop/" in n]
+    hip = [n for n in files if n.startswith("Samples/Hiphop/")]
     return smp, pre, kits, hip
 
 
@@ -275,8 +275,8 @@ def check_ticks(out, full):
     zp = sd_zip.make(out / "piano.zip", content(sd_cfg(SET_PIANO=1, DRUM_X0X909=1, FM6_PK_KEYS=1)), echo=False)
     smp, pre, kits, hip = zip_parts(zp)
     check("PIANO only ticked (and the 909, CYM off, and FM6's KEYS): only Samples/Piano of the sets, the 909's hh.wav, "
-          "no kit sounds", {n.split("/")[2] for n in smp} == {"Piano", "X0X"} and
-          [n for n in smp if "/X0X/" in n] == ["Optimist/Samples/X0X/909/hh.wav"])
+          "no kit sounds", {n.split("/")[1] for n in smp} == {"Piano", "X0X"} and
+          [n for n in smp if "/X0X/" in n] == ["Samples/X0X/909/hh.wav"])
     check("... Piano's files the full zip's, byte for byte", all(
         zipfile.ZipFile(zp).read(n) == zipfile.ZipFile(full).read(n) for n in smp))
     check("... every factory kit (as the full zip), every engine's presets (FM6: its own 3 and KEYS' 16, not the other "
@@ -301,8 +301,8 @@ def check_ticks(out, full):
                      echo=False)
     smp, _, _, _ = zip_parts(zk)
     check("a sampled kit and the 909 with its cymbals ticked, with the streams: the 16 kit sounds and hh, crash, ride",
-          smp == sorted([f"Optimist/Samples/Kits/Acoustic/{sd_samples.kit_file(k)}" for k in range(16)] +
-                        [f"Optimist/Samples/X0X/909/{n}" for n in sd_samples.X909_FILES]))
+          smp == sorted([f"Samples/Kits/Acoustic/{sd_samples.kit_file(k)}" for k in range(16)] +
+                        [f"Samples/X0X/909/{n}" for n in sd_samples.X909_FILES]))
 
 
 def main(out):
@@ -325,13 +325,13 @@ def main(out):
         names = set(f.namelist())
         menu = f.read(sd_zip.STAGE2_REL)
         files = [n for n in names if not n.endswith("/")]
-        sets = {m.group(1) for n in names if (m := re.match(r"Optimist/Samples/([^/]+)/z\d\.wav$", n))}
+        sets = {m.group(1) for n in names if (m := re.match(r"Samples/([^/]+)/z\d\.wav$", n))}
         check("every tick (--all): every sample set: " + ", ".join(sorted(sets)),
               sets == {gen_samples.card_set_dir(s) for s in gen_samples.CARD_SETS})
-        want = {f"Optimist/Samples/{gen_samples.card_set_dir(s)}/{n}" for s, v in made.items() for n in v}
+        want = {f"Samples/{gen_samples.card_set_dir(s)}/{n}" for s, v in made.items() for n in v}
         check(f"every zone of each ({len(want)}), as z0.wav .. in key order", want <= names)
         check("each file the generator's own (the sources at their rate)",
-              all(f.read(n) == (ref / "Optimist" / "Samples" / n.split("/", 2)[2]).read_bytes() for n in want))
+              all(f.read(n) == (ref / "Samples" / n.split("/", 1)[1]).read_bytes() for n in want))
         check("each a WAV with fmt, smpl, inst and data", all(
             f.read(n)[:4] == b"RIFF" and all(c in f.read(n)[:200] for c in (b"fmt ", b"smpl", b"inst", b"data"))
             for n in want))

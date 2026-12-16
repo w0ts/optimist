@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """The latest firmwares onto an SD card, in /FIRMWARES, for MENU.BIN (firmware/stage2) to flash from m-bootloader's
-SD CARD item. The sources: The Firmware Hub's catalogue (M-VAVE's open source firmware too), Optimist's latest GitHub
+SD CARD item; on a card with m-apps' launcher (make sdcard) in /MBOOT/SLOTS/FM1 too, where its Slots app lists them:
+there an install is a clean one, the firmware and settings on the FM-1 saved as a slot first. The sources: The Firmware Hub's catalogue (M-VAVE's open source firmware too), Optimist's latest GitHub
 release, LOOM-8's latest GitHub release for its SD card build (the hub carries only the plain one), M-VAVE's download page for its stock firmware, the author's install page for Baud Girl. A download is checked against its SHA-256; M-VAVE and
 Baud Girl publish none, so theirs must read as an FM-1 package. Each is read back from the card.
 
@@ -35,6 +36,8 @@ OPTIMIST_RELEASE = "https://api.github.com/repos/w0ts/optimist/releases/latest"
 LOOM_RELEASE = "https://api.github.com/repos/charlesvestal/fm1-loom/releases/latest"
 AGENT = "optimist-sd-firmwares"
 FOLDER = "FIRMWARES"                    # (s2_card.c)
+SLOTS = "MBOOT/SLOTS/FM1"                # (m-apps apps/slots/slotfile.rs)
+LAUNCHER = "MBOOT/LAUNCH.BIN"           # (m-apps' launcher: tools/sd_apps.py)
 MANIFEST = "_manifest.json"             # (a name s2_is_firmware does not list)
 MAX_FILES = 32                          # (s2_main.c)
 LABEL_MAX = 20                          # (s2_flash.h S2_LABEL_MAX: the list shows the name without .fwsc)
@@ -231,10 +234,15 @@ def read_manifest(folder):
         raise SystemExit(f"sd_firmwares: {path} is damaged ({e}): nothing removed; delete it to start again") from e
 
 
-def sync_card(card, chosen):
+def folders(card):
+    """-> the card's folders to fill: FIRMWARES, and the Slots app's when the launcher is on the card"""
+    return [FOLDER, SLOTS] if (card / LAUNCHER).is_file() else [FOLDER]
+
+
+def sync_card(card, chosen, where=FOLDER):
     """chosen: (item, cached path). Old versions of this tool's files go first, so a small card has the room"""
-    folder = card / FOLDER
-    folder.mkdir(exist_ok=True)
+    folder = card / where
+    folder.mkdir(parents=True, exist_ok=True)
     old = read_manifest(folder)
     names = {f"{item['label']}.fwsc" for item, _ in chosen}
     if len(names) != len(chosen):
@@ -261,6 +269,7 @@ def sync_card(card, chosen):
             with open(temp, "rb+") as f:
                 os.fsync(f.fileno())
             temp.replace(target)
+            (folder / ("._" + target.name)).unlink(missing_ok=True)   # (macOS's twin: the Slots app would list it)
             if sha256(target.read_bytes()) != item["sha256"]:
                 target.unlink()
                 raise SystemExit(f"sd_firmwares: {target.name} reads back differently: is the card failing?")
@@ -312,8 +321,10 @@ def main():
         print(f"{item['label']:<44}  {product or '':<14} {hex(end) if end else '?':<8} "
               f"{path.stat().st_size:,}{'  beta' if item['beta'] else ''}")
     if card:
-        sync_card(card, chosen)
-        print(f"{len(chosen)} packages in {card / FOLDER}; eject the card before taking it out")
+        for where in folders(card):
+            sync_card(card, chosen, where)
+            print(f"{len(chosen)} packages in {card / where}")
+        print("eject the card before taking it out")
     elif a.download_only:
         print("downloaded only")
     else:

@@ -4,7 +4,7 @@
  * tools/gen_x0x_drums.py); without X0X_909_CYM the ride and crash have no sample. perf/x0x-drums: d9_render_smp does
  * nothing past the sample's end and reads whole-number rates without interpolating (the same samples). X909_CYM 2:
  * the ride and crash as 6-bit block floating point (d9_smp_at). X0X_909_CARD (SD card mode): no sample in the flash, the
- * hats, crash and ride read from the SD card's Optimist/Samples/X0X/909/ through a stream each voice (x0x_card.c, the
+ * hats, crash and ride read from the SD card's /Samples/X0X/909/ through a stream each voice (x0x_card.c, the
  * integer side: x9c_start at a hit, x9c_at a sample, x9c_stop at its end; a stream that runs dry fades, counted). */
 /* The 9W9 TR-909 voices on the FM-1. A port of 9W9's er99_engine.c,
  * er99_circuit.h, er99_tom909.h and er99_perc909.h (GPL-3.0): the circuit models,

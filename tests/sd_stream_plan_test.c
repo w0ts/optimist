@@ -201,8 +201,8 @@ static void run_card(const char *img_path)
     sd_gone = 0;
     sd_dstat = STA_NOINIT;
     CHECK(f_mount(&fs, "", 1) == FR_OK && sdl_prepare() == FR_OK, "%s: mount, the folders", what);
-    CHECK(put_wav("Optimist/Samples/kick.wav", 44100, 1) && f_mkdir("Optimist/Samples/loops") == FR_OK &&
-          put_wav("Optimist/Samples/loops/pad.wav", 66150, 2) && put_wav("Optimist/Samples/tiny.wav", 1000, 9),
+    CHECK(put_wav("Samples/kick.wav", 44100, 1) && f_mkdir("Samples/loops") == FR_OK &&
+          put_wav("Samples/loops/pad.wav", 66150, 2) && put_wav("Samples/tiny.wav", 1000, 9),
           "%s: three samples", what);
     CHECK(sdx_update(buf, sizeof buf) == FR_OK && sdx_open() == FR_OK, "%s: the index", what);
     CHECK(sdx_find_path("Samples/kick.wav", &rec) >= 0, "%s: kick indexed", what);
@@ -433,9 +433,9 @@ static void run_card(const char *img_path)
     CHECK(sstp.state == SSTP_IDLE && !arn_ptr(SST_ARN_K), "%s: no card samples: nothing held", what);
 
     /* a card set: its zones by path, their keys; beside part 0's CARD sample */
-    CHECK(f_mkdir("Optimist/Samples/PIANO") == FR_OK && put_wav("Optimist/Samples/PIANO/Z0.WAV", 22050, 3) &&
-          put_inst("Optimist/Samples/PIANO/Z0.WAV", 0, 59) && put_wav("Optimist/Samples/PIANO/Z1.WAV", 22050, 4) &&
-          put_inst("Optimist/Samples/PIANO/Z1.WAV", 60, 127), "%s: a card set's two zones", what);
+    CHECK(f_mkdir("Samples/PIANO") == FR_OK && put_wav("Samples/PIANO/Z0.WAV", 22050, 3) &&
+          put_inst("Samples/PIANO/Z0.WAV", 0, 59) && put_wav("Samples/PIANO/Z1.WAV", 22050, 4) &&
+          put_inst("Samples/PIANO/Z1.WAV", 60, 127), "%s: a card set's two zones", what);
     sst_part_set(0, h0);
     part_bank[1] = 1u;
     sst_plan_poll();
@@ -505,11 +505,11 @@ static void run_card(const char *img_path)
         uint32_t whole_need;
         if (ARN_BYTES > ARN_BASE)                    /* (larger rings' builds: the arena these files were sized for) */
             CHECK(arn_reserve(2, ARN_BYTES - ARN_BASE) == 0 && arn_take(2), "%s: part 2 holds the rings' extra", what);
-        CHECK(put_wav("Optimist/Samples/short.wav", 15000, 11) && put_wav("Optimist/Samples/long.wav", 300000, 12) &&
-              put_wav("Optimist/Samples/mid.wav", 50000, 13) && put_wav("Optimist/Samples/wide.wav", 200000, 14) &&
-              put_wav("Optimist/Samples/deep.wav", 3000, 15) && put_fmt("Optimist/Samples/wide.wav", 2, 16) &&
-              put_fmt("Optimist/Samples/deep.wav", 1, 24) &&
-              put_frag("Optimist/Samples/fa.wav", "Optimist/Samples/fb.wav", 40u), "%s: free WAVs", what);
+        CHECK(put_wav("Samples/short.wav", 15000, 11) && put_wav("Samples/long.wav", 300000, 12) &&
+              put_wav("Samples/mid.wav", 50000, 13) && put_wav("Samples/wide.wav", 200000, 14) &&
+              put_wav("Samples/deep.wav", 3000, 15) && put_fmt("Samples/wide.wav", 2, 16) &&
+              put_fmt("Samples/deep.wav", 1, 24) &&
+              put_frag("Samples/fa.wav", "Samples/fb.wav", 40u), "%s: free WAVs", what);
         CHECK(sdx_update(buf, sizeof buf) == FR_OK && sdx_open() == FR_OK, "%s: indexed", what);
         hs = sdx_find_path("Samples/short.wav", &rec) >= 0 ? rec.hash : 0;
         hl = sdx_find_path("Samples/long.wav", &rec) >= 0 ? rec.hash : 0;

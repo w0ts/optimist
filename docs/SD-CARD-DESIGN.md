@@ -540,7 +540,7 @@ the probed J12 pins; SD reads, a FAT32 reader and a flash-slot loader in m-bootl
   - Not built: GRAIN / STRETCH on a part's CARD sample (a user's WAV: their SRC has no CARD value); the cache's memory
     model on a dual-core FM-1 relies on in-order stores (compiler barriers only), as the streams' does.
 - **Streaming on the bench** (when an FM-1 has the card; a console build: USB_CONSOLE, which needs room in the
-  profile): 1. `sd`, then `sd bench` and `sd bench Optimist/Samples/x.wav`: the clock, the DMA, KB/s by CMD18 (the budget the
+  profile): 1. `sd`, then `sd bench` and `sd bench /Samples/x.wav`: the clock, the DMA, KB/s by CMD18 (the budget the
   streams share). 2. The index pass, then `sd stream part 1 Samples/x.wav` (and parts 2, 3), SAMPLE on those parts,
   SET CARD; `sd stream`: plan 2 (placed), each source's runs (1 = contiguous), the need. 3. `sd stream reset`, play
   for a minute: chords of 8 notes, then a held loop an octave up, with the screen busy (turning a knob on a page that
@@ -641,13 +641,6 @@ the SD card zip unzipped at its root (section 9); there is no layout of before t
   Presets/Factory/<Engine>/<L>/<nn> - <name>.ops   every factory preset (the zip's): 16 a bank in the engine's table
                               order (preset 18 is B/03)
   Presets/User/<Engine>/<L>/<nn> - <name>.ops      the presets saved on the FM-1, in their engine's banks
-  Samples/                    samples, in any sub-folders the user makes; WAV (16-bit mono by default, the M8's
-                              speed advice); loop points and slice markers inside the WAV (as the M8 does)
-    <Set>/z0.wav ..           the ticked sample sets (Piano, Bass, Vibes, Horns, Strgs, Flute, Scrch), each zone
-                              from its source at the source's rate (Piano, Flute 44.1 kHz; the others 22.05 kHz)
-    Kits/Acoustic/<nn> - <name>.wav   the sampled kits' 16 sounds (01 - kick .. 16 - wood block), 44.1 kHz
-    X0X/909/hh.wav crash.wav ride.wav  the X0X 909's hats and cymbals, 44.1 kHz
-    Hiphop/<Sound>/<file>.wav  the hip-hop pack (Bass, Horns, Scratch, Strings, Upright, Vibes), 22.05 kHz
   Kits/Factory/<L>/<nn> - <name> (<instruments>).opk   every factory kit (the zip's): 16 a bank in the kit list's
                               order, its drum instruments named (909, 808, synth, kawa, plaits, sampled)
   Kits/User/<L>/<nn> - <name> (<instruments>).opk      the kits saved on the FM-1, in banks of 16 as the presets
@@ -656,6 +649,14 @@ the SD card zip unzipped at its root (section 9); there is no layout of before t
   Backup/settings.opd         the settings backup (SYSTEM > SETTINGS); whole-device backups later
   System/index.bin            the index: a sample's path, size, date -> hash (rebuilt for files whose size or date
                               changed: hashing every sample at each mount would be slow); a preset's or kit's -> its id
+/Samples/                     at the card's root (the User, 2026-12-16; 0.6.1 and before: Optimist/Samples, moved here by the
+                            FM-1 at power-on and by make sdcard): samples, in any sub-folders the user makes; WAV (16-bit mono by default, the M8's
+                            speed advice); loop points and slice markers inside the WAV (as the M8 does)
+  <Set>/z0.wav ..           the ticked sample sets (Piano, Bass, Vibes, Horns, Strgs, Flute, Scrch), each zone
+                            from its source at the source's rate (Piano, Flute 44.1 kHz; the others 22.05 kHz)
+  Kits/Acoustic/<nn> - <name>.wav   the sampled kits' 16 sounds (01 - kick .. 16 - wood block), 44.1 kHz
+  X0X/909/hh.wav crash.wav ride.wav  the X0X 909's hats and cymbals, 44.1 kHz
+  Hiphop/<Sound>/<file>.wav  the hip-hop pack (Bass, Horns, Scratch, Strings, Upright, Vibes), 22.05 kHz
 ```
 
 - **Names.** A name typed on the FM-1 (upper case, the NAME page) is written lowercase (`sd_layout.c sdl_lower`); a
@@ -769,6 +770,13 @@ presets for all devices".
   readme.txt) are mirrored; everything else is the user's and is never written or removed; the FM-1's folders made when
   missing (a factory folder only when the zip has a file in it); plain writes (a ._ twin of a written file removed),
   os.sync, "eject in Finder". The user runs it.
+- **m-apps on the card** (the User, 2026-12-16; `tools/sd_apps.py`): make sdcard puts Julius Vitkauskas' launcher and every
+  app of m-apps' newest release but his demos Hello and Tone in MBOOT/ (downloaded, checked against the release's SHA-256, kept in build/sd-mapps/;
+  no network: the last one fetched). It takes the place of our MENU.BIN (section 10): both have that name, and a card
+  starts one. It needs m-bootloader 2.3; 3.1 starts cards that 3.0 can lose (a Lexar 32 GB). WIFI.TXT, MBOOT/SLOTS and
+  apps put there by hand are never touched. `make sdcard-firmwares` fills MBOOT/SLOTS/FM1 too: the Slots app installs
+  clean (the projects erased), after saving what the FM-1 holds as a slot. The zip (make sd-zip) keeps our MENU.BIN.
+  Not run on an FM-1 from our card yet.
 
 ### How it works
 
@@ -933,7 +941,7 @@ into the image, ticked or not (`gen_samples.py`, FELUCCA_SAMPLES_CARD=1: each of
 SCRCH an empty set, its number and its presets kept, its bit in `SMP_CARD_SETS`; PERC stays with the sampled kits); the
 estimate counts the sets 0 B there (`core.py image_cfg`) and the menu says "on the card" for a ticked set, "not on the
 card" for the others. The SD card zip carries the ticked sets (2026-11-04: `core.py card_content`):
-`Optimist/Samples/<Set>/z0.wav ..` (`gen_samples.py --card`, the folder the set's name capitalised), one file a zone in key order, the very
+`/Samples/<Set>/z0.wav ..` (`gen_samples.py --card`, the folder the set's name capitalised), one file a zone in key order, the very
 ADPCM the flash would hold decoded to 16-bit mono PCM at 22.05 kHz, its root and loop in "smpl" (the flash loop restarts
 from the state stored at ls, so the card's loop is ls - 1 .. le - 1), its keys in "inst" (`sst_wav` reads them). SAMPLE
 on a card set (`eng_sample.c smp_bank_on`): the zone whose keys hold the note, streamed as a CARD sample is (its head

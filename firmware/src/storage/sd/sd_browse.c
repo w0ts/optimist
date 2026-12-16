@@ -13,7 +13,7 @@
  * total and the same in every pass: (folders first,) the name's first SDB_NAME - 1 bytes without case (ASCII), then
  * the entry's place in its source, so names equal that far keep their order on the card and no entry is shown twice
  * or skipped. A slot keeps its name cut there (on a UTF-8 boundary: cut set); sdb_path finds the whole path again.
- *   sdb_open(b, view, root)   the view of root ("Optimist/Samples"; ignored by SDB_RECENT): page 0. FR_OK, or
+ *   sdb_open(b, view, root)   the view of root ("Samples"; ignored by SDB_RECENT): page 0. FR_OK, or
  *                             FatFs' error (b->n 0)
  *   sdb_turn(b, step)         the page step pages on (+1, -1, more: one pass a page), clamped to the first and last
  *   b->page, b->pages, b->total, b->n, b->slot[k]   what the page shows: slot k on key k (name, dir, cut)
@@ -449,8 +449,7 @@ static uint32_t sdb_path(sdb_t *b, uint32_t k, char *out, uint32_t cap)
         } else if (b->view == SDB_BYNAME) {
             n = sdl_cat(out, 0, cap, sdb_src.walk.path);
         } else {
-            n = sdl_cat(out, 0, cap, SDL_ROOT "/");
-            n = sdl_cat(out, n, cap, sdb_src.rec.path);
+            n = sdl_path(out, cap, SDL_N, sdb_src.rec.path);
         }
     }
     sdb_src_close(b);
@@ -476,7 +475,7 @@ static FRESULT sdb_up(sdb_t *b)
         if (b->root[n] == '/')
             cut = n;
     if (!SDB_DIRLIKE(b->view) || !cut)
-        return FR_NO_PATH;                           /* ("Optimist": the top) */
+        return FR_NO_PATH;                           /* ("Samples": the top) */
     b->root[cut] = 0;
     return sdb_open(b, SDB_FOLDER, b->root);
 }

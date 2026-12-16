@@ -9,8 +9,9 @@ factory content on it, user content never touched.
 The content is the SD card zip's of the configuration (tools/sd_zip.py, from its cache: every factory preset and kit,
 the samples and FM6 packs it ticks; --config, --profile, else build/builder.config, the builder menu's). The FACTORY trees are mirrored: a file there is added
 or replaced when its bytes differ, a factory file the zip no longer has is removed, only inside those trees (FACTORY:
-Optimist/Presets/Factory, Optimist/Kits/Factory, the factory sample folders under Optimist/Samples:
-tools/sd_samples.py factory_dirs), Optimist/readme.txt and MBOOT/MENU.BIN. Everything else is the user's and is never written or
+Optimist/Presets/Factory, Optimist/Kits/Factory, the factory sample folders under /Samples:
+tools/sd_samples.py factory_dirs), Optimist/readme.txt, and m-apps in MBOOT (the launcher and the apps of its newest
+release, without its two demos: tools/sd_apps.py; the zip's own MENU.BIN is not used). Everything else is the user's and is never written or
 removed (Presets/User, Kits/User, Projects, Record, Renders, Backup, System, FIRMWARES, anything else under Samples or elsewhere);
 the FM-1's folders are only made when missing. Files are written plainly (no ._ AppleDouble twins: one the OS makes for a
 file written here is removed), the card flushed at the end (os.sync).
@@ -22,7 +23,7 @@ terminal with --card: no confirmation).
 is remembered after a write that succeeded (build/sdcard-last.json).
 
 Your sample library (the user, 2026-11-08: "copy everything to the currently plugged sd card"): --samples LIB, a library
-sorted by type by tools/sd_sort_samples.py sort (LIB/<Type>/<name>.wav), goes to Optimist/Samples/<Type>/: a file added
+sorted by type by tools/sd_sort_samples.py sort (LIB/<Type>/<name>.wav), goes to /Samples/<Type>/: a file added
 when missing, replaced when its size differs, never removed (it is user content: a sample deleted from the library stays
 on the card). LIB is remembered (build/sdcard-samples.txt), so a later `make sdcard` copies it again; --no-samples skips
 it. A type folder named as a factory sample folder (Bass, Piano ..) is refused: make sdcard mirrors those."""
@@ -35,15 +36,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import sd_card_volumes as V  # noqa: E402  (tools/: on the path above)
+import sd_apps  # noqa: E402  (tools/: on the path above)
+import sd_card_volumes as V  # noqa: E402
 import sd_samples  # noqa: E402
 import sd_zip  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TOP = "Optimist"
-FACTORY = [f"{TOP}/Presets/Factory", f"{TOP}/Kits/Factory"] + [f"{TOP}/Samples/{d}" for d in sd_samples.factory_dirs()]
+SAMPLES = sd_zip.SAMPLES
+OLD_SAMPLES = f"{TOP}/Samples"                       # (where a card of 0.6 or before has them: moved, move_samples)
+FACTORY = [f"{TOP}/Presets/Factory", f"{TOP}/Kits/Factory"] + [f"{SAMPLES}/{d}" for d in sd_samples.factory_dirs()]
 FACTORY_FILES = [f"{TOP}/readme.txt", sd_zip.STAGE2_REL]
-USER_DIRS = [f"{TOP}/{d}" for d in sd_zip.DIRS + sd_zip.SUBDIRS] + [sd_zip.FIRMWARES]
+USER_DIRS = [f"{TOP}/{d}" for d in sd_zip.DIRS + sd_zip.SUBDIRS] + [SAMPLES, sd_zip.FIRMWARES]
 SAMPLES_FILE = ROOT / "build" / "sdcard-samples.txt"   # (the library last copied)
 
 
@@ -54,6 +58,7 @@ class Plan:
     remove: list = field(default_factory=list)       # (rel) factory files the zip no longer has
     mkdirs: list = field(default_factory=list)       # (rel) folders made
     unchanged: int = 0
+    move: bool = False                               # Optimist/Samples to /Samples first
 
 
 def zip_entries(zpath):
@@ -64,18 +69,58 @@ def zip_entries(zpath):
 
 def is_factory(rel):
     """a path under the card's root inside a factory tree (or a factory file)"""
-    return rel in FACTORY_FILES or any(rel == t or rel.startswith(t + "/") for t in FACTORY)
+    return rel in FACTORY_FILES or sd_apps.is_ours(rel) or any(rel == t or rel.startswith(t + "/") for t in FACTORY)
+
+
+def now(root, rel):
+    """where rel is on the card before the plan is carried out: a sample may still be in Optimist/Samples"""
+    p = Path(root) / rel
+    old = Path(root) / TOP / rel
+    return old if rel.split("/")[0] == SAMPLES and not p.exists() and old.exists() else p
+
+
+def move_samples(root):
+    """Optimist/Samples to /Samples: the whole folder renamed, or, with a /Samples there, each file it does not have
+    (one it has stays where it was: nothing overwritten, nothing deleted) -> the files left in Optimist/Samples"""
+    old, new = Path(root) / OLD_SAMPLES, Path(root) / SAMPLES
+    if not old.is_dir():
+        return 0
+    if not new.exists():
+        old.rename(new)
+        _drop_twin(old)
+        return 0
+    left = 0
+    for p in sorted(x for x in old.rglob("*") if x.is_file() and not x.name.startswith("._")):
+        to = new / p.relative_to(old)
+        if to.exists():
+            left += 1
+            continue
+        to.parent.mkdir(parents=True, exist_ok=True)
+        p.rename(to)
+        _drop_twin(p)
+    for d in sorted((x for x in old.rglob("*") if x.is_dir()), key=lambda x: len(x.parts), reverse=True) + [old]:
+        if not any(d.iterdir()):
+            d.rmdir()
+            _drop_twin(d)
+    return left
+
+
+def movable(root):
+    """Optimist/Samples holds something /Samples does not"""
+    old, new = Path(root) / OLD_SAMPLES, Path(root) / SAMPLES
+    return any(p.is_file() and not p.name.startswith("._") and not (new / p.relative_to(old)).exists()
+               for p in old.rglob("*")) if old.is_dir() else False
 
 
 def make_plan(root, entries):
     """what a sync of entries onto root would do"""
     root = Path(root)
-    plan = Plan()
+    plan = Plan(move=movable(root))
     bad = [n for n in entries if not is_factory(n)]
     if bad:
         raise SystemExit(f"sd_card: the zip holds files outside the factory trees, never written: {bad[:3]}")
     for rel, data in sorted(entries.items()):
-        p = root / rel
+        p = now(root, rel)
         if not p.is_file():
             plan.add.append(rel)
         elif p.stat().st_size != len(data) or p.read_bytes() != data:
@@ -83,13 +128,14 @@ def make_plan(root, entries):
         else:
             plan.unchanged += 1
     for t in FACTORY:
-        for p in sorted((root / t).rglob("*")) if (root / t).is_dir() else []:
-            rel = p.relative_to(root).as_posix()
-            if p.is_file() and not p.name.startswith(".") and rel not in entries:
-                plan.remove.append(rel)
+        have = {f"{t}/{p.relative_to(base).as_posix()}" for base in {root / t}
+                | ({root / TOP / t} if t.startswith(f"{SAMPLES}/") else set()) if base.is_dir()
+                for p in base.rglob("*") if p.is_file() and not p.name.startswith(".")}
+        plan.remove += sorted(have - entries.keys())
+    plan.remove += sd_apps.dropped(root, entries)
     dirs = set(USER_DIRS) | {str(Path(n).parent.as_posix()) for n in entries}   # (a factory folder the zip has no
                                                                                 # file in is not made: a set not ticked)
-    plan.mkdirs = sorted(d for d in dirs if not (root / d).is_dir())
+    plan.mkdirs = sorted(d for d in dirs if not now(root, d).is_dir())
     return plan
 
 
@@ -104,6 +150,7 @@ def apply(root, plan, entries):
     """the plan carried out -> bytes written"""
     root = Path(root)
     written = 0
+    move_samples(root)
     for d in plan.mkdirs:
         (root / d).mkdir(parents=True, exist_ok=True)
     for rel in plan.add + plan.replace:
@@ -117,6 +164,9 @@ def apply(root, plan, entries):
         p = root / rel
         p.unlink()
         _drop_twin(p)
+        if sd_apps.is_ours(rel) and not any(p.parent.iterdir()):
+            p.parent.rmdir()                         # (an app the release dropped, with no file of its own left)
+            _drop_twin(p.parent)
     for t in FACTORY:                                # (folders a removal left empty, inside the trees only, and a
         base = root / t                              # factory sample folder itself: a set no longer ticked)
         inner = sorted((x for x in base.rglob("*") if x.is_dir()), key=lambda x: len(x.parts), reverse=True) \
@@ -138,8 +188,8 @@ def lib_plan(root, lib):
         if t.name.lower() in factory:
             raise SystemExit(f"sd_card: {t} is named as a factory sample folder (mirrored by make sdcard): rename it")
         for f in sorted(x for x in t.iterdir() if x.is_file() and x.suffix.lower() == ".wav" and not x.name.startswith(".")):
-            rel = f"{TOP}/Samples/{t.name}/{f.name}"
-            p = Path(root) / rel
+            rel = f"{SAMPLES}/{t.name}/{f.name}"
+            p = now(root, rel)
             n = f.stat().st_size
             if not p.is_file():
                 add.append((f, rel))
@@ -185,13 +235,29 @@ def lib_choose(args, say):
 
 def summary_line(name, plan):
     return (f"card {name}: {len(plan.add)} files to add, {len(plan.replace)} to replace, {len(plan.remove)} factory "
-            f"files to remove; user content kept")
+            f"files to remove; user content kept" + (f"; {OLD_SAMPLES} moved to /{SAMPLES}" if plan.move else ""))
 
 
-def content(zpath=None, c=None):
+def with_apps(entries, say=print):
+    """the zip's entries with m-apps in place of its MENU.BIN (both are MBOOT/MENU.BIN: a card starts one), the readme
+    saying so"""
+    try:
+        tag, apps = sd_apps.latest(say=say)
+    except sd_apps.AppsError as e:
+        raise SystemExit(f"sd_card: {e}") from e
+    if tag:
+        say(f"m-apps {tag} (github.com/jvitkauskas/m-apps): the launcher and {', '.join(sd_apps.names(apps))}")
+    readme = f"{TOP}/readme.txt"
+    kept = {rel: data for rel, data in entries.items() if rel != sd_zip.STAGE2_REL}
+    if readme in kept:
+        kept[readme] = kept[readme].replace(sd_zip.README_STAGE2.encode(), sd_zip.README_APPS.encode())
+    return {**kept, **apps}
+
+
+def content(zpath=None, c=None, say=print):
     """-> the entries of the zip at zpath, else of the cache's zip of content c (sd_zip.Content; made when its inputs or
-    c changed)"""
-    return zip_entries(Path(zpath) if zpath else sd_zip.cached(c)[0])
+    c changed) with m-apps (with_apps)"""
+    return zip_entries(Path(zpath)) if zpath else with_apps(zip_entries(sd_zip.cached(c)[0]), say)
 
 
 def choose(args, ask, say, tty, volumes, last_file):
@@ -222,7 +288,7 @@ def run(argv=None, ask=input, say=print, tty=None, volumes=None, last_file=V.LAS
     g.add_argument("--config", help="the configuration whose ticks the card gets (default build/builder.config)")
     g.add_argument("--profile", help="a profile instead")
     s = ap.add_mutually_exclusive_group()
-    s.add_argument("--samples", help="your library sorted by type (tools/sd_sort_samples.py sort): to Optimist/Samples/, "
+    s.add_argument("--samples", help="your library sorted by type (tools/sd_sort_samples.py sort): to /Samples/, "
                                      "remembered for the next time")
     s.add_argument("--no-samples", action="store_true", help="the remembered library not copied this time")
     args = ap.parse_args(argv)
@@ -236,7 +302,7 @@ def run(argv=None, ask=input, say=print, tty=None, volumes=None, last_file=V.LAS
     if not got:
         return 1
     dest, vol = got
-    entries = content(zpath, c)
+    entries = content(zpath, c, say)
     plan = make_plan(dest, entries)
     line = summary_line(vol.name if vol else dest, plan)
     lib = lib_choose(args, say)

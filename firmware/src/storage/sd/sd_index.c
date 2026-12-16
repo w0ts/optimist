@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The sample index, Optimist/System/index.bin (docs/SD-CARD-DESIGN.md 8): every sample under Samples/ with its hash
+/* The sample index, Optimist/System/index.bin (docs/SD-CARD-DESIGN.md 8): every sample under /Samples with its hash
  * (sd_hash.c sdh_file: the audio data's XXH64), the file's size and FAT date when hashed, and its last use (the recent
  * view). A project names its samples by hash, so a sample renamed or moved on the card is still found; the index is
  * what makes that a lookup and not a hash of every file at each load. Full FatFs builds (FELUCCA_SD_FATFS); pure over
@@ -89,11 +89,10 @@ typedef struct {
 #ifndef SDX_CKPT_MS
 #define SDX_CKPT_MS 30000u
 #endif
-#define SDX_ROOT SDL_ROOT "/Samples"
+#define SDX_ROOT "Samples"                            /* (at the card's root) */
 #define SDX_F_ID 1u                                  /* (flags: a preset's or kit's record, its hash the file's id) */
 static const char *const SDX_ROOTS[3] = {SDX_ROOT, SDL_ROOT "/Presets", SDL_ROOT "/Kits"};
 #define SDX_NROOT 3u
-#define SDX_SKIP (sizeof SDL_ROOT)                   /* "Optimist/": a walked path's record path */
 
 static struct {
     uint32_t count, cap, seq;                        /* the index on the card */
@@ -288,7 +287,7 @@ static int32_t sdx_find_id(uint64_t id, sdx_rec *rec, uint32_t *dups)
  * Optimist/) */
 static int sdx_wanted(const char *rel)
 {
-    if (!sdl_ncmp(rel, "Samples/", 8))
+    if (sdl_is_smp(rel))
         return 1;
     if (!sdl_ncmp(rel, "Presets/", 8))
         return sdl_ends(rel, ".ops") != 0;
@@ -361,7 +360,7 @@ static void sdx_rec_end(sdx_rec *rec, const char *path, const FILINFO *fi, uint3
     rec->size = (uint32_t)fi->fsize;
     rec->stamp = (uint32_t)fi->fdate << 16 | fi->ftime;
     rec->used = used;
-    sdl_cat(rec->path, 0, SDX_PATH, path + SDX_SKIP);
+    sdl_cat(rec->path, 0, SDX_PATH, sdl_rel(path));
     rec->pkey = sdx_key(rec->path);
 }
 
@@ -383,8 +382,7 @@ static FRESULT sdx_hash_into(sdx_rec *rec, const char *path, const FILINFO *fi, 
     FRESULT r = f_open(&sdx.smp, path, FA_READ);
     memset(rec, 0, sizeof *rec);
     if (r == FR_OK) {
-        r = sdl_ncmp(path + SDX_SKIP, "Samples/", 8) ? sdx_id_of(&sdx.smp, rec, buf)
-                                                     : sdh_file(&sdx.smp, buf, bufn, &rec->hash, &rec->hlen);
+        r = sdl_is_smp(path) ? sdh_file(&sdx.smp, buf, bufn, &rec->hash, &rec->hlen) : sdx_id_of(&sdx.smp, rec, buf);
         (void)f_close(&sdx.smp);
     }
     sdx_rec_end(rec, path, fi, used);
@@ -393,16 +391,17 @@ static FRESULT sdx_hash_into(sdx_rec *rec, const char *path, const FILINFO *fi, 
 
 static FRESULT sdx_note_written(const char *path, uint8_t *buf, uint32_t bufn)   /* path from the card's root */
 {
+    const char *rel = sdl_rel(path);
     FILINFO fi;
     int32_t no;
     uint32_t used = 0;
     FRESULT r;
     sdx_pass_redo();
-    if (sdl_ncmp(path, SDL_ROOT "/", SDX_SKIP) || !sdx_wanted(path + SDX_SKIP) || sdl_len(path + SDX_SKIP) >= SDX_PATH)
+    if ((rel == path) != sdl_is_smp(rel) || !sdx_wanted(rel) || sdl_len(rel) >= SDX_PATH)
         return FR_INVALID_NAME;                      /* (a sample, a preset or a kit, its path short enough) */
     if ((r = f_stat(path, &fi)) != FR_OK || ((r = sdx_open()) != FR_OK))
         return r;
-    no = sdx_find_path(path + SDX_SKIP, &sdx.rec);
+    no = sdx_find_path(rel, &sdx.rec);
     if (no >= 0)
         used = sdx.rec.used;
     else if (sdx.count >= sdx.cap)
@@ -471,7 +470,7 @@ static FRESULT sdx_u_count(void)                     /* a file of the walk count
 {
     int st = sdw_next(&sdx.walk);
     if (st > 0) {
-        sdxp.n += sdl_len(sdx.walk.path + SDX_SKIP) < SDX_PATH && sdx_wanted(sdx.walk.path + SDX_SKIP);
+        sdxp.n += sdl_len(sdl_rel(sdx.walk.path)) < SDX_PATH && sdx_wanted(sdl_rel(sdx.walk.path));
         return FR_OK;
     }
     if (st < 0)
@@ -533,7 +532,7 @@ static void sdx_u_tmp(void)                          /* the last pass's leftover
 static int sdx_part_hit(sdx_rec *into)            /* (into: sdxp.rec, or a scratch record to follow the walk alone) */
 {
     if (!sdxp.part_open || sdxp.pcursor >= sdxp.partn || sdx_read_in(&sdxp.pf, sdxp.pcursor, into) != FR_OK ||
-        sdl_cmp(into->path, sdx.walk.path + SDX_SKIP))
+        sdl_cmp(into->path, sdl_rel(sdx.walk.path)))
         return 0;                                    /* (not the next one: a file gone since, the rest hashed again) */
     sdxp.pcursor++;
     return into->size == (uint32_t)sdx.walk.fi.fsize && into->stamp == ((uint32_t)sdx.walk.fi.fdate << 16 | sdx.walk.fi.ftime);
@@ -629,7 +628,7 @@ static FRESULT sdx_matched(int32_t at, uint8_t *buf)
         return r;
     sdxp.smp_open = 1;
     sdxp.st = SDXP_HASH;
-    if (sdl_ncmp(sdx.walk.path + SDX_SKIP, "Samples/", 8)) {
+    if (!sdl_is_smp(sdx.walk.path)) {
         sdxp.left = 0;
         return sdx_id_of(&sdx.smp, &sdxp.rec, buf);
     }
@@ -657,7 +656,7 @@ static FRESULT sdx_u_walk(uint8_t *buf)              /* the next file: its old r
         }
         return sdx_root_open();
     }
-    rel = sdx.walk.path + SDX_SKIP;
+    rel = sdl_rel(sdx.walk.path);
     if (sdl_len(rel) >= SDX_PATH || !sdx_wanted(rel))
         return FR_OK;
     if (sdxp.cursor < sdxp.oldn && sdx_read_in(&sdx.old, sdxp.cursor, &sdxp.rec) == FR_OK && !sdl_cmp(sdxp.rec.path, rel))
@@ -681,7 +680,7 @@ static FRESULT sdx_u_scan(uint8_t *buf)              /* a record of the old inde
     uint32_t no = (sdxp.cursor + sdxp.scan) % sdxp.oldn;
     if (sdx_read_in(&sdx.old, no, &sdxp.rec) != FR_OK)
         return sdx_matched(-1, buf);
-    if (!sdl_cmp(sdxp.rec.path, sdx.walk.path + SDX_SKIP))
+    if (!sdl_cmp(sdxp.rec.path, sdl_rel(sdx.walk.path)))
         return sdx_matched((int32_t)no, buf);
     return ++sdxp.scan < sdxp.oldn && sdxp.scan < SDX_SCAN_MAX ? FR_OK : sdx_matched(-1, buf);   /* (beyond: new, hashed) */
 }

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The sampled kits on the SD card (SD card mode, registry.h KITS_CARD; the user, 2026-11-04: "the drum kits samples as
  * well", docs/SD-CARD-DESIGN.md 9): ACOUSTIC and its treatments DEEP, TIGHT, BRIGHT, DUST (kit UIDs 0..4) play the card's
- * Optimist/Samples/Kits/Acoustic/<nn> - <name>.wav (tools/sd_samples.py KIT_ROLES: the CC0 kit's sounds at 44.1 kHz)
+ * /Samples/Kits/Acoustic/<nn> - <name>.wav (tools/sd_samples.py KIT_ROLES: the CC0 kit's sounds at 44.1 kHz)
  * through the lanes' card streams (lane_card.c dlc_go), none of their samples in the flash. Included by lane_card.c.
  *   KC_MAP     a GM note -> its sound's file and the note the file plays at its rate (tools/gen_samples.py GM_KIT, the
  *              flash kit's zones: tests/sd_zip_test.py checks the two agree)

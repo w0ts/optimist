@@ -292,12 +292,12 @@ int main(int argc, char **argv)
     ST = (uint32_t *)(void *)(B + NOUT);
     host_tracks_init();
     for (k = 0; k < SST_NKIT; k++) {                 /* the kit's sounds: sources 0..15, the 909's 16..18 */
-        snprintf(path[k], sizeof path[k], "%s/Optimist/Samples/Kits/Acoustic/%s", argv[1], KC_FILE[k]);
+        snprintf(path[k], sizeof path[k], "%s/Samples/Kits/Acoustic/%s", argv[1], KC_FILE[k]);
         CHECK(load_src(k, path[k], 0), "%s: a 44.1 kHz 16-bit mono file", path[k]);
         sst_kit_src[k] = (uint8_t)k;
     }
     for (k = 0; k < SST_NX9; k++) {
-        snprintf(path[SST_NKIT + k], sizeof path[0], "%s/Optimist/Samples/X0X/909/%s", argv[1], X9[k]);
+        snprintf(path[SST_NKIT + k], sizeof path[0], "%s/Samples/X0X/909/%s", argv[1], X9[k]);
         CHECK(load_src(SST_NKIT + k, path[SST_NKIT + k], 0), "%s read", path[SST_NKIT + k]);
         sst_x9_src[k] = (uint8_t)(SST_NKIT + k);
     }

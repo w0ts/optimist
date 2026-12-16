@@ -110,10 +110,13 @@ static void the_card(void)                           /* the 0.3 zip's shape */
 {
     char p[96];
     uint32_t i, k, id = 1;
+    f_unlink("SAMPLES/KICK.RAW");                    /* (the image's own /SAMPLES: make_images.sh) */
+    f_unlink("SAMPLES/._KICK.RAW");
+    f_unlink("SAMPLES");
     CHECK(sdl_prepare() == FR_OK, "the folders");
-    CHECK(f_mkdir("Optimist/Samples/Kits") == FR_OK, "a sample folder");
+    CHECK(f_mkdir("Samples/Kits") == FR_OK, "a sample folder");
     for (i = 0; i < 43u; i++) {
-        snprintf(p, sizeof p, "Optimist/Samples/%ssample %02u.wav", i & 1u ? "Kits/" : "", (unsigned)i);
+        snprintf(p, sizeof p, "Samples/%ssample %02u.wav", i & 1u ? "Kits/" : "", (unsigned)i);
         wav(p, 1660000u / 43u, i);
     }
     for (k = 0; k < 20u; k++) {
@@ -147,7 +150,7 @@ static FRESULT old_update(uint8_t *b, uint32_t bufn)
             return r;
         }
         while ((st = sdw_next(&sdx.walk)) > 0)
-            n += sdl_len(sdx.walk.path + SDX_SKIP) < SDX_PATH && sdx_wanted(sdx.walk.path + SDX_SKIP);
+            n += sdl_len(sdl_rel(sdx.walk.path)) < SDX_PATH && sdx_wanted(sdl_rel(sdx.walk.path));
         if (st < 0)
             return sdx.walk.err;
     }
@@ -187,7 +190,7 @@ static FRESULT old_update(uint8_t *b, uint32_t bufn)
             }
             continue;
         }
-        rel = sdx.walk.path + SDX_SKIP;
+        rel = sdl_rel(sdx.walk.path);
         if (sdl_len(rel) >= SDX_PATH || !sdx_wanted(rel))
             continue;
         at = -1;
@@ -292,10 +295,10 @@ static void same_as_old(const char *what, uint8_t *img, uint8_t *snap, uint32_t 
 
 static void change_some(void)                        /* a computer's: changed, moved, removed, added */
 {
-    wav("Optimist/Samples/sample 02.wav", 20000, 99);
-    CHECK(f_rename("Optimist/Samples/sample 04.wav", "Optimist/Samples/Kits/moved.wav") == FR_OK, "a sample moved");
-    CHECK(f_unlink("Optimist/Samples/sample 06.wav") == FR_OK, "a sample removed");
-    wav("Optimist/Samples/new.wav", 3000, 7);
+    wav("Samples/sample 02.wav", 20000, 99);
+    CHECK(f_rename("Samples/sample 04.wav", "Samples/Kits/moved.wav") == FR_OK, "a sample moved");
+    CHECK(f_unlink("Samples/sample 06.wav") == FR_OK, "a sample removed");
+    wav("Samples/new.wav", 3000, 7);
     small("Optimist/Kits/Factory/new kit.opk", 900);
 }
 
@@ -333,9 +336,9 @@ static void resumed(const char *what, uint8_t *img, uint8_t *snap, uint32_t byte
     slices_t s;
     FILINFO fi;
     for (i = 0; i < 40u; i++) {
-        snprintf(p, sizeof p, "Optimist/Samples/many/s%02u.wav", (unsigned)i);
+        snprintf(p, sizeof p, "Samples/many/s%02u.wav", (unsigned)i);
         if (i == 0u)
-            (void)f_mkdir("Optimist/Samples/many");
+            (void)f_mkdir("Samples/many");
         wav(p, 6000u + i * 37u, 200u + i);
     }
     memcpy(snap, img, bytes);
@@ -395,9 +398,9 @@ static void meanwhile(const char *what)
     (void)sdx_pass_begin(1);
     for (i = 0; i < 60u; i++)
         CHECK(sdx_pass_step(buf, sizeof buf, SLICE_MS) == FR_OK, "%s: a slice", what);
-    CHECK(f_stat("Optimist/Samples/sample 02.wav", &fi) == FR_OK, "%s: stat", what);    /* (the model's date a constant) */
-    wav("Optimist/Samples/sample 02.wav", (uint32_t)fi.fsize - 44u, 123);
-    CHECK(sdx_note_written("Optimist/Samples/sample 02.wav", buf, sizeof buf) == FR_OK, "%s: noted", what);
+    CHECK(f_stat("Samples/sample 02.wav", &fi) == FR_OK, "%s: stat", what);    /* (the model's date a constant) */
+    wav("Samples/sample 02.wav", (uint32_t)fi.fsize - 44u, 123);
+    CHECK(sdx_note_written("Samples/sample 02.wav", buf, sizeof buf) == FR_OK, "%s: noted", what);
     CHECK(sdx_pass_on(), "%s: the pass starts again", what);
     CHECK(by_slices(&s) == FR_OK && sdx_open() == FR_OK && (no = sdx_find_path("Samples/sample 02.wav", &rec)) >= 0 &&
           rec.hash != was, "%s: the record right, the new hash", what);

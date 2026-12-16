@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The FM-1's streaming pattern on the Mac: what the card's own waits are, away from the FM-1's clock and bus.
 
-  python3 hardware/research/analysis/sd_mac_bench.py "/Volumes/CARD/Optimist/Samples/Kits/Acoustic"
+  python3 hardware/research/analysis/sd_mac_bench.py "/Volumes/CARD/Samples/Kits/Acoustic"
 
 Reads only: files are opened read-only, the Mac's cache is off for them (F_NOCACHE). The rows are the ones of the console's
 sd ceil: runs of k blocks taken in turn from 6 files, then the same from one file. "aligned" is against the file's start, since

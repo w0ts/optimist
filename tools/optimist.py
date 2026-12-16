@@ -60,6 +60,7 @@ REFERENCE_PROFILE = C.REFERENCE_PROFILE        # mots-config: the profile the ho
 PY_TESTS = ("tests/builder_test.py", "tests/builder_core_test.py", "tests/builder_flash_guard_test.py",
             "tests/builder_progress_test.py", "tests/optimist_cli_test.py", "tests/fm1base_test.py", "tests/install_test.py", "tests/port_names_test.py",
             "tests/rescue_test.py", "tests/rescue_any_test.py", "tests/anyflash_test.py", "tests/mflasher_get_test.py", "tests/sdcard_page_test.py",
+            "tests/sd_apps_test.py", "tests/sd_firmwares_test.py",
             "tests/icons_test.py", "tests/fm1_cpu_test.py", "tests/ble_rf_capture_test.py",
             "tests/emu_driver_once_test.py", "tools/doc_coverage.py")
 
@@ -746,7 +747,7 @@ def parser():
     p.add_argument("--port", metavar="NAME", help="MIDI port to use (part of its name; all: every FM-1 connected, one after the other)")
     p.add_argument("--yes", action="store_true", help="do not ask for confirmation")
     p.add_argument("--install-mboot", action="store_true",
-                   help="install m-bootloader (download mode, a full backup first); never done otherwise")
+                   help="install m-bootloader, or update an older one (download mode, a full backup first); never done otherwise")
     p.add_argument("--keep-bootloader", action="store_true", help=argparse.SUPPRESS)   # (the default now; older callers)
     sg = p.add_mutually_exclusive_group()
     sg.add_argument("--keep-settings", action="store_true", help="download mode: keep the settings and pairings")

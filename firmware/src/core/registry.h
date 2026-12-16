@@ -769,7 +769,7 @@ static uint32_t eng_slot_built(uint32_t uid) { return ENG_DENSE ? uid : eng_slot
                                                                  * the same streams, a lane a slot of the plan) */
 /* SD card mode's drum samples (the user, 2026-11-04: "the drum kits samples as well"; the builder sets it with the card
  * sets, core.py card_sets): the five sampled kits (ACOUSTIC, DEEP, TIGHT, BRIGHT, DUST: kit UIDs 0..4) play the card's
- * Optimist/Samples/Kits/Acoustic/<nn> - <name>.wav through the lanes' streams (drums/kit_card.c), none of their samples
+ * /Samples/Kits/Acoustic/<nn> - <name>.wav through the lanes' streams (drums/kit_card.c), none of their samples
  * in the flash, every one of them a kit of this build whatever KIT_* say; and the X0X 909's hats, crash and ride the
  * card's Samples/X0X/909/ (FELUCCA_X909_CARD: the builder sets X909_CYM and X909_HAT 0, drums/x0x/x0x_card.c) */
 #ifndef FELUCCA_KITS_CARD

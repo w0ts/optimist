@@ -33,15 +33,15 @@ FAKE = {"Optimist/readme.txt": b"readme 1\n",
         "Optimist/Presets/Factory/Analog/A/01 - init.ops": b"OPPR analog init",
         "Optimist/Presets/Factory/Analog/A/02 - bass.ops": b"OPPR analog bass",
         "Optimist/Kits/Factory/A/01 - acoustic.opk": b"OPKT acoustic",
-        "Optimist/Samples/Piano/z0.wav": b"RIFF piano z0",
-        "Optimist/Samples/Kits/Acoustic/01 - kick.wav": b"RIFF kick",
-        "Optimist/Samples/X0X/909/hh.wav": b"RIFF hh",
-        "Optimist/Samples/Hiphop/Bass/00_e1.wav": b"RIFF bass"}
+        "Samples/Piano/z0.wav": b"RIFF piano z0",
+        "Samples/Kits/Acoustic/01 - kick.wav": b"RIFF kick",
+        "Samples/X0X/909/hh.wav": b"RIFF hh",
+        "Samples/Hiphop/Bass/00_e1.wav": b"RIFF bass"}
 USER = {"Optimist/Presets/User/Analog/A/01 - mine.ops": b"OPPR my own",
         "Optimist/Kits/User/A/01 - my kit.opk": b"OPKT my kit",
         "Optimist/Projects/A/01 - song/01 - song.opp": b"my project",
-        "Optimist/Samples/Mine/kick.wav": b"my own sample",
-        "Optimist/Samples/Piano Extra/z0.wav": b"not the factory's Piano",
+        "Samples/Mine/kick.wav": b"my own sample",
+        "Samples/Piano Extra/z0.wav": b"not the factory's Piano",
         "notes.txt": b"something else on the card"}
 
 
@@ -90,14 +90,14 @@ def sync_tests(out):
     S.run(["--card", str(card)], sc.ask, sc.say, False, vols, last, zp)
     check("a second run writes nothing", "0 files to add, 0 to replace, 0 factory files to remove" in sc.text() and
           " 0 B written" in sc.text() and "8 unchanged" in sc.text())
-    changed = dict(FAKE, **{"Optimist/Samples/Piano/z0.wav": b"RIFF piano z0, made again",
+    changed = dict(FAKE, **{"Samples/Piano/z0.wav": b"RIFF piano z0, made again",
                             "Optimist/readme.txt": b"readme 2\n"})
     del changed["Optimist/Presets/Factory/Analog/A/02 - bass.ops"]
     write_zip(zp, changed)
     (card / "Optimist/Kits/Factory/A/01 - acoustic.opk").write_bytes(b"damaged")
     (card / "Optimist/Presets/Factory/Old/A/01 - gone.ops").parent.mkdir(parents=True)
     (card / "Optimist/Presets/Factory/Old/A/01 - gone.ops").write_bytes(b"OPPR stale")
-    (card / "Optimist/Samples/Piano/._z0.wav").write_bytes(b"AppleDouble")
+    (card / "Samples/Piano/._z0.wav").write_bytes(b"AppleDouble")
     sc = Script([])
     S.run(["--card", str(card)], sc.ask, sc.say, False, vols, last, zp)
     check("changed factory files replaced (a sample, the readme, a damaged kit)", "3 replaced" in sc.text() and
@@ -105,20 +105,20 @@ def sync_tests(out):
     check("stale factory files removed (one the zip dropped, one it never had) and their empty folders",
           "2 removed" in sc.text() and not (card / "Optimist/Presets/Factory/Analog/A/02 - bass.ops").exists() and
           not (card / "Optimist/Presets/Factory/Old").exists())
-    check("the ._ twin of a file written removed", not (card / "Optimist/Samples/Piano/._z0.wav").exists())
+    check("the ._ twin of a file written removed", not (card / "Samples/Piano/._z0.wav").exists())
     check("the user's presets, kits, project, own samples and other files kept byte for byte",
           all((card / n).read_bytes() == b for n, b in USER.items()))
     sc = Script([])
     before = sorted(p.as_posix() for p in card.rglob("*"))
-    (card / "Optimist/Samples/Piano/z0.wav").write_bytes(b"x")
+    (card / "Samples/Piano/z0.wav").write_bytes(b"x")
     S.run(["--card", str(card), "--dry-run"], sc.ask, sc.say, False, vols, last, zp)
-    check("--dry-run lists what it would replace and writes nothing", "replace  Optimist/Samples/Piano/z0.wav" in
-          sc.text() and (card / "Optimist/Samples/Piano/z0.wav").read_bytes() == b"x" and
+    check("--dry-run lists what it would replace and writes nothing", "replace  Samples/Piano/z0.wav" in
+          sc.text() and (card / "Samples/Piano/z0.wav").read_bytes() == b"x" and
           sorted(p.as_posix() for p in card.rglob("*")) == before)
 
 
 def samples_test(out):
-    """--samples: the user's library sorted by type into Optimist/Samples/<Type>/, added and replaced, never removed,
+    """--samples: the user's library sorted by type into Samples/<Type>/, added and replaced, never removed,
     remembered; a factory folder's name refused; --no-samples skips the remembered one"""
     card, lib = out / "SCARD", out / "lib"
     zp, last = out / "fake-s.zip", out / "last-s.json"
@@ -129,25 +129,25 @@ def samples_test(out):
                    "sort-report.csv": b"type,written"}.items():
         (lib / rel).parent.mkdir(parents=True, exist_ok=True)
         (lib / rel).write_bytes(b)
-    (card / "Optimist/Samples/Kick").mkdir(parents=True)
-    (card / "Optimist/Samples/Kick/my own kick.wav").write_bytes(b"RIFF mine")
+    (card / "Samples/Kick").mkdir(parents=True)
+    (card / "Samples/Kick/my own kick.wav").write_bytes(b"RIFF mine")
     sc = Script([])
     r = S.run(["--card", str(card), "--samples", str(lib)], sc.ask, sc.say, False, vols, last, zp)
-    check("--samples copies each type folder's WAVs into Optimist/Samples/<Type>/ (the report not)", r == 0 and
-          (card / "Optimist/Samples/Kick/909 kick 02.wav").read_bytes() == b"RIFF k2" and
-          (card / "Optimist/Samples/HH/808 ch.wav").is_file() and not (card / "Optimist/Samples/sort-report.csv").exists()
+    check("--samples copies each type folder's WAVs into Samples/<Type>/ (the report not)", r == 0 and
+          (card / "Samples/Kick/909 kick 02.wav").read_bytes() == b"RIFF k2" and
+          (card / "Samples/HH/808 ch.wav").is_file() and not (card / "Samples/sort-report.csv").exists()
           and "3 to add, 0 to replace, 0 unchanged" in sc.text())
     check("... remembered (SAMPLES_FILE), the card's own files beside them kept",
           S.SAMPLES_FILE.read_text().strip() == str(lib) and
-          (card / "Optimist/Samples/Kick/my own kick.wav").read_bytes() == b"RIFF mine")
+          (card / "Samples/Kick/my own kick.wav").read_bytes() == b"RIFF mine")
     (lib / "Kick/909 kick 01.wav").write_bytes(b"RIFF k1, longer")
     (lib / "HH/808 ch.wav").unlink()
     sc = Script([])
     S.run(["--card", str(card)], sc.ask, sc.say, False, vols, last, zp)
     check("a later run without --samples: the remembered library, a changed file replaced, a deleted one kept",
           "0 to add, 1 to replace, 1 unchanged" in sc.text() and
-          (card / "Optimist/Samples/Kick/909 kick 01.wav").read_bytes() == b"RIFF k1, longer" and
-          (card / "Optimist/Samples/HH/808 ch.wav").is_file())
+          (card / "Samples/Kick/909 kick 01.wav").read_bytes() == b"RIFF k1, longer" and
+          (card / "Samples/HH/808 ch.wav").is_file())
     sc = Script([])
     S.run(["--card", str(card), "--no-samples"], sc.ask, sc.say, False, vols, last, zp)
     check("--no-samples: no samples line", "samples from" not in sc.text())
@@ -159,7 +159,7 @@ def samples_test(out):
     except SystemExit as e:
         refused = "factory sample folder" in str(e)
     check("a type folder named as a factory sample folder (Bass) refused, nothing written",
-          refused and not (card / "Optimist/Samples/Bass/x.wav").exists())
+          refused and not (card / "Samples/Bass/x.wav").exists())
     S.SAMPLES_FILE.unlink()                          # (the later tests run with no library remembered)
 
 
@@ -256,7 +256,7 @@ def ticks_test(out):
         asked.append(c)
         z = out / f"ticks-{len(asked)}.zip"
         write_zip(z, {**{n: b for n, b in FAKE.items() if "/Samples/" not in n},
-                      **{f"Optimist/Samples/{S.sd_zip.gen_set_dir(st)}/z0.wav": b"RIFF " + st.encode() for st in c.sets}})
+                      **{f"Samples/{S.sd_zip.gen_set_dir(st)}/z0.wav": b"RIFF " + st.encode() for st in c.sets}})
         return z, "faked"
     saved = S.sd_zip.cached
     S.sd_zip.cached = fake_cached
@@ -271,7 +271,7 @@ def ticks_test(out):
                   S.sd_zip.content_of(cfg) and sorted(asked[-1].sets) == sorted(C.R.ITEMS[k].env for k in ticked)
                   and "sets: " in sc.text())
         check("a set unticked since: its factory folder removed from the card; Piano kept",
-              not (card / "Optimist/Samples/Bass").exists() and (card / "Optimist/Samples/Piano/z0.wav").read_bytes()
+              not (card / "Samples/Bass").exists() and (card / "Samples/Piano/z0.wav").read_bytes()
               == b"RIFF PIANO" and "1 removed" in sc.text())
         check("... the user's presets, kits, project, own samples and other files kept byte for byte",
               all((card / n).read_bytes() == b for n, b in USER.items()))
@@ -284,6 +284,41 @@ def ticks_test(out):
         check("a missing .config: refused before anything is asked or written", refused and len(asked) == 2)
     finally:
         S.sd_zip.cached = saved
+
+
+def old_samples_test(out):
+    """a card of 0.6 or before: Optimist/Samples moved to /Samples, nothing copied again, nothing of the user's lost"""
+    def card(name, files):
+        root = out / name
+        for rel, data in files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_bytes(data)
+        return root
+    old = {("Optimist/" + n if n.startswith("Samples/") else n): b for n, b in {**FAKE, **USER}.items()}
+    root = card("old", {**old, "Optimist/Samples/Piano/stale.wav": b"a set's file no longer in the zip"})
+    plan = S.make_plan(root, FAKE)
+    check("a card with Optimist/Samples: only the move and the stale file, nothing written again", plan.move and
+          not plan.add and not plan.replace and plan.remove == ["Samples/Piano/stale.wav"] and
+          "Optimist/Samples moved to /Samples" in S.summary_line("X", plan) and (root / "Optimist/Samples").is_dir())
+    S.apply(root, plan, FAKE)
+    check("... moved: every file there, the user's too, no Optimist/Samples", not (root / "Optimist/Samples").exists() and
+          all((root / n).read_bytes() == b for n, b in {**FAKE, **USER}.items()) and
+          not (root / "Samples/Piano/stale.wav").exists())
+    again = S.make_plan(root, FAKE)
+    check("... and a second run has nothing to do", not (again.move or again.add or again.replace or again.remove or again.mkdirs))
+    root = card("both", {**old, "Samples/Mine/kick.wav": b"another one", "Samples/Other/a.wav": b"another firmware's"})
+    S.apply(root, S.make_plan(root, FAKE), FAKE)
+    check("a card with both: merged, a file in both kept in both, never overwritten",
+          (root / "Samples/Mine/kick.wav").read_bytes() == b"another one" and
+          (root / "Optimist/Samples/Mine/kick.wav").read_bytes() == b"my own sample" and
+          (root / "Samples/Other/a.wav").is_file() and (root / "Samples/Piano Extra/z0.wav").is_file() and
+          (root / "Samples/Piano/z0.wav").read_bytes() == FAKE["Samples/Piano/z0.wav"])
+    check("... and that file alone is no move to do again", not S.make_plan(root, FAKE).move)
+    root = card("oldlib", {"Optimist/Samples/Kick/a.wav": b"RIFF k"})
+    lib = card("lib-src", {"Kick/a.wav": b"RIFF k", "Kick/b.wav": b"RIFF b"})
+    add, rep, same, _ = S.lib_plan(root, lib)
+    check("the library: a sample still in Optimist/Samples is not copied again", [r for _, r in add] ==
+          ["Samples/Kick/b.wav"] and not rep and same == 1)
 
 
 def stage2_test(out):
@@ -312,8 +347,8 @@ def real_zip_test(z):
     check("the real zip holds MENU.BIN", S.sd_zip.STAGE2_REL in entries)
     check(f"the real zip ({len(entries)} files): every file inside a factory tree (FACTORY, readme.txt)",
           entries and all(S.is_factory(n) for n in entries))
-    check("the factory sample folders: every folder under Optimist/Samples in the zip, and nothing else",
-          {n.split("/")[2] for n in entries if n.startswith("Optimist/Samples/")} ==
+    check("the factory sample folders: every folder under /Samples in the zip, and nothing else",
+          {n.split("/")[1] for n in entries if n.startswith("Samples/")} ==
           set(S.sd_samples.factory_dirs()))
 
 
@@ -323,6 +358,7 @@ def main(out, real=None):
     out.mkdir(parents=True)
     V.REPO = out / "a-repo"                           # (OUTDIR may be in the checkout, build/host: the real repo checked
     V.REPO.mkdir()                                    # alone, check_tests' repo=ROOT)
+    S.sd_apps.latest = lambda say=print: (None, {})   # (no network here: sd_apps_test.py)
     S.SAMPLES_FILE = out / "sdcard-samples.txt"      # (never the checkout's build/: no library remembered there used)
     sync_tests(out)
     samples_test(out)
@@ -330,6 +366,7 @@ def main(out, real=None):
     picker_tests(out)
     ticks_test(out)
     stage2_test(out)
+    old_samples_test(out)
     if real:
         real_zip_test(real)
     shutil.rmtree(out, ignore_errors=True)

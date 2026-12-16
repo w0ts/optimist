@@ -960,7 +960,7 @@ def card_sets(cfg):
     flash (the user, 2026-10-29: ticking a set there must not grow the flash). The image holds no set whatever is
     ticked (gen_samples.py FELUCCA_SAMPLES_CARD: each set empty, its number and presets kept); the SD card zip
     carries the ticked sets (the user, 2026-11-04: "the samples we select in the builder just go on the SD card and
-    not in flash": card_content, tools/sd_zip.py, Optimist/Samples/<Set>/), which SAMPLE streams (eng_sample.c
+    not in flash": card_content, tools/sd_zip.py, /Samples/<Set>/), which SAMPLE streams (eng_sample.c
     smp_bank_on)"""
     return sd_mode(cfg) and built(cfg, "SDCARD")
 

@@ -18,7 +18,7 @@ lowercase (the user, 2026-11-04):
                                 synthesised, X0X's and their styles, KAWA, PLAITS), 16 a bank in the kit list's order,
                                 each as a user kit is saved (drum_kits.c ukit_card_take: the lanes, their sources by
                                 reference to the built-in drum sounds, the sends); Kits/User/<L>/ the user's (empty here)
-  Optimist/Samples/...          the samples the builder ticked, at the highest resolution the repo holds (the user,
+  Samples/...                   the samples the builder ticked, at the highest resolution the repo holds (the user,
                                 2026-11-04; tools/sd_samples.py: each from its source at the source's own rate, 16-bit
                                 mono, root and loop in "smpl", keys in "inst"): <Set>/z<k>.wav a ticked melodic set
                                 (PIANO's folder Piano ...; in SD card mode a set lives on the card, never in the flash),
@@ -52,34 +52,36 @@ FW = ROOT / "firmware" / "src"
 NAME = "optimist-sd-card.zip"
 STAGE2_REL = "MBOOT/MENU.BIN"                # (the card's root: m-bootloader's path, its docs/SPEC.md 11.5)
 FIRMWARES = "FIRMWARES"                      # (firmware/stage2/s2_card.c: found by its short name)
-DIRS = ("Projects", "Samples", "Kits", "Presets", "Record", "Renders", "Backup", "System")   # (sd_layout.c SDL_DIR)
+SAMPLES = "Samples"                          # (the card's root, not in Optimist: the user, 2026-12-16; sd_layout.c sdl_path)
+DIRS = ("Projects", "Kits", "Presets", "Record", "Renders", "Backup", "System")   # (sd_layout.c SDL_DIR, but Samples)
 SUBDIRS = ("Presets/Factory", "Presets/User", "Kits/Factory", "Kits/User")   # (sd_layout.c sdl_prepare)
 BUILD = ROOT / (os.environ.get("OPTIMIST_BUILD_DIR") or "build")   # (tools/build.py's: a parallel build's own)
 CACHE = BUILD / "sd-zip-cache"
 CACHE_KEEP = 6                               # (zips kept: one a configuration's ticks, the oldest removed)
 PACKS = ("KEYS", "BASS", "BELLS", "PADS", "80S")   # (FM6's voice packs, eng_fm6.c FM6_PACK's order; registry FM6_PK_*)
 README_HEAD = """Optimist: the SD card of an FM-1 in SD card mode (docs/SD-CARD-DESIGN.md).
-Unzip at the card's root (FAT32): this Optimist folder is the FM-1's.
+Unzip at the card's root (FAT32): this Optimist folder is the FM-1's, with
+Samples beside it (/Samples/... below: at the card's root).
   Presets/Factory/<Engine>/A, B ...   every factory preset, 16 a bank ("01 - name.ops" .. "16 - name.ops"; FM6's
                                       packs' voices after its own: {packs}):
                                       SD card mode reads them here. Keep the names: the number is the key it is on.
   Presets/User/<Engine>/A, B ...      the presets you save on the FM-1, in banks of 16 the same way
   Projects/A, B ...                   your projects, 16 a bank ("01 - name/01 - name.opp", earlier saves in Versions/)
 """
-README_SETS = """  Samples/<Set>/z0.wav, z1.wav ...    the sample sets the build ticked ({sets}): SAMPLE and its presets play them
+README_SETS = """  /Samples/<Set>/z0.wav, z1.wav ...   the sample sets the build ticked ({sets}): SAMPLE and its presets play them
                                       from the card (in SD card mode no set is in the flash). 16-bit mono at the
                                       recordings' own rate (Piano and Flute 44.1 kHz, the others 22.05 kHz), the keys in
                                       the inst chunk, root and loop in smpl. Keep the names: the FM-1 finds a set by its
                                       folder. A set the build did not tick is not here: its presets say it is missing.
 """
-README_KITS = """  Samples/Kits/Acoustic/              the sampled kits' sounds ("01 - kick.wav" ..), 44.1 kHz: ACOUSTIC, DEEP, TIGHT,
+README_KITS = """  /Samples/Kits/Acoustic/             the sampled kits' sounds ("01 - kick.wav" ..), 44.1 kHz: ACOUSTIC, DEEP, TIGHT,
                                       BRIGHT and DUST play them from the card
 """
-README_X909 = """  Samples/X0X/909/                    the X0X 909's {x909}, 44.1 kHz: the 909 plays them from the card
+README_X909 = """  /Samples/X0X/909/                   the X0X 909's {x909}, 44.1 kHz: the 909 plays them from the card
 """
-README_TAIL = """  Samples/Hiphop/<Sound>/             the hip-hop pack's sounds (22.05 kHz), for the USR slots or a part's CARD sample
+README_TAIL = """  /Samples/Hiphop/<Sound>/            the hip-hop pack's sounds (22.05 kHz), for the USR slots or a part's CARD sample
                                       The folders above are the factory's (make sdcard replaces them); your own samples
-                                      go anywhere else under Samples/.
+                                      go anywhere else under /Samples/.
   Kits/Factory/A, B ...               every factory kit (the sampled, the synthesised, X0X, KAWA, PLAITS), 16 a bank
                                       ("01 - acoustic (sampled).opk" ..: its drum instruments in the parentheses, 909,
                                       808, synth, kawa, plaits, sampled), the kit list's order; a kit this firmware
@@ -149,6 +151,15 @@ README_STAGE2 = """
 Beside this folder, at the card's root:
   MBOOT/MENU.BIN                      the SD flasher: with m-bootloader's SD CARD item it lists FIRMWARES and writes the
                                       .fwsc you pick (make sdcard replaces it)
+  FIRMWARES/                          your .fwsc packages (make sdcard leaves them alone)
+"""
+
+README_APPS = """
+Beside this folder, at the card's root:
+  MBOOT/                              m-apps by Julius Vitkauskas (github.com/jvitkauskas/m-apps): the launcher that
+                                      m-bootloader's SD CARD item starts (2.3 or newer), and its apps in MBOOT/APPS
+                                      (make sdcard replaces them with the newest; their licences: each NOTICE.TXT)
+  MBOOT/SLOTS/                        the Slots app's: firmware it saved, and .fwsc packages to install
   FIRMWARES/                          your .fwsc packages (make sdcard leaves them alone)
 """
 
@@ -246,6 +257,7 @@ def generate(out_zip, c=None):
         res = subprocess.run([str(exe), str(tree)], check=True, capture_output=True, text=True)
         for d in DIRS + SUBDIRS:
             (tree / "Optimist" / d).mkdir(parents=True, exist_ok=True)
+        (tree / SAMPLES).mkdir(exist_ok=True)
         sys.path.insert(0, str(ROOT / "tools"))
         import sd_samples
         smp = sd_samples.write_all(tree, sets=c.sets, kits=c.kits, x909=c.x909)

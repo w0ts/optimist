@@ -133,6 +133,12 @@ static void sdu_black(uint32_t b)                       /* black key b (0 .. 10:
     kup(k);
     sdm_poll();
 }
+static void sdu_no_samples(void)                        /* the image's own /SAMPLES (make_images.sh), away */
+{
+    f_unlink("SAMPLES/KICK.RAW");
+    f_unlink("SAMPLES/._KICK.RAW");
+    f_unlink("SAMPLES");
+}
 static void sdu_card(void)                              /* a fresh card in, the boot's mount and pass */
 {
     card(sdu_img, sdu_sectors, 2048, 1, 1, 0);
@@ -155,7 +161,7 @@ static void sdu_slice_use(void)
     memcpy(h, "RIFF", 4); sdu_le32(h + 4, 36u + 4u * 4410u * 2u); memcpy(h + 8, "WAVEfmt ", 8); sdu_le32(h + 16, 16);
     sdu_le16(h + 20, 1); sdu_le16(h + 22, 1); sdu_le32(h + 24, 44100); sdu_le32(h + 28, 88200); sdu_le16(h + 32, 2); sdu_le16(h + 34, 16);
     memcpy(h + 36, "data", 4); sdu_le32(h + 40, 4u * 4410u * 2u);
-    check(f_open(&f, "Optimist/Samples/loop.wav", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK && f_write(&f, h, 44, &k) == FR_OK,
+    check(f_open(&f, "Samples/loop.wav", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK && f_write(&f, h, 44, &k) == FR_OK,
           "SLICE USE: a WAV of four tones on the card");
     for (i = 0; i < 4u * 4410u; i++) {
         double x = i % 4410u < 1100u ? 12000.0 * sin(2.0 * M_PI * hz[i / 4410u] * (i % 4410u) / 44100.0) : 0.0;
@@ -403,9 +409,9 @@ static void sdu_loading(void)
     uint32_t i, polls = 0, most = 0, c0, n;
     int quiet = 1;
     FIL f;
-    f_mkdir("Optimist/Samples/many");
+    f_mkdir("Samples/many");
     for (i = 0; i < 80u; i++) {
-        snprintf(t, sizeof t, "Optimist/Samples/many/take %02u.wav", i);
+        snprintf(t, sizeof t, "Samples/many/take %02u.wav", i);
         check(f_open(&f, t, FA_CREATE_ALWAYS | FA_WRITE) == FR_OK && f_close(&f) == FR_OK, "slices: a file of the 80");
     }
     sdu_row(PR_CSMP);
@@ -478,7 +484,7 @@ static void sdu_pv_wav(void)                            /* Samples/aa pv.wav: 0.
     memcpy(b, "RIFF", 4), sdu_le32(b + 4, 36u + left), memcpy(b + 8, "WAVEfmt ", 8), sdu_le32(b + 16, 16u);
     sdu_le16(b + 20, 1u), sdu_le16(b + 22, 1u), sdu_le32(b + 24, 44100u), sdu_le32(b + 28, 88200u), sdu_le16(b + 32, 2u);
     sdu_le16(b + 34, 16u), memcpy(b + 36, "data", 4), sdu_le32(b + 40, left);
-    check(f_open(&f, "Optimist/Samples/aa pv.wav", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK, "preview: its file");
+    check(f_open(&f, "Samples/aa pv.wav", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK, "preview: its file");
     for (i = 44u; i < 512u; i += 2u)
         sdu_le16(b + i, 12000u);
     f_write(&f, b, 512, &k);
@@ -714,12 +720,13 @@ static void sdu_hold_tests(void)
     {   /* a folder with a sample, and one outside, put there by a computer */
         FIL f;
         UINT k;
+        sdu_no_samples();
         f_mkdir("Optimist");
-        f_mkdir("Optimist/Samples");
-        f_mkdir("Optimist/Samples/drums");
-        if (f_open(&f, "Optimist/Samples/drums/kick.wav", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK)
+        f_mkdir("Samples");
+        f_mkdir("Samples/drums");
+        if (f_open(&f, "Samples/drums/kick.wav", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK)
             f_write(&f, "RIFFkick-data-one", 17, &k), f_close(&f);
-        if (f_open(&f, "Optimist/Samples/snare.wav", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK)
+        if (f_open(&f, "Samples/snare.wav", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK)
             f_write(&f, "RIFFsnare-data-two", 18, &k), f_close(&f);
         sdm_st = SDM_OFF;
         sdu_frames(4);
@@ -1424,7 +1431,8 @@ static void sdcard_tests(void)
     /* ---- the boot: the folders, the index */
     card(sdu_img, sdu_sectors, 2048, 1, 1, 0);
     check(sd_mount() == SD_READY, "SD: the card mounts (the model, FAT32)");
-    {   /* samples a computer put there before: indexed at the boot's pass */
+    {   /* samples a computer put there before, where 0.6 had them: moved to the card's root, indexed at the boot's pass */
+        sdu_no_samples();
         f_mkdir("Optimist");
         f_mkdir("Optimist/Samples");
         f_mkdir("Optimist/Samples/drums");
@@ -1437,6 +1445,8 @@ static void sdcard_tests(void)
     sdu_frames(4);
     check(sdm_ready() && sdu_has("Optimist/Projects") && sdu_has("Optimist/Presets") && sdu_has("Optimist/Kits") &&
           sdu_has("Optimist/System/index.bin"), "SD boot: the card ready, its folders made, the sample index written");
+    check(sdu_has("Samples/drums/kick.wav") && sdu_has("Samples/snare.wav") && !sdu_has("Optimist/Samples"),
+          "SD boot: 0.6's Optimist/Samples moved to the card's root");
     check(sdx_open() == FR_OK && sdx.count == 2u, "SD boot: the two samples indexed");
     sdu_item_tests();                                   /* (on the boot's empty card; it takes away what it made) */
     /* ---- PROJECT: the card's list */
@@ -1877,7 +1887,7 @@ static void sdcard_tests(void)
         const char *hint;
         check(no >= 0 && sdm_sample_of(1, &hh, &hint) && hh == rec.hash && !strcmp(hint, "snare.wav") && slg_has(SEC_ID_SDSMP),
               "USE snare.wav on T2: its hash and hint in the project");
-        check(sdm_sample_path(1, nm2, sizeof nm2) && !strcmp(nm2, "Optimist/Samples/snare.wav"), "... found again by its hash");
+        check(sdm_sample_path(1, nm2, sizeof nm2) && !strcmp(nm2, "Samples/snare.wav"), "... found again by its hash");
     }
 #if FELUCCA_SD_STREAM
     check(sst_part_hash[1] == sdm_smp[1].hash && sdm_smp[1].hash, "USE (streaming built): the part's CARD sample given to the plan");
@@ -1889,10 +1899,10 @@ static void sdcard_tests(void)
     turn(EN_K4, 1);
     turn(EN_K4, 1);
     check(!strcmp(sdu_val(3), "RECENT") && sdm_count() == 1u && !strcmp(sdc_name(0), "SNARE.WAV"), "VIEW RECENT: the one used");
-    f_rename("Optimist/Samples/snare.wav", "Optimist/Samples/drums/snare 2.wav");
+    f_rename("Samples/snare.wav", "Samples/drums/snare 2.wav");
     sdm_again();
     sdu_frames(3);
-    check(sdm_sample_path(1, nm2, sizeof nm2) && !strcmp(nm2, "Optimist/Samples/drums/snare 2.wav"),
+    check(sdm_sample_path(1, nm2, sizeof nm2) && !strcmp(nm2, "Samples/drums/snare 2.wav"),
           "renamed and moved on the card: found by its hash");
 #if FELUCCA_SD_STREAM && FELUCCA_SLICE
     sdu_slice_use();

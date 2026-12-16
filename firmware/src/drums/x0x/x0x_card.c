@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The X0X 909's hats, crash and ride on the SD card (SD card mode, registry.h X909_CARD; the user, 2026-11-04: "the
  * xox samples etc should also be on the sd card", docs/SD-CARD-DESIGN.md 9): its four sample voices (drum909.c d9_smp_t:
- * CH OH CR RD) read the card's Optimist/Samples/X0X/909/hh.wav, crash.wav, ride.wav (tools/sd_samples.py: the sources'
+ * CH OH CR RD) read the card's /Samples/X0X/909/hh.wav, crash.wav, ride.wav (tools/sd_samples.py: the sources'
  * own 44.1 kHz samples, the 24-bit hat rounded to 16 bits) through a stream each (storage/sd/sd_stream.h), no sample in
  * the flash. The float side (x0x_drums.c, a unit of its own) calls these with integers only. Included by drum_x0x.c.
  *   x9c_want()            the files the lanes' 909 sounds play now, a mask (sd_stream_plan.c SST_X9_WANT: the main loop's)

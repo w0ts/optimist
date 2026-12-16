@@ -988,7 +988,7 @@ class Builder(App):
         """the zip in the build directory (cached by its inputs and the ticks), its entries read, then the picker"""
         try:
             path = SDZ.make(C.build_dir() / C.SD_ZIP, c, echo=False)
-            entries = SDC.zip_entries(path)
+            entries = SDC.with_apps(SDC.zip_entries(path), say=lambda text: None)
             vols = SDV.platform_volumes()
         except (OSError, subprocess.CalledProcessError, SystemExit) as e:
             self.call_from_thread(self.sd_say, f"SD CARD FAILED: the zip was not made ({e})", True)
@@ -1048,7 +1048,7 @@ class Builder(App):
         vol = SDV.volume_at(dest, vols)
         line = SDC.summary_line(vol.name if vol else dest, plan)
         go = f"Write {len(plan.add) + len(plan.replace)} files, remove {len(plan.remove)} factory files"
-        if not (plan.add or plan.replace or plan.remove or plan.mkdirs):
+        if not (plan.add or plan.replace or plan.remove or plan.mkdirs or plan.move):
             self.sd_say(f"SD card: {line}; {plan.unchanged} unchanged: nothing to write", False)
             return
         self.build_out = "SD card: waiting for your answer"
@@ -1158,12 +1158,13 @@ class Builder(App):
         self.build_out = "flash: waiting for your answer"
         self.refresh_msgs()
         title = f"Flash to FM-1{self.series_label(plan.port)}\n\n" + "\n".join(plan.lines())
-        mboot = "Install m-bootloader instead: download mode (M-Flasher, a full backup first)"
+        mboot = (f"Update m-bootloader to {MFB.MBOOT_RELEASE['version']} too, if older" if plan.boot == "mboot" else
+                 "Install m-bootloader too") + ": download mode (M-Flasher, a full backup first)"
         go = ("Flash anyway (the FM-1 may refuse it)" if plan.warn else
               "Flash anyway (a new memory layout: backed up first?)" if plan.layout_known else
               "Flash with m-bootloader: download mode (M-Flasher, a full backup first)" if plan.download and plan.wants_mboot
               else "Flash through download mode (a full backup first)" if plan.download else "Flash over USB-MIDI")
-        offer_mboot = not plan.download and plan.boot != "mboot"   # (USB-MIDI first: m-bootloader only as its own, explicit entry)
+        offer_mboot = not plan.download                  # (USB-MIDI first: m-bootloader only as its own, explicit entry)
         ask = plan.download and plan.settings is not None and plan.settings.ask   # (keep or erase the settings: asked)
         wipe_first = ask and plan.settings.default == "wipe"
         sets = ([f"{go}, erase settings and pairings" + (" (suggested)" if wipe_first else ""),
@@ -1177,7 +1178,7 @@ class Builder(App):
                 p = F.with_settings(p, "wipe")
             elif "keep settings" in choice:
                 p = F.with_settings(p, "keep")
-            self.flash_answer(p, choice.startswith(("Flash", "Install")))
+            self.flash_answer(p, choice.startswith(("Flash", "Install", "Update")))
         self.push_screen(Pick(title, ["Cancel", *sets, *([mboot] if offer_mboot else [])], answer))
 
     def flash_answer(self, plan, yes):
@@ -1276,6 +1277,7 @@ class _Lazy:
         return getattr(importlib.import_module(self.name), attr)
 
 
+MFB = _Lazy("mflasher")                              # (m-bootloader's pinned version)
 SDC, SDV, SDZ = _Lazy("sd_card"), _Lazy("sd_card_volumes"), _Lazy("sd_zip")   # (make sdcard's, the volumes', the zip's)
 
 

@@ -5,17 +5,17 @@ in the repo at the source's own rate, 16-bit mono PCM (a 24-bit or stereo source
 16-bit and mix a stereo frame to mono anyway, so a mono file is half the bus and the card's RAM for the same sound),
 its root and loop in "smpl", its keys in "inst":
 
-  Optimist/Samples/<Set>/z<k>.wav            the melodic sets (gen_samples.py card_files: PIANO and FLUTE 44.1 kHz,
+  /Samples/<Set>/z<k>.wav            the melodic sets (gen_samples.py card_files: PIANO and FLUTE 44.1 kHz,
                                              the others 22.05 kHz), SAMPLE and its presets play them (eng_sample.c)
-  Optimist/Samples/Kits/Acoustic/<nn> - <name>.wav   the sampled kits' sounds (assets/samples-cc0/KIT, 44.1 kHz): the
+  /Samples/Kits/Acoustic/<nn> - <name>.wav   the sampled kits' sounds (assets/samples-cc0/KIT, 44.1 kHz): the
                                              five sampled kits (ACOUSTIC and its treatments DEEP, TIGHT, BRIGHT, DUST)
                                              play these through the drum lanes' card streams (drums/kit_card.c)
-  Optimist/Samples/X0X/909/hh.wav, crash.wav, ride.wav   the X0X 909's hats and cymbals (assets/x0x909, 44.1 kHz;
+  /Samples/X0X/909/hh.wav, crash.wav, ride.wav   the X0X 909's hats and cymbals (assets/x0x909, 44.1 kHz;
                                              hh.wav 24-bit, rounded to 16 bits as tools/gen_x0x_drums.py does)
-  Optimist/Samples/Hiphop/<Sound>/<file>.wav the hip-hop pack (assets/hiphop-pack, 22.05 kHz) for the USR slots,
+  /Samples/Hiphop/<Sound>/<file>.wav the hip-hop pack (assets/hiphop-pack, 22.05 kHz) for the USR slots,
                                              unchanged, the pack's roots and keys added
 
-  python3 tools/sd_samples.py DIR       (writes DIR/Optimist/Samples/...; prints each file)
+  python3 tools/sd_samples.py DIR       (writes DIR/Samples/...; prints each file)
 """
 import json
 import math
@@ -150,18 +150,18 @@ def write_hiphop(base):
 
 
 def write_all(out, sets=None, kits=True, x909=X909_FILES, hiphop=True):
-    """the sample folders under out/Optimist/Samples (the SD card zip's: tools/sd_zip.py; the user, 2026-11-04: in SD
+    """the sample folders under out/Samples (the SD card zip's: tools/sd_zip.py; the user, 2026-11-04: in SD
     card mode the builder's ticks choose them): sets the melodic sets (CARD_SETS when None), kits the sampled kits'
     sounds, x909 the 909's files, hiphop the pack -> {"sets": {set: [files]}, "files": [(path under Samples/, source,
     rate, frames)] of the kits, the 909 and the pack}"""
-    base = Path(out) / "Optimist" / "Samples"
+    base = Path(out) / "Samples"
     made = gs.card_files(out, list(gs.CARD_SETS) if sets is None else list(sets)) if sets is None or sets else {}
     files = (write_kits(base) if kits else []) + write_x909(base, tuple(x909)) + (write_hiphop(base) if hiphop else [])
     return {"sets": made, "files": files}
 
 
 def factory_dirs():
-    """the factory sample folders under Optimist/Samples (tools/sd_card.py mirrors exactly these, never another)"""
+    """the factory sample folders under /Samples (tools/sd_card.py mirrors exactly these, never another)"""
     return [gs.card_set_dir(s) for s in gs.CARD_SETS] + ["Kits", "X0X", HIPHOP_DIR]
 
 

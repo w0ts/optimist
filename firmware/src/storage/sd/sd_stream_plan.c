@@ -26,12 +26,12 @@
  *                              missing (a mask of slots whose sample is not on the card: MISSING, never another sound);
  *                              bmiss (a mask of the parts whose card set is not on the card: sd_mode.c says it once)
  * A part on a CARD SET (SST_PART_BANK(p): the set's number + 1, SD card mode's built-in sets, gen_samples.py
- * SMP_CARD_SETS) plays Optimist/Samples/<Set>/z0.wav .. z<k>.wav (SST_BANK_NAME: the set's name, capitalised; one source a zone, in
+ * SMP_CARD_SETS) plays /Samples/<Set>/z0.wav .. z<k>.wav (SST_BANK_NAME: the set's name, capitalised; one source a zone, in
  * key order, each zone's keys in its "inst"): found by path (no index needed), the parts on one set sharing its
  * sources, their rings counted as a CARD part's; sst_bank_src / sst_bank_n (sd_stream.h) point the part at them. Z0
  * not there: the part MISSING (bmiss), silent, never another set.
  * The DRUMS' card sounds (SD card mode: registry.h KITS_CARD, X909_CARD): the sampled kits' sounds the lanes play
- * (SST_KIT_WANT(): a mask of drums/kit_card.c KC_FILE, Optimist/Samples/Kits/Acoustic/<nn> - <name>.wav) and the 909's
+ * (SST_KIT_WANT(): a mask of drums/kit_card.c KC_FILE, /Samples/Kits/Acoustic/<nn> - <name>.wav) and the 909's
  * hh, crash, ride (SST_X9_WANT(), Samples/X0X/909/), found by path as a set's zones, their heads one ring's as every
  * stream's (a hit starts at once from it, the ring follows), SST_KIT_RINGS rings for the kit's hits and SST_X9_RINGS for
  * the 909's; sst_kit_src / sst_x9_src (sd_stream.h) point the drums at them. One not on the card: kmiss / x9miss (sd_mode.c
@@ -229,7 +229,7 @@ static FRESULT sst_rec_path(int32_t no, char *path, uint32_t cap)   /* the sourc
     FRESULT r = sdx_read((uint32_t)no, &sdx.rec);
     if (r != FR_OK)
         return r;
-    if (!sdl_path(path, cap, SDL_N, sdx.rec.path))  /* ("Optimist/" + the record's path) */
+    if (!sdl_path(path, cap, SDL_N, sdx.rec.path))  /* (from the card's root) */
         return FR_INVALID_NAME;
     return FR_OK;
 }
@@ -239,7 +239,7 @@ static FRESULT sst_src_path(uint32_t i, char *path, uint32_t cap)
 {
     if (sstp.zb[i] == SST_ZB_KIT || sstp.zb[i] == SST_ZB_X9) {   /* a drum sound: its file by name */
 #if defined SST_KIT_FILE || defined SST_X9_FILE
-        static const char K[] = SDL_ROOT "/Samples/Kits/Acoustic/", X[] = SDL_ROOT "/Samples/X0X/909/";
+        static const char K[] = "Samples/Kits/Acoustic/", X[] = "Samples/X0X/909/";
         const char *d = sstp.zb[i] == SST_ZB_KIT ? K : X, *nm = 0;
         uint32_t n = 0, k;
 #ifdef SST_KIT_FILE
@@ -264,7 +264,7 @@ static FRESULT sst_src_path(uint32_t i, char *path, uint32_t cap)
     }
 #ifdef SST_PART_BANK
     if (sstp.zb[i]) {
-        static const char D[] = SDL_ROOT "/Samples/", F[] = "/z0.wav";   /* (Optimist/Samples/Piano/z0.wav) */
+        static const char D[] = "Samples/", F[] = "/z0.wav";   /* (Samples/Piano/z0.wav) */
         const char *nm = SST_BANK_NAME(sstp.zb[i] - 1u);
         uint32_t n = 0, k;
         for (k = 0; D[k] && n + 1u < cap; k++)

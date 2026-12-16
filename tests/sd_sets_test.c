@@ -2,7 +2,7 @@
 /* SD card mode's sample sets on the card (the user, 2026-10-29: a ticked set never grows the flash; 2026-11-04: at the
  * sources' own rate, "highest for all now"; tools/gen_samples.py --card writes them, eng_sample.c smp_bank_on plays
  * them through the streams) in the host's render (tests/hostsim.c): every set's factory presets played from the card's
- * Optimist/Samples/<Set>/z<k>.wav (read from DIR as gen_samples.py wrote them, each zone a source, the rings filled
+ * Samples/<Set>/z<k>.wav (read from DIR as gen_samples.py wrote them, each zone a source, the rings filled
  * between two audio blocks as the main loop's runs would; this host build has every set in flash too: SMP_CARD_SET is
  * the test's switch):
  *   - each zone's keys ("inst") and root ("smpl") as the flash zone's; its rate the source's (PIANO and FLUTE 44.1 kHz:
@@ -272,7 +272,7 @@ int main(int argc, char **argv)
             const smp_zone_t *fz = &SMP_ZONES[SMP_SETS[set].z0 + z];
             const sst_src_t *s = &sst_src[z];
             uint32_t x2, same;
-            snprintf(zpath[z], sizeof zpath[z], "%s/Optimist/Samples/%s/z%u.wav", argv[1], set_dir(SETS[si]), z);
+            snprintf(zpath[z], sizeof zpath[z], "%s/Samples/%s/z%u.wav", argv[1], set_dir(SETS[si]), z);
             CHECK(load_src(z, zpath[z], 0), "%s read", zpath[z]);
             x2 = s->rate == 2u * fz->rate;
             same = s->rate == fz->rate;
@@ -288,7 +288,7 @@ int main(int argc, char **argv)
                        (uint32_t)(((uint64_t)fz->rate * 44100u + 32768u) >> 16));
         }
         nzone = SMP_SETS[set].nz;
-        snprintf(path, sizeof path, "%s/Optimist/Samples/%s/z%u.wav", argv[1], set_dir(SETS[si]), z);
+        snprintf(path, sizeof path, "%s/Samples/%s/z%u.wav", argv[1], set_dir(SETS[si]), z);
         CHECK(!fopen(path, "rb"), "%s: no zone past the set's", path);
         sst_bank_src[0] = 0;
         sst_bank_n[0] = (uint8_t)SMP_SETS[set].nz;

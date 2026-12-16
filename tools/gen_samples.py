@@ -24,7 +24,7 @@ slices) is written with it: SLC_BREAK_INIT.
 
 SD card mode (FELUCCA_SAMPLES_CARD=1, the builder's core.card_sets; the user, 2026-10-29: a set ticked there never
 grows the flash): every melodic set (CARD_SETS) is an empty set in the image, its number and its presets kept, its
-bit in SMP_CARD_SETS: SAMPLE plays it from the card's Optimist/Samples/<Set>/z<k>.wav through the streams
+bit in SMP_CARD_SETS: SAMPLE plays it from the card's /Samples/<Set>/z<k>.wav through the streams
 (eng_sample.c smp_bank_on). Those files: `gen_samples.py --card DIR [SET,...]` (tools/sd_zip.py), each zone from its
 source at the source's own rate (PIANO and FLUTE 44.1 kHz, the others 22.05 kHz; the user, 2026-11-04: "in highest
 resolution we have"), 16-bit mono PCM, trimmed, looped, faded and levelled as the flash zone but never ADPCM-coded,
@@ -580,7 +580,7 @@ def card_zones(name):
 
 
 def card_files(out, names=None):
-    """SD card mode's sets as card files (tools/sd_zip.py): out/Optimist/Samples/<Set>/z<k>.wav, the zones in key
+    """SD card mode's sets as card files (tools/sd_zip.py): out/Samples/<Set>/z<k>.wav, the zones in key
     order, each from its source at the source's rate (card_zones; the user, 2026-11-04: "in highest resolution we
     have"). names: the sets (CARD_SETS when None) -> {set: [file names]}"""
     names = [n.strip().upper() for n in (names if names is not None else CARD_SETS) if n.strip()]
@@ -594,7 +594,7 @@ def card_files(out, names=None):
         zs = card_zones(name)
         if len(zs) > CARD_ZONES:
             raise SystemExit(f"gen_samples --card: {name} has {len(zs)} zones, a card set {CARD_ZONES} at most")
-        d = Path(out) / "Optimist" / "Samples" / card_set_dir(name)
+        d = Path(out) / "Samples" / card_set_dir(name)
         d.mkdir(parents=True, exist_ok=True)
         made[name] = []
         for k, (z, pcm) in enumerate(zs):

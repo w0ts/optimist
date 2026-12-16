@@ -300,9 +300,12 @@ async def sdcard_test():
                 z.writestr("Optimist/readme.txt", "readme")
                 z.writestr("Optimist/Presets/Factory/Analog/A/01 - init.ops", "OPPR")
                 for st in c.sets:
-                    z.writestr(f"Optimist/Samples/{Z.gen_set_dir(st)}/z0.wav", "RIFF " + st)
+                    z.writestr(f"Samples/{Z.gen_set_dir(st)}/z0.wav", "RIFF " + st)
             return Path(out)
         vols = [V.Volume(str(card), "OPTIMIST", "UUID-M", "msdos", 8 << 30, 4 << 30, True)]
+        import sd_apps
+        apps = sd_apps.latest
+        sd_apps.latest = lambda say=print: (None, {})    # (no network here; sd_apps_test.py has m-apps)
         saved = (Z.make, V.platform_volumes, M.SD_LAST, V.REPO, C.build_dir)
         Z.make, V.platform_volumes, M.SD_LAST = fake_make, (lambda: vols), (lambda: last)
         V.REPO = td / "a-repo"                           # (the temporary folder is no repo here)
@@ -353,9 +356,9 @@ async def sdcard_test():
                 await pilot.press("down", "enter")
                 ok = await wait_for(pilot, lambda: app.build_out.startswith("SD CARD OK"))
                 check("... confirmed: the card written, the user's project kept, remembered",
-                      ok and (card / "Optimist/Samples/Piano/z0.wav").read_bytes() == b"RIFF PIANO" and
+                      ok and (card / "Samples/Piano/z0.wav").read_bytes() == b"RIFF PIANO" and
                       (card / "Optimist/Projects/A/mine.opp").read_bytes() == b"my project" and
-                      not (card / "Optimist/Samples/Bass").exists() and "eject" in app.build_out and
+                      not (card / "Samples/Bass").exists() and "eject" in app.build_out and
                       V.load_last(last)[0]["uuid"] == "UUID-M" and not app.sd_busy)
                 await pilot.press("c")
                 await wait_for(pilot, lambda: type(app.screen).__name__ == "Pick")
@@ -396,6 +399,7 @@ async def sdcard_test():
                 check("... and no item says on the card there", not any("on the card" in label(app, k) for k in app.nodes))
         finally:
             Z.make, V.platform_volumes, M.SD_LAST, V.REPO, C.build_dir = saved
+            sd_apps.latest = apps
 
 
 async def main():

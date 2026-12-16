@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Sort sample folders by type for the SD card (docs/SD-CARD-DESIGN.md 8: Optimist/Samples/ is the user's).
+"""Sort sample folders by type for the SD card (docs/SD-CARD-DESIGN.md 8: /Samples/ is the user's).
 
 Reads any number of source folders (the originals are never touched), names each WAV's type from its path and name,
 and writes a card-ready copy under OUT:
@@ -15,7 +15,7 @@ and writes a card-ready copy under OUT:
 Each file is 16-bit mono 44.1 kHz (sox, repeatable dither): the streams read 16-bit and mix stereo to mono anyway
 (sd_stream.h sst_frame), and a mono file is half the card's bus. Folders capitalised, files lowercase (the user's
 ruling 2026-11-04). The FM-1's drum lanes open <their instrument's type folder> in PROJECT > SAMPLES
-(op_sdcard.c sdc_lane_follow): `make sdcard SAMPLES=LIB` copies them into the card's Optimist/Samples/.
+(op_sdcard.c sdc_lane_follow): `make sdcard SAMPLES=LIB` copies them into the card's /Samples/.
 
 A byte-identical source met twice (a pack copied to two places) is written once. OUT/sort-report.csv lists every
 source, its type and the file written, so a wrong guess can be fixed by a rule here and the tool run again.

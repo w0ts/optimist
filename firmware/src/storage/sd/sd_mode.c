@@ -287,7 +287,7 @@ static uint32_t sdm_sample_path(uint32_t k, char *out, uint32_t cap)
         return 0;
     if (sdx_find_hash(sdm_smp[k].hash, &sdx.rec) < 0)
         return 0;
-    return sdl_cat(out, sdl_cat(out, 0, cap, SDL_ROOT "/"), cap, sdx.rec.path) < cap ? sdl_len(out) : 0;
+    return sdl_path(out, cap, SDL_N, sdx.rec.path);
 }
 
 /* ref k (a part's preset, NPART the kit) from the file at path (from the card's root) of id */
@@ -298,7 +298,7 @@ static void sdm_ref_set(uint32_t k, const char *path, uint64_t id)
     memset(&sdm_ref[k], 0, sizeof sdm_ref[k]);
     sdm_ref[k].id = id;
     if (id)
-        sdl_cat(sdm_ref[k].hint, 0, sizeof sdm_ref[k].hint, path + SDX_SKIP);
+        sdl_cat(sdm_ref[k].hint, 0, sizeof sdm_ref[k].hint, sdl_rel(path));
     sdm_smp_dirty = 1;
 }
 /* the project's refs found again (sdm_poll, the index ready): each at its path, else by its id -> the refs moved */
@@ -306,7 +306,7 @@ static uint32_t sdm_ref_resolve(void)
 {
     static char p[SDX_PATH + 16];
     char a[30];
-    uint32_t k, dups = 0, moved = 0, n;
+    uint32_t k, dups = 0, moved = 0;
     int32_t no;
     const char *miss = 0, *twice = 0;
     a[0] = 0;
@@ -314,8 +314,7 @@ static uint32_t sdm_ref_resolve(void)
     for (k = 0; k < SDM_NREF; k++) {
         if (!sdm_ref[k].id)
             continue;
-        n = sdl_cat(p, 0, sizeof p, SDL_ROOT "/");
-        if (sdl_cat(p, n, sizeof p, sdm_ref[k].hint) < sizeof p && sdm_small_id(p) == sdm_ref[k].id)
+        if (sdl_path(p, sizeof p, SDL_N, sdm_ref[k].hint) && sdm_small_id(p) == sdm_ref[k].id)
             continue;                                /* (where it was) */
         no = sdx_open() == FR_OK ? sdx_find_id(sdm_ref[k].id, &sdx.rec, &dups) : -1;
         if (no < 0) {
@@ -901,7 +900,7 @@ static int sdm_open(uint32_t list, uint32_t view, const char *vname)
 }
 #if FELUCCA_SD_LANES
 /* a drum lane's type folder (the user, 2026-11-08: "scroll thru all the samples, per type, so that i can build my own kits";
- * the folders "kick, snare, hh, clp, etc."; tools/sd_sort_samples.py writes them): Optimist/Samples/<Type> by the lane's
+ * the folders "kick, snare, hh, clp, etc."; tools/sd_sort_samples.py writes them): /Samples/<Type> by the lane's
  * instrument, the first of the two that is on the card */
 static const char *const SDM_LANE_DIR[INST_N][2] = {
     [INST_KICK] = {"Kick", 0},       [INST_KICK2] = {"808", "Kick"},  [INST_SNARE] = {"Snare", 0},
@@ -1943,7 +1942,7 @@ static void sdm_do(uint32_t op, uint32_t k)
             return;
         }
         if (sdx_open() == FR_OK && f_stat(sdm.path, &fi) == FR_OK &&
-            (no = sdx_find_path(sdm.path + SDX_SKIP, &sdx.rec)) >= 0 &&
+            (no = sdx_find_path(sdl_rel(sdm.path), &sdx.rec)) >= 0 &&
             (sdx.rec.size != (uint32_t)fi.fsize || sdx.rec.stamp != ((uint32_t)fi.fdate << 16 | fi.ftime)))
             no = -1;                                 /* (changed since the last pass: hashed again now) */
         if (no < 0 && fi.fsize > SDM_HASH_NOW_MAX) { /* (a long file is hashed in the index's slices, never here: seconds
@@ -1957,7 +1956,7 @@ static void sdm_do(uint32_t op, uint32_t k)
         }
         if (no < 0) {                                /* (not indexed yet: hashed now) */
             r = sdm_was(sdx_note_written(sdm.path, sd_blk, sizeof sd_blk));
-            no = r == FR_OK ? sdx_find_path(sdm.path + SDX_SKIP, &sdx.rec) : -1;
+            no = r == FR_OK ? sdx_find_path(sdl_rel(sdm.path), &sdx.rec) : -1;
         }
         if (no < 0) {
             ui_message(r == FR_DENIED ? "SAMPLE INDEX FULL" : "NOT A SAMPLE");

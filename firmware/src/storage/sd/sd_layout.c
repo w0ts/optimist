@@ -4,20 +4,22 @@
  * (tests/sd_layout_test.c):
  *   /Optimist/                     the FM-1's; anything else on the card is left alone
  *     Projects/<name>/<name>.opp   a project (sd_save.c), Versions/ the earlier saves
- *     Samples/                     samples, in any sub-folders the user makes
  *     Kits/Factory/<L>/, Kits/User/<L>/   kits, banks of 16 (the zip's factory kits; the ones saved here)
  *     Presets/Factory/<Engine>/, Presets/User/<Engine>/   presets, a folder an engine (sd_names.h)
  *     Record/, Renders/            recordings, renders
  *     Backup/                      whole-device backups
  *     System/index.bin             the sample index (sd_index.c)
+ *   /Samples/                      samples, in any sub-folders the user makes (the user, 2026-12-16: at the card's root, not
+ *                                  in /Optimist; sdl_prepare moves a card's old Optimist/Samples there)
  * Names (the user, 2026-11-04): the folders the FM-1 makes capitalised, the files it names lowercase (a name typed on
  * the FM-1, upper case, is written lowercase: sdl_lower; a name read from the card is shown upper case: sdl_upper).
  * The names compare without case (sdl_cmp, sdl_ncmp, sdl_ends: ASCII), as FatFs looks them up: a name typed on the
  * FM-1 (BASS 1) finds its file (01 - bass 1.ops)
  *   sdl_prepare()            the folders made where missing (a fresh card, or one a computer emptied): FR_OK, or the
  *                            first error (FR_DENIED: a file where a folder must be)
- *   sdl_path(out, cap, folder, name)   "Optimist/<Folder>/<name>" (name 0: the folder): its length, 0 when it does not
- *                            fit cap
+ *   sdl_path(out, cap, folder, name)   "Optimist/<Folder>/<name>", "Samples/<name>" (name 0: the folder): its length, 0
+ *                            when it does not fit cap. Folder SDL_N: name is a record's path ("Presets/..", "Samples/..")
+ *   sdl_rel(path)            a card path as the records and projects hold it: without its "Optimist/"
  *   sdl_name_ok(name)        a name the FM-1 may give a file or folder: 1..SDL_NAME_MAX bytes of UTF-8, none of
  *                            / \ : * ? " < > | or control characters, not "." or "..", no trailing dot or space
  *   sdl_hidden(fi)           an entry the FM-1 never shows or indexes: hidden or system (FAT attributes), or a name
@@ -29,7 +31,7 @@
  *                            first cluster (0: none, or empty), what tells the two halves apart
  * A folder tree's files one by one (the sample index's pass, the browser's views across folders), depth first in
  * the folders' own order (stable while the card is unchanged), hidden entries skipped, SDW_DEPTH folders deep:
- *   sdw_open(w, root)        from the folder root ("Optimist/Samples"): FR_OK or FatFs' error
+ *   sdw_open(w, root)        from the folder root ("Samples"): FR_OK or FatFs' error
  *   sdw_next(w)              1: the next file, w->path its path, w->fi its entry; 0: no more; -1: an error (w->err);
  *                            a path that would not fit w->path is skipped (w->skipped counts them) */
 #ifndef IN_POOL
@@ -107,15 +109,23 @@ static uint32_t sdl_cat(char *out, uint32_t at, uint32_t cap, const char *s)   /
     return at;
 }
 
+static int sdl_is_smp(const char *rel) { return !sdl_ncmp(rel, "Samples/", 8); }   /* (a record's path) */
+
+static const char *sdl_rel(const char *path)
+{
+    return sdl_ncmp(path, SDL_ROOT "/", sizeof SDL_ROOT) ? path : path + sizeof SDL_ROOT;
+}
+
 static uint32_t sdl_path(char *out, uint32_t cap, uint32_t folder, const char *name)
 {
-    uint32_t n = sdl_cat(out, 0, cap, SDL_ROOT);
-    if (folder < SDL_N) {
-        n = sdl_cat(out, n, cap, "/");
+    uint32_t n = 0;
+    if (folder != SDL_SAMPLES && (folder < SDL_N || !name || !sdl_is_smp(name)))
+        n = sdl_cat(out, 0, cap, SDL_ROOT "/");
+    if (folder < SDL_N)
         n = sdl_cat(out, n, cap, SDL_DIR[folder]);
-    }
     if (name && *name) {
-        n = sdl_cat(out, n, cap, "/");
+        if (folder < SDL_N)
+            n = sdl_cat(out, n, cap, "/");
         n = sdl_cat(out, n, cap, name);
     }
     if (n >= cap) {
@@ -176,7 +186,9 @@ static FRESULT sdl_prepare(void)
 {
     char p[32];
     uint32_t i;
-    FRESULT r = sdl_mkdir(SDL_ROOT);
+    FRESULT r;
+    (void)f_rename(SDL_ROOT "/Samples", "Samples");  /* (a card of 0.6 or before; one with both keeps both, "Samples" read) */
+    r = sdl_mkdir(SDL_ROOT);
     for (i = 0; i < SDL_N + 4u && r == FR_OK; i++) {   /* the folders, then Presets/ and Kits/ Factory and User */
         if (!sdl_path(p, sizeof p, i < SDL_N ? i : i < SDL_N + 2u ? SDL_PRESETS : SDL_KITS,
                       i < SDL_N ? 0 : (i - SDL_N) % 2u ? SDL_USER : SDL_FACTORY))

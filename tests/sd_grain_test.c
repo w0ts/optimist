@@ -102,7 +102,7 @@ static void load_set(uint32_t k, const char *dir, uint32_t si0, uint32_t pre_ms)
     set_src[k] = si0;
     set_nz[k] = SMP_SETS[set_no[k]].nz;
     for (z = 0; z < set_nz[k]; z++) {
-        snprintf(from, sizeof from, "%s/Optimist/Samples/%s/z%u.wav", dir, set_dir(SETS[k]), z);
+        snprintf(from, sizeof from, "%s/Samples/%s/z%u.wav", dir, set_dir(SETS[k]), z);
         snprintf(to, sizeof to, "%.1s%uZ%u.WAV", SETS[k], pre_ms, z);
         CHECK(put_file(from, to), "%s written", to);
         src_used = (src_used + 3u) & ~3u;

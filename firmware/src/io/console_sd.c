@@ -19,7 +19,7 @@
  *                         the last reset: dry voices, notes with no ring, runs, blocks, KB/s, stalls, CRC retries,
  *                         errors, the longest run (the screen's longest wait for the card), the least lead a run began at
  *   sd stream reset       those counts from 0 (and the keys' ui gap: console keys)
- *   sd stream part P FILE part P's CARD sample (1..3): FILE from Optimist/ ("Samples/kick.wav", any case), by its hash in the
+ *   sd stream part P FILE part P's CARD sample (1..3): FILE from the index ("Samples/kick.wav", any case), by its hash in the
  *                         index (until the sample picker sets it); no FILE: none
  *   sd diag               first the clock: the one kept, what the mount's detection saw at each step, the CRC failures
  *                         and the run-time steps down since; then CMD0 and CMD8 by hand in every read mode, the bytes
