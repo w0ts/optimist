@@ -4,6 +4,16 @@
 #define P5_DSP_H
 #include <stdint.h>
 
+/* P5_TANH_SHARED: with the X0X 909 at its 1024-point tanh (the same curve, tanh(i / 128); two entries differ by a last bit)
+ * PROPHET reads the 909's table, 4 KB of flash less. Only where both float units see the build's switches (the release's
+ * o2_include) and PROPHET's tables are not in RAM */
+#if defined(__PI32V2__) && defined(FELUCCA_ENG_PROPHET) && defined(FELUCCA_DRUM_X909) && defined(FELUCCA_X0X_TANH)
+#if FELUCCA_ENG_PROPHET && FELUCCA_DRUM_X909 && FELUCCA_X0X_TANH == 1 && !(defined(FAST_RAM_prophet) && FAST_RAM_prophet)
+#define P5_TANH_SHARED 1
+extern const float x0x_tanh_tab[];     /* x0x_drum_tables.h (tools/gen_x0x_drums.py), x0x_drums.c's unit */
+#endif
+#endif
+
 /* what one block of a voice needs, worked out by eng_prophet.c from the part and the voice's modulation: integers only
  * (eng_prophet.c is in the integer unit; every float is p5_dsp.c's) */
 typedef struct {

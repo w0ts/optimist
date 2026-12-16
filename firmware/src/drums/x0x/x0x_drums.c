@@ -40,6 +40,10 @@
 #define FELUCCA_X0X_TANH 1             /* the saturators' tanh: 1 a 1024-point table, 2 a 256-point one (Optimist) */
 #endif
 #define X0X_TANH FELUCCA_X0X_TANH
+#include "../../engines/prophet/p5_dsp.h"
+#ifdef P5_TANH_SHARED
+#define X0X_TANH_LINK                  /* (p5_dsp.h: x0x_tanh_tab is PROPHET's P5_TANH too) */
+#endif
 #define DR_NZ_BLOCK 32                 /* drum909.h DR_NZ_BUF: the noise history and one block of X0X_BLK (below), not 256 */
 #if FELUCCA_DRUM_X909
 #include "drum909.c"

@@ -32,7 +32,11 @@ def main(out: Path) -> None:
              "#define P5_TAB                  /* (p5_dsp.c: PROPHET \"on, code in RAM\" puts them in RAM with its code) */",
              "#endif"]
     lines += arr("P5_TPT_G", tpt)
+    lines += ["#ifdef P5_TANH_SHARED           /* (p5_dsp.h: the X0X 909's table, the same curve) */",
+              "#define P5_TANH x0x_tanh_tab",
+              "#else"]
     lines += arr("P5_TANH", [math.tanh(i / 128) for i in range(1025)])
+    lines += ["#endif"]
     lines += arr("P5_EXP2", [2 ** (i / 512) for i in range(514)])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n")
