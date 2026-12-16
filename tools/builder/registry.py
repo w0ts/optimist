@@ -989,6 +989,18 @@ _add("USB_CONSOLE", "", "USB console (logs, diagnostics, reboot)", M, 360, defau
           "diagnostic commands (with Bluetooth audio, its btinq / btpage traces) and reboot. It runs over USB MIDI, as "
           "SysEx (tools/fm1_console.py --midi), so it works with USB audio too; without USB audio it is also a serial "
           "port next to USB MIDI (the USB port has three data endpoints: USB audio takes the two the serial port uses).")
+# the release's debug tools (the user, 2026-12-16: each one a builder item)
+_add("DEBUG_STATS", "FELUCCA_DEBUG_STATS", "Debug stats: the load, stacks and radios kept in flash", M, 460, default=1,
+     target_only=True, off_warning="no DEBUG STATS on SYSTEM > General",
+     desc="SYSTEM > General's DEBUG STATS: while it is on, a snapshot of the load, the late blocks, the stacks and the "
+          "radios goes to flash every 5 minutes, read over USB (fm1-base's tools/fm1_remote.py stats), for an FM-1 that "
+          "misbehaves only after hours of play. The release only.")
+_add("USB_TRACE", "FELUCCA_USB_TRACE", "USB trace: what USB MIDI sent, and when the computer stopped reading", M, 461,
+     default=0, target_only=True, experimental=True, tested="on the FM-1 (2026-12-16): read over USB and over the Wi-Fi",
+     desc="For a USB MIDI that goes silent while the FM-1 plays on: the last packets sent to the computer and the moment it "
+          "stopped taking them, read with fm1-base's tools/fm1_usbtrace.py over USB or, with Wi-Fi + Link, over the network "
+          "(UDP port 21929) while USB is silent. Anyone on the network can read it; acting on the port needs a key given "
+          "over USB only. The release only. Off by default.")
 _add("USB_AUDIO", "", "USB audio (4 stems in, stereo out)", M, 361, default=0,
      desc="4 stems in + stereo out (UAC1) next to USB MIDI; the stems are resampled to the computer's clock (cubic, "
           "after X0X 80b7d40), so a host passing the input live to an output does not drop out. Needs +12 KB pool "
