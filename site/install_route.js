@@ -150,13 +150,11 @@ export function loaderTakes(running, pkg, runningText = "", mbootPresent = null)
 }
 
 /** { method: "loader" | "download", why, softKey, keys, wantsMboot }: fm1_route.choose. mbootPresent: the firmware's word
-    (true: m-bootloader is there already, nothing to install; null: not known, as before). wantsMboot: download mode only for
+    (true: m-bootloader is there, of a version M-Flasher reads; null: not known). wantsMboot: download mode only for
     the build's m-bootloader, so the install that keeps the bootloader (the loader) is the other choice, as good */
 export function chooseRoute(running, pkg, bootloader = "keep", runningText = "", mbootPresent = null) {
-  const want = bootloader === "m-bootloader" && pkg.kind !== "mboot" && mbootPresent !== true;
-  let [takes, why] = loaderTakes(running, pkg, runningText, mbootPresent);
-  if (bootloader === "m-bootloader" && mbootPresent === true && pkg.kind !== "mboot")
-    why = "m-bootloader is on the FM-1 already (the firmware says so), kept; " + why;
+  const want = bootloader === "m-bootloader" && pkg.kind !== "mboot";
+  const [takes, why] = loaderTakes(running, pkg, runningText, mbootPresent);
   const softKey = SOFT_KEY_OK.has(running), keys = mbootPresent === true
     ? "hold REC while switching on (m-bootloader)" + (KEYS[running] ? "; or " + KEYS[running] : "") : KEYS[running] || "";
   if (!want && takes) return { method: "loader", why, softKey, keys, wantsMboot: false };
@@ -166,7 +164,7 @@ export function chooseRoute(running, pkg, bootloader = "keep", runningText = "",
 /** { choice, line }: the bootloader of this install (fm1_route.bootloader_choice). USB-MIDI first: the build's BOOTLOADER
     is keep whatever it says; m-bootloader only when asked for (installMboot: the page's own button), through download mode */
 export function bootloaderChoice(value, installMboot = false) {
-  if (installMboot) return { choice: "m-bootloader", line: "bootloader: m-bootloader (asked for): installed if the FM-1 does not have it yet, needs a full backup first, which M-Flasher makes on a computer" };
+  if (installMboot) return { choice: "m-bootloader", line: "bootloader: m-bootloader (asked for): installed if the FM-1 has none or an older one, needs a full backup first, which M-Flasher makes on a computer" };
   if (value === "m-bootloader") return { choice: "keep", line: "bootloader: keep (kept as it is; the m-bootloader button installs it, through download mode)" };
   if (value === "keep") return { choice: "keep", line: "bootloader: keep (from the build): not touched" };
   return { choice: "keep", line: "bootloader: keep (no build setting with this package): not touched" };
@@ -192,10 +190,15 @@ export function refusedStep(file = "PACKAGE.fwsc") {
     `then M-Flasher (${MFLASHER_URL}): Install firmware with ${file}, or on a computer python tools/fm1_install.py ${file} --route download.`;
 }
 
-/** the next step when the route is download mode: the words the page and the Mirror app show */
-export function nextStep(route, file = "PACKAGE.fwsc") {
+/** the next step when the route is download mode: the words the page and the Mirror app show. boot: m-bootloader's file on
+    this page, when it was asked for (route.wantsMboot): M-Flasher's window installs the one it carries, often an older one */
+export function nextStep(route, file = "PACKAGE.fwsc", boot = "") {
   const enter = route.softKey ? "the button below sends the FM-1 into download mode" + (route.keys ? ` (or: ${route.keys})` : "")
     : (route.keys ? route.keys : "hold REC while switching on, with m-bootloader installed (else the USB_KEY dongle)");
+  if (route.wantsMboot) return `m-bootloader needs the chip's download mode, which a browser cannot reach. On a computer with Optimist's ` +
+    `source: python tools/fm1_install.py ${file} --install-mboot (the firmware, then m-bootloader, a full backup first)` +
+    (boot ? `. Or M-Flasher (${MFLASHER_URL}) from a terminal, the bootloader alone, the firmware kept: m-flasher bootloader --file ${boot}` : "") +
+    `. Download mode: ${enter}.`;
   return `This install needs the chip's download mode (${route.why}), which a browser cannot reach. On a computer, run ` +
     `python tools/fm1_install.py ${file} (a full backup first), or M-Flasher (${MFLASHER_URL}): Install firmware, with ` +
     `"Also erase settings and Bluetooth pairings" unticked for Optimist to Optimist. Download mode: ${enter}.`;

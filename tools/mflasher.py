@@ -65,12 +65,13 @@ OS_LABEL = {"Darwin": "macOS", "Windows": "Windows", "Linux": "Linux"}
 INSIDE = {"dmg": "M-Flasher.app/Contents/MacOS/M-Flasher", "zip": "M-Flasher.exe", "tar.gz": "m-flasher/m-flasher"}
 ASSETS = {(SYSTEMS[f["os"]], f["arch"]): (f["name"], f["sha256"], INSIDE[f["kind"]])
           for f in RELEASE_FILES if f["kind"] in INSIDE}
-# m-bootloader: Julius's own v3.0 release, as he built it (its SHA256SUMS). 2.0 on has MIDI mode, 2.2 backs up and runs RAM
-# apps over MIDI, 2.3 opens MIDI mode by itself when the firmware cannot start, 2.4 drops the menu's Wipe user data (docs/INSTALL-PATHS.md), 3.0 is the same bootloader rewritten in Rust. M-Flasher 0.9.2 bundles 2.2:
+# m-bootloader: Julius's own v3.1 release, as he built it (its SHA256SUMS). 2.0 on has MIDI mode, 2.2 backs up and runs RAM
+# apps over MIDI, 2.3 opens MIDI mode by itself when the firmware cannot start, 2.4 drops the menu's Wipe user data (docs/INSTALL-PATHS.md), 3.0 is the same bootloader rewritten in Rust,
+# 3.1 shows the SD CARD item with cards 3.0 lost at power-on. M-Flasher 0.9.2 bundles 2.2:
 # installers pass --file, so the file is the one pinned here.
-MBOOT_RELEASE = {"version": "3.0", "commit": "cd3eecfba1e15511576d94877f7abb7780cced60",
-                 "fm1-uboot.boot": "ea52dcec2658904c26fb3c9204dfa9437f094fbce341e0184af583954151e02d",
-                 "fm1-uboot.fwsc": "33fb857c691830f78039f58578d3eee10828138a646906601e20f7c87bc0656e"}
+MBOOT_RELEASE = {"version": "3.1", "commit": "f71b87f2ff37ac857344f54b6c887e8ac5827985",
+                 "fm1-uboot.boot": "9e6dd8b83c0f258e1533bea9a39bf1226a6ff4315bb4b4c730df89f6e3a33393",
+                 "fm1-uboot.fwsc": "7918dd5a7df215232884c4a6afcc32ea48f0779fc4198520f02ca89da0916ded"}
 MBOOT_DIR = ROOT / "site" / "fm1base" / "m-bootloader"
 MBOOT_BOOT = MBOOT_DIR / f"fm1-uboot-{MBOOT_RELEASE['version']}.boot"
 MBOOT_COPIES = {MBOOT_BOOT: "fm1-uboot.boot",

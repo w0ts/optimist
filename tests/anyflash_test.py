@@ -94,7 +94,7 @@ def detection():
     v15 = (ROOT / "site" / "stock" / "FM-1_015.fwsc").read_bytes()
     info = R.package_kind(v15, FI.flash_size(FI.logical_image(v15)))
     ok(info.kind == R.P_V15 and info.flash_len == 0x93000, "package: M-VAVE's V15 by its SHA-256 (site/stock)")
-    mb = (ROOT / "site" / "fm1base" / "m-bootloader" / "fm1-uboot-3.0.fwsc").read_bytes()
+    mb = (ROOT / "site" / "fm1base" / "m-bootloader" / "fm1-uboot-3.1.fwsc").read_bytes()
     info = R.package_kind(mb, FI.flash_size(FI.logical_image(mb)))
     ok(info.kind == R.P_MBOOT and info.flash_len is None, "package: m-bootloader's installer FM-1_099 (no flash.bin)")
     kinds = {}
@@ -133,8 +133,8 @@ def chooser():
     r = R.choose(R.SLOOP, pk(R.P_FM1BASE))
     ok(not r.soft_key and "OCT- + OCT+ held 5 s" in r.enter, "SLOOP: no known soft key, its key combo named")
     r = R.choose(R.NONE, pk(R.P_OPTIMIST), R.MBOOT, True)
-    ok("REC while switching on" in r.enter and not any("m-bootloader into" in s for s in r.steps),
-       "m-bootloader present: its REC key named, not installed again")
+    ok("REC while switching on" in r.enter and any("or an older one" in s for s in r.steps),
+       "m-bootloader present, asked for: its REC key named, an older one updated")
     r = R.choose(R.OPTIMIST, pk(R.P_OPTIMIST), R.MBOOT, None)
     ok(r.install_mboot and any("m-bootloader into the boot area" in s for s in r.steps), "BOOTLOADER m-bootloader: installed once, in the steps")
     # the display and the KEEP-only override
@@ -688,7 +688,7 @@ def boot_word():
     const = {n: bytes(int(x, 16) for x in _re.findall(r"0x([0-9a-f]{2})", body))
              for n, body in _re.findall(r"(BOOTID_\w+)\[16\] = \{([^}]*)\}", text)}
     _, _, v15 = AF.load(ROOT / "site" / "stock" / "FM-1_015.fwsc")
-    boot = (ROOT / "site" / "fm1base" / "m-bootloader" / "fm1-uboot-3.0.boot").read_bytes()
+    boot = (ROOT / "site" / "fm1base" / "m-bootloader" / "fm1-uboot-3.1.boot").read_bytes()
     ok(const["BOOTID_STOCK_HEAD"] == v15[0xA0:0xB0], "bootid.h: the stock head is V15's flash.bin at 0xA0, as stored")
     ok(const["BOOTID_MBOOT_TAG"] == enc_ffff(boot[16:16 + 0x50])[0x40:0x50] and boot[0x50:0x58] == b"AC79BLID",
        "bootid.h: m-bootloader's tag is its container's payload +0x40 ciphered from the payload's start")
@@ -707,10 +707,10 @@ def boot_word():
     # -- the routes with it
     own, rel, v15p = R.sample_package(R.P_OPTIMIST), R.sample_package(R.P_FM1BASE), R.sample_package(R.P_V15)
     r = R.choose(R.OPTIMIST, own, R.MBOOT, True)
-    ok(r.method == "loader" and not r.install_mboot and "already" in r.why,
-       "m-bootloader there, asked for: the USB-MIDI update, nothing to install")
+    ok(r.method == "download" and r.install_mboot and R.choose(R.OPTIMIST, own, R.KEEP, True).method == "loader",
+       "m-bootloader there, asked for: download mode (M-Flasher reads its version); not asked for: the USB-MIDI update")
     r = R.choose(R.FM1BASE, rel, R.MBOOT, True, "FM-1_7900")
-    ok(r.method == "loader", "... the release over the release (fm1-base's updater) the same")
+    ok(r.method == "download" and r.install_mboot, "... the release over the release (fm1-base's updater) the same")
     r = R.choose(R.OPTIMIST, own, R.MBOOT, False)
     ok(r.method == "download" and r.install_mboot and any("m-bootloader" in s for s in r.steps),
        "M-VAVE's bootloader there, m-bootloader asked for (explicit): download mode with its step")

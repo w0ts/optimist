@@ -95,7 +95,7 @@ BUILDER_FILES = ("index.html", "app.html", "logic.js", "ui.js", "builder.js", "c
 INSTALLER_IMPORTS = re.compile(r'^import \{[^}]*\} from "\.\./(?:fm1base/)?(?:fm1ota|fm1pkg|fm1ota_optimist|install_route)\.js";\n', re.M)
 # fm-1-base's three files (site/fm1base/, MPL-2.0, unchanged), then Optimist's extras: the order they are inlined in
 LIB_FILES = ("fm1base/fm1pkg.js", "fm1base/fm1ports.js", "fm1base/fm1ota.js", "fm1ota_optimist.js", "install_route.js")
-MBOOT_VERSION = "3.0"                              # site/fm1base/m-bootloader/fm1-uboot-X.Y.fwsc (MIT): the installer's extra choice
+MBOOT_VERSION = "3.1"                              # site/fm1base/m-bootloader/fm1-uboot-X.Y.fwsc (MIT): the installer's extra choice
 MBOOT_NAME = f"m-bootloader-{MBOOT_VERSION}.fwsc"
 CSS_MARK = "const BUNDLED_CSS = null;"
 
@@ -553,6 +553,9 @@ def main(version, out, flavours=None, releases=None, sims=None):
     files.append((stock, STOCK_NAME))
     boot = HERE / "fm1base" / "m-bootloader" / f"fm1-uboot-{MBOOT_VERSION}.fwsc"   # m-bootloader (MIT): offered after the firmware
     files.append((boot, MBOOT_NAME))
+    boot_file = boot.with_suffix(".boot")               # (M-Flasher's: m-flasher bootloader --file)
+    boot_file_name = MBOOT_NAME.replace(".fwsc", ".boot")
+    files.append((boot_file, boot_file_name))
     files.append((HERE / "fm1base" / "m-bootloader" / "LICENSE", "m-bootloader-LICENSE.txt"))
     sim_list = []
     for x in sims:                                      # (a simulator alone: no firmware to install from it)
@@ -562,7 +565,9 @@ def main(version, out, flavours=None, releases=None, sims=None):
     site = {"version": version, "source": source_ref(), "packages": packages, "sims": sim_list,
             "repo": os.environ.get("GITHUB_REPOSITORY") or "w0ts/optimist",     # (the cloud builds' list: installer.js)
             "stock": {"pkg": "../../firmware/" + STOCK_NAME, "sha256": stock_sha},
-            "boot": {"pkg": "../../firmware/" + MBOOT_NAME, "version": MBOOT_VERSION, "sha256": hashlib.sha256(boot.read_bytes()).hexdigest()}}
+            "boot": {"pkg": "../../firmware/" + MBOOT_NAME, "version": MBOOT_VERSION, "sha256": hashlib.sha256(boot.read_bytes()).hexdigest(),
+                     "file": {"url": "../../firmware/" + boot_file_name, "name": boot_file_name,
+                              "sha256": hashlib.sha256(boot_file.read_bytes()).hexdigest()}}}
     site["mflasher"] = mflasher_release()
     latest = latest_of(releases)
     if latest:                                          # (the builder's and the simulator's default: builder.js, sim.js)

@@ -90,8 +90,9 @@ class Plan:
 
     @property
     def wants_mboot(self):
-        """installing m-bootloader was asked for (--install-mboot) and the FM-1 does not say it has it already"""
-        return self.install_mboot and self.boot != "mboot"
+        """installing or updating m-bootloader was asked for (--install-mboot); one as new as ours is kept (fm1_anyflash.py
+        needs_mboot: its version is known once M-Flasher has read the flash)"""
+        return self.install_mboot
 
     def lines(self):
         """the confirmation: about four lines (what, from where, onto what, which way); the route's steps only for

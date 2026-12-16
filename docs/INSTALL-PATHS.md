@@ -35,9 +35,11 @@ submodule with cargo instead. The installers also take `M_FLASHER=/path/to/m-fla
 `m-flasher` on the PATH. Why the release rather than a build: it is the build its author tested on each system
 (macOS's root helper, Windows' SCSI pass-through, Linux's udev rule come with it), and it needs no Rust toolchain.
 
-**The bundled m-bootloader.** `site/fm1base/m-bootloader/fm1-uboot-2.4.boot` and `.fwsc` are the files of his v2.4 release, unchanged:
-`tools/mflasher.py` pins their SHA-256 and the test checks them against it. M-Flasher 0.9.2 bundles the same version, but
-the installers pass it `--file` with this one.
+**The bundled m-bootloader.** `site/fm1base/m-bootloader/fm1-uboot-3.1.boot` and `.fwsc` are the files of his v3.1 release, unchanged:
+`tools/mflasher.py` pins their SHA-256 and the test checks them against it. M-Flasher 0.9.2 bundles 2.2, so
+the installers pass it `--file` with this one, and the web page offers the file. Installed on an FM-1 over 3.0 this way
+(2026-12-16). An m-bootloader already there is updated the same way when asked for (`--install-mboot`, the builder's
+entry, the page's tick): the firmware says that it is there, M-Flasher reads its version, and one as new is kept.
 
 On macOS M-Flasher asks for an administrator's password (only root may take a USB disk from macOS's driver); on Linux
 its udev rule and `sg` module (its README); on Windows an administrator prompt. The dialog comes once per M-Flasher

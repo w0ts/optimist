@@ -222,8 +222,8 @@ def bootloader_choice(build_value: str | None, install_mboot: bool = False) -> t
     midi"): the build's BOOTLOADER=1 means keep what is there; m-bootloader is installed only when asked for
     explicitly (--install-mboot, the builder's entry, the web button, the app's option), through download mode"""
     if install_mboot:
-        return MBOOT, ("bootloader: m-bootloader (--install-mboot, asked for): installed if the FM-1 does not have it "
-                       "yet, through download mode, after a full backup and your yes")
+        return MBOOT, ("bootloader: m-bootloader (--install-mboot, asked for): installed if the FM-1 has none or an "
+                       "older one, through download mode, after a full backup and your yes")
     if build_value == MBOOT:
         return KEEP, "bootloader: keep (kept as it is; --install-mboot installs m-bootloader, through download mode)"
     if build_value == KEEP:
@@ -308,10 +308,8 @@ def choose(running: str, pkg: PackageInfo, bootloader: str = KEEP, mboot_present
     soft, keys = entry_for(running, mboot_present)
     enter = ("the installer sends the soft key over USB-MIDI" + (f" (or: {keys})" if keys != "-" else "")) if soft \
         else f"by hand: {keys}"
-    want = bootloader == MBOOT and pkg.kind != P_MBOOT and mboot_present is not True
+    want = bootloader == MBOOT and pkg.kind != P_MBOOT   # (there already: the firmware does not say its version, M-Flasher does)
     takes, why = loader_takes(running, pkg, running_text, mboot_present)
-    if bootloader == MBOOT and mboot_present is True and pkg.kind != P_MBOOT:
-        why = "m-bootloader is on the FM-1 already (the firmware says so), kept; " + why
     if not want and takes:
         return Route("loader", why, steps=("the running firmware checks the package and starts its update loader",
                                            "the loader writes the firmware area; the FM-1 restarts",
@@ -327,7 +325,7 @@ def choose(running: str, pkg: PackageInfo, bootloader: str = KEEP, mboot_present
                   "M-Flasher saves another backup, writes and verifies every sector, stops on a mismatch; the FM-1 "
                   "restarts" + (" after m-bootloader" if want else "")]
         if want:
-            steps.append("m-bootloader into the boot area only (if the FM-1 does not have it), asked with the firmware")
+            steps.append("m-bootloader into the boot area only (if the FM-1 has none, or an older one), asked with the firmware")
     route = Route("download", reason, enter, soft, want or pkg.kind == P_MBOOT, tuple(steps), pkg.kind != P_MBOOT)
     n = len(unit_runs(route))
     return Route(route.method, route.why, route.enter, route.soft_key, route.install_mboot,

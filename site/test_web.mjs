@@ -3974,7 +3974,7 @@ e = list(L.known_ends()); print(json.dumps({f"{o}/{n}": L.switch_warning(None if
 }
 {
   /* the running Optimist's word on its bootloader (INFO tag 0x68; tools/fm1_route.py boot_of_info): asked over the link the
-     identity came on, Optimist's identities only; the route then skips download mode when m-bootloader is there already */
+     identity came on, Optimist's identities only; m-bootloader asked for is download mode with either bootloader there (an older one is updated) */
   const IR = await import("./install_route.js");
   const reply = (w) => [0xF0, 0x7D, 0x46, 0x4C, 1, ...Buffer.from("FELUCCA 0.2"), 0x66, 2, 0x61, 0x62, ...(w ? [0x68, 5 + w.length, ...Buffer.from("boot=" + w)] : []), 0xF7];
   ok(IR.bootOfInfo(reply("mboot")) === "mboot" && IR.bootOfInfo(reply("stock")) === "stock" && IR.bootOfInfo(reply("unknown")) === "unknown"
@@ -3985,8 +3985,11 @@ e = list(L.known_ends()); print(json.dumps({f"{o}/{n}": L.switch_warning(None if
      && await IR.askBoot(c, "FM-1_700", 50) === null, "install: an Optimist is asked (another firmware is not); an older Optimist: no word");
   const own = { kind: "optimist", flashLen: 0x93000, ownLoader: true };
   const there = IR.chooseRoute("optimist", own, "m-bootloader", "", IR.mbootPresentOf("mboot")), stock = IR.chooseRoute("optimist", own, "m-bootloader", "", IR.mbootPresentOf("stock"));
-  ok(there.method === "loader" && stock.method === "download" && stock.wantsMboot && IR.chooseRoute("optimist", own, "keep", "", false).method === "loader",
-     "install: m-bootloader there: the update; M-VAVE's there: download mode, with the keep-the-bootloader update offered beside it");
+  ok(there.method === "download" && there.wantsMboot && stock.method === "download" && stock.wantsMboot && IR.chooseRoute("optimist", own, "keep", "", false).method === "loader",
+     "install: m-bootloader asked for, one there or M-VAVE's: download mode, with the keep-the-bootloader update offered beside it");
+  const said = IR.nextStep(there, "p.fwsc", "m-bootloader-9.9.boot"), plain = IR.nextStep({ ...there, wantsMboot: false }, "p.fwsc", "m-bootloader-9.9.boot");
+  ok(/p\.fwsc --install-mboot/.test(said) && /bootloader --file m-bootloader-9\.9\.boot/.test(said) && !/--install-mboot|--file/.test(plain),
+     "install: m-bootloader asked for: the steps install it, from the page's own file; else they do not name it");
   ok(IR.bootloaderChoice("m-bootloader", false).choice === "keep" && IR.bootloaderChoice("m-bootloader", true).choice === "m-bootloader"
      && IR.chooseRoute("optimist", own, IR.bootloaderChoice("m-bootloader", false).choice, "FM-1_700", null).method === "loader"
      && IR.chooseRoute("optimist", own, IR.bootloaderChoice("m-bootloader", false).choice, "FM-1_700", IR.mbootPresentOf("stock")).method === "loader",

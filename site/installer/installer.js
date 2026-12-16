@@ -115,11 +115,12 @@ export const TEXT = {
   pickHead: "{n} FM-1s found. Choose one:", pickNeed: "Choose which FM-1 to use first.",
   portNone: "No FM-1 answered on {port}.", portOk: "Found {id} on {port}. This browser remembers it. Press the button again.",
   /* m-bootloader: the build's BOOTLOADER, shown; the page never writes it (its full backup first is M-Flasher's) */
-  bootOpt: "Install m-bootloader instead (download mode on a computer, a full backup first). Off: the firmware goes over USB-MIDI and the bootloader stays.",
+  bootOpt: "Install m-bootloader{v} (download mode on a computer, a full backup first). Off: the firmware goes over USB-MIDI and the bootloader stays.",
   bootWhy: "An open bootloader by Julius Vitkauskas (MIT): REC while switching on for download mode, PLAY for a recovery menu. It is installed with a full backup of the flash first, which only M-Flasher on a computer makes: this page installs the firmware over USB-MIDI and keeps the bootloader.",
   bootLater: " m-bootloader was not installed: on a computer, python tools/fm1_install.py with this package, or M-Flasher's Install m-bootloader (a full backup first).",
   mfTitle: "M-Flasher {v} for {os} (MIT, Julius Vitkauskas), checked by its SHA-256 after you download it: ", mfSha: "SHA-256 ", mfOther: "Other systems and all files", mfMobile: "This switch needs a computer: M-Flasher for macOS, Windows or Linux. ", mfNone: "M-Flasher: ",
-  keepBoot: "Install over USB-MIDI instead, keeping this bootloader", savePkg: "Save {f} (for M-Flasher)",
+  bootUpdate: "Update m-bootloader{v}, if yours is older (download mode on a computer, a full backup first). Off: the firmware goes over USB-MIDI and the bootloader stays.",
+  saveBoot: "Save {f}", keepBoot: "Install over USB-MIDI instead, keeping this bootloader", savePkg: "Save {f} (for M-Flasher)",
   needsDownload: "Not installed. ", softKey: "Switch the FM-1 to download mode (for M-Flasher on this computer)", softSent: "Sent: the FM-1 restarts in download mode (its screen stays as it was). Switch it off and on to leave it.",
   /* step 4 */
   r1h: "The install stopped halfway", r1: "The FM-1 stays in update mode. Press Install again: it finishes.",
@@ -438,7 +439,8 @@ export function mountInstaller(container, opts = {}) {
   /* ---- 3 Install */
   el.boot = h("input.oi-boot", { type: "checkbox", id: "oi-boot", checked: false, onchange: () => render() });
   el.bootLine = h("p.oi-bootline.dim", {}, "");
-  el.bootOpt = h("div.oi-bootopt", { hidden: true }, h("label", { for: "oi-boot" }, el.boot, " ", TEXT.bootOpt), h("p.dim", {}, TEXT.bootWhy));
+  el.bootText = h("span.oi-boottext", {}, "");
+  el.bootOpt = h("div.oi-bootopt", { hidden: true }, h("label", { for: "oi-boot" }, el.boot, " ", el.bootText), h("p.dim", {}, TEXT.bootWhy));
   el.bootRow = h("div.oi-bootrow", {}, el.bootLine, el.bootOpt);
   el.soft = h("button.quiet.sm.oi-softkey", { type: "button", hidden: true, onclick: () => sendSoftKey() }, TEXT.softKey);
   el.go = h("button.big.oi-go", { type: "button", disabled: true, onclick: () => install() }, TEXT.install);
@@ -615,7 +617,9 @@ export function mountInstaller(container, opts = {}) {
     el.stockWarn.hidden = !(p && p.stock);
     const bv = p && !p.stock ? p.bootloader : null;                    /* (the build's BOOTLOADER, null: no setting) */
     el.bootRow.hidden = !p || !!p.stock;                                /* (never on the return to the official firmware) */
-    el.bootOpt.hidden = st.bootWord === "mboot";                        /* (explicit: only the button installs m-bootloader) */
+    el.bootOpt.hidden = false;                                          /* (explicit: only the tick installs or updates m-bootloader) */
+    const bootV = opts.boot && opts.boot.version ? opts.boot.version : "";
+    el.bootText.textContent = st.bootWord === "mboot" ? TEXT.bootUpdate.replace("{v}", bootV && " to " + bootV) : TEXT.bootOpt.replace("{v}", bootV && " " + bootV);
     el.bootLine.textContent = p ? bootloaderChoice(bv, el.boot.checked).line +
       ({ mboot: ". The FM-1 has m-bootloader already (it says so).", stock: ". The FM-1 has M-VAVE's bootloader (it says so)." }[st.bootWord] || "") : "";
     el.boot.disabled = st.busy;
@@ -933,7 +937,9 @@ export function mountInstaller(container, opts = {}) {
     const keep = route.wantsMboot ? h("button.quiet.sm.oi-keepboot", { type: "button", onclick: () => { el.boot.checked = false; render(); install(); } }, TEXT.keepBoot) : null;
     /* (a package this page fetched: saved here for M-Flasher; a file the user chose is on the computer already) */
     const save = pkg.raw && pkg.file ? h("button.quiet.sm.oi-save", { type: "button", onclick: () => savePackage(pkg) }, TEXT.savePkg.replace("{f}", pkg.file)) : null;
-    el.err.replaceChildren(h("p", {}, TEXT.needsDownload + nextStep(route, pkg.file || "PACKAGE.fwsc")), ...(save ? [save] : []), ...(keep ? [keep] : []), mf, ...(route.softKey ? [el.soft] : []));
+    const bf = route.wantsMboot && opts.boot && opts.boot.file ? opts.boot.file : null;   /* (the bootloader M-Flasher writes with --file) */
+    const bootSave = bf ? h("p", {}, h("a.oi-savebootfile", { href: bf.url, download: bf.name }, TEXT.saveBoot.replace("{f}", bf.name)), " ", TEXT.mfSha, h("code", {}, bf.sha256)) : null;
+    el.err.replaceChildren(h("p", {}, TEXT.needsDownload + nextStep(route, pkg.file || "PACKAGE.fwsc", bf ? bf.name : "")), ...(bootSave ? [bootSave] : []), ...(save ? [save] : []), ...(keep ? [keep] : []), mf, ...(route.softKey ? [el.soft] : []));
     mflasherLinks(mf);
     el.soft.hidden = !route.softKey;
     el.err.hidden = false;
