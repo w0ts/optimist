@@ -1423,8 +1423,8 @@ _add("BOOTLOADER", "", "bootloader: keep it, or install m-bootloader", Y, 443, d
           "while switching on for the chip's download mode, PLAY for a recovery menu, even when a firmware does not "
           "start; it stays through firmware updates. The installers (make flash, the builder's f, "
           "tools/fm1_install.py) use USB-MIDI whenever the running firmware takes the package and leave the bootloader "
-          "as it is, whatever this says; they install m-bootloader only when asked (--install-mboot, the builder's "
-          "entry, the web button), through download mode with M-Flasher, after a full flash backup and your yes. "
+          "as it is, whatever this says; they install m-bootloader, or update an older one, only when asked "
+          "(--install-mboot, the builder's entry, the web page's tick), through download mode with M-Flasher, after a full flash backup and your yes. "
           "Nothing in the firmware changes.")
 # (bit 57, SIMD, withdrawn 2026-10-12: the packed 16-bit forms compute something else on the real FM-1 than the emulator
 #  assumes, a build with them crackles; the code stays (hal/fm1_simd.h, FELUCCA_SIMD default 0, the boot probe
