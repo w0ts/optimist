@@ -27,16 +27,16 @@ import repo_root
 import shared
 
 ROOT = Path(__file__).resolve().parents[1]
-# pi32v2-llvm 23.1.8-1 (580601ce, pi32v2-isa 058b89bb): Julius's release packages made into drop-ins (BUILDING.md "The
+# pi32v2-llvm 23.1.8-3 (2b707a37, pi32v2-isa 058b89bb): Julius's release packages made into drop-ins (BUILDING.md "The
 # compiler") and kept as release assets of this repository (Apache-2.0 with LLVM exceptions, MIT-0: the licences inside)
-LLVM_VERSION = "23.1.8-1"
+LLVM_VERSION = "23.1.8-3"
 LLVM_RELEASE_URL = f"https://github.com/w0ts/optimist/releases/download/toolchain-pi32v2-llvm-{LLVM_VERSION}"
 # (system, machine) -> (asset, SHA-256, size in MB); the archive's one top directory is pi32v2-llvm-dropin-<version>
 LLVM_ASSETS = {
     ("linux", "x86_64"): (f"pi32v2-llvm-dropin-{LLVM_VERSION}.tar.xz",
-                          "c77430675854274b1a7689ac3fd1af5d583ea1ee5230744df570a0fb4647474f", 72),
+                          "b5f8be82bfa8c1836350c82ed92f5b9cd2920b6a5016e3e02d4aaf0265f92700", 72),
     ("darwin", "arm64"): (f"pi32v2-llvm-dropin-{LLVM_VERSION}-macos-arm64.tar.xz",
-                          "5d9ffb33245c2e91d6360965699ba60d7068f92e224ba3a5f9a05abcacbc3535", 38),
+                          "43ba66830af5dc96602c09d66b177f91b98447549fc19d6c07850706cd7def62", 38),
 }
 SDK_TAG = "AC79NN_SDK_V1.2.1_2023-12-13"
 SDK_URL = f"https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK/raw/{SDK_TAG}/cpu/wl82/tools"

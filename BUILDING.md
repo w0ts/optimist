@@ -172,11 +172,11 @@ splits back into the two archives pi32v2-isa's `make_dropin.sh` takes, then runs
 the Linux one on Linux):
 
 ```
-gh release download pi32v2-23.1.8-1 -R jvitkauskas/pi32v2-llvm -p 'pi32v2-llvm-23.1.8-1-linux-x64.tar.xz' -p SHA256SUMS
-sha256sum -c SHA256SUMS --ignore-missing && mkdir pkg && tar -xJf pi32v2-llvm-23.1.8-1-linux-x64.tar.xz -C pkg
+gh release download pi32v2-23.1.8-3 -R jvitkauskas/pi32v2-llvm -p 'pi32v2-llvm-23.1.8-3-linux-x64.tar.xz' -p SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing && mkdir pkg && tar -xJf pi32v2-llvm-23.1.8-3-linux-x64.tar.xz -C pkg
 git clone https://github.com/jvitkauskas/pi32v2-isa ISA && git -C ISA checkout 058b89bb   # (the release's VERSION names it)
-sh tools/make_dropin_from_release.sh pkg/pi32v2-llvm-23.1.8-1-linux-x64 ISA pi32v2-llvm-dropin-23.1.8-1
-tar -cJf pi32v2-llvm-dropin-23.1.8-1.tar.xz pi32v2-llvm-dropin-23.1.8-1       # macOS: COPYFILE_DISABLE=1, --no-xattrs
+sh tools/make_dropin_from_release.sh pkg/pi32v2-llvm-23.1.8-3-linux-x64 ISA pi32v2-llvm-dropin-23.1.8-3
+tar -cJf pi32v2-llvm-dropin-23.1.8-3.tar.xz pi32v2-llvm-dropin-23.1.8-3       # macOS: COPYFILE_DISABLE=1, --no-xattrs
 ```
 
 The licences (LLVM's, pi32v2-isa's) and the package's `VERSION` go into the drop-in. Licences: Apache-2.0 WITH
