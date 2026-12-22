@@ -28,7 +28,8 @@ def expected_room(cfg, costs):
     sav = C.savings_of(cfg, costs)
     order = [k for k, v in sav.items() if k != "BLE" and R.ITEMS[k].parent != "BLE" and over and   # (nor BLE's own options)
              all(v[r] >= n for r, n in over.items()) and
-             not C.validate(dict(cfg, **{k: off_value(k)}))[0]]
+             not C.validate(dict(cfg, **{k: off_value(k)}))[0] and
+             not C.over_any(dict(cfg, **{k: off_value(k)}), costs)]          # (and the build fits without it)
     order.sort(key=lambda k: (not k.startswith("SET_"), sav[k]["flash"], k))
     chosen = (DEFAULT if DEFAULT in order else order[0]) if order else None
     return over, order, chosen

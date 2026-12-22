@@ -68,8 +68,8 @@ def _need(cfg, costs):
 
 
 def candidates(cfg, costs, over):
-    """-> [(key, {region: freed})] items built in cfg whose removal alone covers the overflow `over`, sample sets
-    first (smallest first), then the other items, smallest first; BLE itself, its own options (BLE_BOND, BLE_CENTRAL:
+    """-> [(key, {region: freed})] items built in cfg whose removal alone covers the overflow `over` and makes it fit,
+    sample sets first (smallest first), then the other items, smallest first; BLE itself, its own options (BLE_BOND, BLE_CENTRAL:
     what was asked for with it, 2026-10-19: x0x-drums + a BLE option had that option removed to make room for BLE)
     and anything that would make the configuration invalid are left out"""
     sav = C.savings_of(cfg, costs)
@@ -77,8 +77,9 @@ def candidates(cfg, costs, over):
     for k, s in sav.items():
         if k == TRIGGER or R.ITEMS[k].parent == TRIGGER or any(s[r] < o for r, o in over.items()):
             continue
-        if C.validate(dict(cfg, **{k: _off_value(k)}))[0]:
-            continue
+        without = dict(cfg, **{k: _off_value(k)})
+        if C.validate(without)[0] or C.over_any(without, costs):    # (it must fit then: near the limit the sum of the
+            continue                                                # savings can cover it and the estimate still be over)
         out.append((k, s))
     return sorted(out, key=lambda e: (not e[0].startswith("SET_"), e[1]["flash"], e[0]))
 
