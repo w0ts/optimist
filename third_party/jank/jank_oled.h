@@ -264,6 +264,8 @@ void jo_input_up(struct jo_input *in, struct jo_ui *ui, enum jo_btn b, uint32_t 
 void jo_input_tick(struct jo_input *in, struct jo_ui *ui, uint32_t now, const struct jo_host *h);
 /* the screen is dark: SCREEN OFF's time without a button (SETUP keeps it on) */
 int jo_asleep(const struct jo_input *in, const struct jo_ctx *c, uint32_t now);
+/* SCREEN OFF's time in ms (0: NEVER) */
+uint32_t jo_sleep_ms(const struct jo_ctx *c);
 /* HOME and not SETUP: where NO / YES act on release and the combos work */
 int jo_on_home(const struct jo_ui *ui, const struct jo_ctx *c);
 #endif

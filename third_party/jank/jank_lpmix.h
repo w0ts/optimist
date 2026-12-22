@@ -44,6 +44,8 @@
 #define JLMX_COLOR_MUTED 23u           /* GREEN_THIRD */
 #define JLMX_COLOR_SOLO 45u            /* BLUE */
 #define JLMX_COLOR_NOSOLO 47u          /* BLUE_THIRD */
+#define JLMX_COLOR_SOLO_CUE 48u        /* PURPLE: a solo pad that cues (the Digitone has the track cue, the User 2026-12-22: "the blue buttons" become cue), the track cued; scene 7's purple (jank_lpapp.h JLAPP_COLOR_CUE) */
+#define JLMX_COLOR_SOLO_NOCUE 51u      /* PURPLE_THIRD: ... not cued */
 #define JLMX_COLOR_CUE 53u             /* PINK (the same pink as the paraphonic mode: JLAPP_PINK): the track is cued */
 #define JLMX_COLOR_NOCUE 55u           /* PINK_THIRD */
 #define JLMX_CUE_HOLD_MS 800u          /* after a cue press the Digitone's status is not believed this long (its answer to CUE SET is) */
@@ -79,8 +81,9 @@ struct jlmx {
     uint8_t masks;                     /* the mute and solo masks are known (a MIXER answer, or jlmx_set_masks): a toggle writes the whole mask, so it needs them */
     uint8_t held;                      /* a press changed the local copy at hold_ms */
     uint32_t hold_ms;
-    uint32_t cue;                      /* the cued tracks (bit t = track t): local until the Digitone says its own (protocol 14, cue_unit), then its one track */
-    uint8_t cue_unit;                  /* the Digitone has the track cue (jlmx_set_cue_unit): one track at a time, written as CUE SET */
+    uint32_t cue;                      /* the cued tracks (bit t = track t): local until the Digitone says its own (protocol 14, cue_unit), then the Digitone's (one track on a build before its multi-track cue) */
+    uint8_t cue_unit;                  /* the Digitone has the track cue (jlmx_set_cue_unit): written as CUE SET */
+    uint8_t cue_single;                /* ... and has refused several tracks (jlmx_set_cue_single: a build before its multi-track cue): a toggle moves the one cue */
     uint8_t cue_mode;                  /* its mode: 0 off, 1 dim, 2 bright */
     uint8_t cue_held;                  /* a press changed the cue at cue_hold_ms: a status before JLMX_CUE_HOLD_MS is older than the press and is not taken */
     uint32_t cue_hold_ms;
@@ -127,11 +130,20 @@ int jlmx_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlm
 int jlmx_cue_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlmx_write *w);
 /* the track a pad of the current screen names: the mute / solo / cue screen's rows (tracks 1-8 above 9-16, whatever the bank), else the bank's column; may be past the unit's last track */
 unsigned jlmx_pad_track(const struct jlmx *s, uint8_t x, uint8_t y);
-/* The Digitone's track cue (protocol 14: LIVE STATUS bytes 126..128, or CUE SET's answer with `ack`): mode 0 off, 1 dim, 2 bright, mask = the one cued track (bit t = track t). From
- * then on a cue press is one track at a time (a press on the cued track switches it off, on another moves the cue: JLMX_WRITE_CUE with mask the whole new state, value the mode, 1 dim)
- * and the pads show the Digitone's cue. A status (not ack) within JLMX_CUE_HOLD_MS of a press is older than the press: not taken. jlmx_cue_unit_off: the Digitone has no cue
+/* The Digitone's track cue (protocol 14: LIVE STATUS bytes 126..128, or CUE SET's answer with `ack`): mode 0 off, 1 dim, 2 bright, mask = the cued tracks (bit t = track t). From
+ * then on a cue press toggles its track in the Digitone's mask (jlmx_cue_toggle: JLMX_WRITE_CUE with mask the whole new state, value the mode) and the pads show the Digitone's cue. A status (not ack) within JLMX_CUE_HOLD_MS of a press is older than the press: not taken. jlmx_cue_unit_off: the Digitone has no cue
  * (an older protocol): the cue is local again as it was */
 void jlmx_set_cue_unit(struct jlmx *s, uint8_t mode, uint16_t mask, uint32_t now_ms, int ack);
+/* One track's cue toggled, whatever pad asked (the cue pads above after their double tap; scene 7 held + a track pad, jank_lpapp.h): 1 and *w filled (JLMX_WRITE_CUE: the whole new mask, value the
+ * mode: 0 off when no track is left, else the Digitone's mode, dim (1) when it had none), the local copy changed at once (and, with the Digitone's cue, a status older than the press is not taken
+ * for JLMX_CUE_HOLD_MS); 0 for a track past the unit's last. Several tracks may be cued (the Digitone's multi-track cue, dn2-wishes 2026-12-22, and the local cue); once the Digitone has refused
+ * several (jlmx_set_cue_single(1)) a toggle moves the one cue as before: the cued track off, another one alone */
+int jlmx_cue_toggle(struct jlmx *s, unsigned track, uint32_t now_ms, struct jlmx_write *w);
+/* The solo pads as cue pads (the User 2026-12-22: on the Mixer page "the blue buttons" (the overview's solo row, the mute / solo / cue screen's solo 1-8 and 9-16 rows) become cue): with the Digitone's
+ * track cue (cue_unit) a press toggles that track's cue at once (jlmx_cue_toggle; no double tap), lit JLMX_COLOR_SOLO_CUE / _NOCUE, and those pads no longer solo. 0 for any other pad, and on a
+ * unit without the Digitone's cue (the FM-1, a Digitone before protocol 14): there the pads solo as before (jlmx_press) */
+int jlmx_solo_cue_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlmx_write *w);
+void jlmx_set_cue_single(struct jlmx *s, int single);
 void jlmx_cue_unit_off(struct jlmx *s);
 /* the track's cue as last toggled */
 int jlmx_cued(const struct jlmx *s, unsigned track);

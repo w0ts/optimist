@@ -155,7 +155,12 @@ enum jlapp_mode { JLAPP_MODE_NOTE, JLAPP_MODE_STEP, JLAPP_MODE_MIXER, JLAPP_MODE
  * GRID: each press takes the current track's step division on to the next of 1/4 1/8 1/16 1/32 (and back to 1/4) (JLAPP_ACT_GRID; the unit says the track's own with jlapp_set_grid; a division that is none of them goes to 1/16), says GRID 1/16; PURPLE_THIRD lit,
  * PURPLE for JLAPP_GRID_FLASH_MS after a press. MUTE: held (YELLOW; YELLOW_THIRD otherwise), a pad toggles a mute: the drum step mode's lane (or track) pad, Note mode's track pad (the bottom rows are the track pads while it is held; the drum track's lane
  * pads), the melodic step mode's step (the notes stay, it does not play: JLAPP_ACT_STEP_MUTE; a drum lane's hit the same); let go, the mutes stay as set. A muted track / lane pad is RED_THIRD (JLAPP_COLOR_MUTED_PAD) wherever it shows, a muted step too.
- * SOLO: a tap toggles the current track's solo (a lane being the current track in the drum step mode: that lane; the drum track in Note mode: the whole drum track); BLUE bright (the mixer's solo colour) while it is soloed, BLUE_THIRD otherwise. */
+ * SOLO: a tap toggles the current track's solo (a lane being the current track in the drum step mode: that lane; the drum track in Note mode: the whole drum track); BLUE bright (the mixer's solo colour) while it is soloed, BLUE_THIRD otherwise.
+ * CUE (the User 2026-12-22: "scene 7th (solo) could act as CUE mode (hold and press track), button in purple dim/full (when cued), in note mode and 16 track step seq"): with a Digitone that has the track cue
+ * (protocol 14, jlmx.cue_unit) scene 7 HELD + a track pad toggles that track's cue (Note mode's bottom rows, which are the track pads while it is held, as with Mute; the drum step mode's 16 track pads):
+ * the mixer's one cue state (jlmx_cue_toggle, JLAPP_ACT_CUE, CUE SET 76; several tracks at once on a Digitone with the multi-track cue), it says CUE TRACK 3 / UNCUE TRACK 3; while held the cued track
+ * pads are JLAPP_COLOR_CUE. A tap with no track pad pressed still toggles the solo, at the release. The button is PURPLE_THIRD while no track is cued, PURPLE while one is (the Digitone's mask); without
+ * the Digitone's cue it is Solo's blue as before. */
 #define JLAPP_SIDE_GRID 2u
 #define JLAPP_SIDE_MUTE 5u
 #define JLAPP_SIDE_SOLO 6u
@@ -167,6 +172,8 @@ enum jlapp_grid { JLAPP_GRID_4, JLAPP_GRID_8, JLAPP_GRID_16, JLAPP_GRID_32, JLAP
 #define JLAPP_COLOR_MUTE_DIM 15u
 #define JLAPP_COLOR_SOLO JLMX_COLOR_SOLO    /* BLUE: the mixer's solo */
 #define JLAPP_COLOR_SOLO_DIM JLMX_COLOR_NOSOLO
+#define JLAPP_COLOR_CUE JLAPP_COLOR_GRID    /* PURPLE (48) / PURPLE_THIRD (51): scene 7 while a track is cued / none is (the User 2026-12-22: "purple dim/full"); the pair is jank's purple full / third */
+#define JLAPP_COLOR_CUE_DIM JLAPP_COLOR_GRID_DIM
 #define JLAPP_COLOR_MUTED_PAD JLST_COLOR_MUTED   /* RED_THIRD: a muted track / lane pad or step; the muted one that is the current track RED_HALF (jank_lpstep.h) */
 #define JLAPP_COLOR_MUTED_CURRENT JLST_COLOR_MUTED_CURRENT
 #define JLAPP_PINK 53u                     /* the Delete button: PINK held, PINK_THIRD otherwise (my pick, the owner asked for one) */
@@ -206,6 +213,8 @@ struct jlapp {
     uint8_t why_on;                    /* "why the pads do not play" was said at why_ms */
     uint8_t masks_own;                 /* the unit says the masks itself (jlapp_set_masks) */
     uint8_t mute_on;                   /* the Mute button is held: a pad press mutes (JLAPP_MUTE) */
+    uint8_t cue_on;                    /* scene 7 is held with the Digitone's cue there: a track pad cues (JLAPP_SOLO, the cue gesture) ... */
+    uint8_t cue_used;                  /* ... and a track pad was pressed meanwhile: its release is no solo tap */
     uint8_t grid_ok;                   /* the unit changes the division (jlapp_set_grid_ok): 1 until it says it cannot (a Digitone build without GRID SPEED): the button is dark and does nothing */
     uint8_t grid_have, grid_all, grid_track, grid_req;   /* the Digitone's GRID answer came (jlapp_on_grid) for grid_track; grid_all: one speed for the whole pattern (mode byte 0: the message says ALL); the track a read was last asked for (grid_req) */
     uint8_t grid, grid_on;             /* the current track's step division (enum jlapp_grid, JLAPP_GRID_OTHER: none of them; the unit says it every pass: jlapp_set_grid); grid_on: the button flashes since grid_ms */
@@ -403,6 +412,10 @@ void jlapp_set_chord_refused(struct jlapp *a, uint32_t count);
 void jlapp_set_step_notes(struct jlapp *a, int ok);
 /* every pass: the unit can mute a step (JLAPP_STEP_MUTE; the Digitone's STEP MUTE, jdl.mute_ok); 0: Mute held + a step pad says NO STEP MUTE and writes nothing */
 void jlapp_set_step_mute(struct jlapp *a, int ok);
+#if JLAPP_HAS_DN2
+/* every pass: the Digitone cues several tracks at once (jdl_cue_multi_ok; 0 once it has refused several: a build before its multi-track cue, the cue then moves from track to track; says ONE CUE AT A TIME then) */
+void jlapp_set_cue_multi(struct jlapp *a, int ok);
+#endif
 int jlapp_step_notes_due(struct jlapp *a, uint8_t *track, uint8_t *step);
 void jlapp_on_step_notes(struct jlapp *a, const struct jdl_step_notes *sn);
 /* A unit that plays a loop right only when the loop's steps divide the pattern's length (after an extension) (the Digitone's page-set routine) declares it here (default 0: the loop is the unit's own and

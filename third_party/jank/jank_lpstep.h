@@ -68,6 +68,7 @@
 #define JLST_COLOR_DRUM_DIM 15u        /* YELLOW_THIRD: the drum track's pad among the parts' (Note mode's track pads, jank_lpapp.h), when it is not the one chosen */
 #define JLST_COLOR_MUTED 7u            /* RED_THIRD: a muted lane / track pad, a muted step (the scene button Mute held + a pad, jank_lpapp.h); the muted pad of the current track RED_HALF */
 #define JLST_COLOR_MUTED_CURRENT 6u
+#define JLST_COLOR_CUE 48u             /* PURPLE: a cued track pad while scene 7 is held (the cue gesture, jank_lpapp.h JLAPP_COLOR_CUE) */
 #define JLST_RT_ALIVE_MS 500u          /* the Digitone's clock counts as running this long after its last tick */
 #define JLST_TICKS_PER_STEP 6u         /* MIDI clock: 24 a beat, a step is a sixteenth */
 #define JLST_COLOR_PLAYHEAD 45u       /* BLUE: the playhead on a step without a trig; RED (5) on a step that plays */
@@ -154,6 +155,8 @@ struct jlst_ctx {
     uint8_t recording;                 /* the unit's live record is armed or running (the Record button is lit): with the lanes layout the quadrant's pads play while the transport runs, to be recorded */
     uint8_t mute_held;                 /* the Mute scene button is held (jank_lpapp.h): a step pad press mutes that step (JLAPP_ACT_STEP_MUTE) instead of toggling its trig */
     uint32_t mute;                     /* bit t: jank's track t is muted: its pad shows JLST_COLOR_MUTED (the unit's masks, jlapp_set_masks / the Digitone's MIXER) */
+    uint8_t cue_held;                  /* scene 7 is held for the cue gesture (jank_lpapp.h): the drum quadrant's cued track pads show JLST_COLOR_CUE */
+    uint32_t cue;                      /* bit t: jank's track t is cued (the mixer's cue state, jlmx.cue) */
     uint8_t chord_add;                 /* the unit can add a note to a step's chord (JDL_STEP_ADD: the FM-1 always, the Digitone while jdl.chord_ok): else a hold's later keys are ignored */
     uint8_t step_mute;                 /* the unit mutes a step (JLAPP_STEP_MUTE and the Digitone has not refused STEP MUTE: jlapp_set_step_mute): else a step pad press with Mute held does nothing */
     uint8_t deleting;                  /* the Delete scene button is held (owner 2026-11-24): a step pad press clears that step, whatever it held, and never sets one */

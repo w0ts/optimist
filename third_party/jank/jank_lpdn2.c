@@ -193,7 +193,7 @@ static size_t jlpd2_act_mix(struct jlpd2 *p, const struct jlapp_act *act, uint32
         n = jdl_mute_set(&p->jdl, t, act->op, (uint16_t)(act->note | ((unsigned)act->step << 8)), sx, cap);
         DG(dg->live_mixer_sets += n != 0);
         break;
-    case JLAPP_ACT_CUE:                /* the Mixer overview's cue pad: the one cued track (CUE SET, 76, protocol 14 only) */
+    case JLAPP_ACT_CUE:                /* a cue pad of the mixer, or scene 7 held + a track pad: the whole cue mask (CUE SET, 76, protocol 14 only) */
         n = jdl_cue_set(&p->jdl, t, act->vel, (uint16_t)(act->note | ((unsigned)act->step << 8)), sx, cap);
         DG(dg->live_mixer_sets += n != 0);
         break;
@@ -330,6 +330,7 @@ static void jlpd2_sync_live(struct jlpd2 *p)
     jlapp_set_grid_ok(a, d->grid_ok);  /* (GRID SPEED, 73: a build without it leaves scene 3 dark) */
     jlapp_set_step_mute(a, d->mute_ok);   /* (STEP MUTE, 75: a build without it says NO STEP MUTE) */
     jlapp_set_step_notes(a, d->notes_ok);   /* (STEP NOTES, 74: the chord gesture reads the held step's notes) */
+    jlapp_set_cue_multi(a, jdl_cue_multi_ok(d));   /* (CUE SET with several bits: a build before the multi-track cue refuses it once, the cue then moves from track to track) */
     jlapp_set_chord_refused(a, d->chord_full);   /* (a Digitone that has them refused one as a full chord: CHORD FULL) */
     jlapp_set_loop_unit(a, d->loop_ok, 0, JDL_STEPS_MAX, d->length_ok);   /* (the Digitone's loop is one for the whole pattern; its patterns reach 128 steps, LENGTH lengthens them) */
     jlapp_set_loop_whole(a, 1);        /* (its page-set routine plays a range wrongly unless the steps divide the length) */
@@ -506,6 +507,12 @@ void jlpd2_set_dac(struct jlpd2 *p, int on)
     jdl_want_dac(&p->jdl, p->dac);
 }
 
+void jlpd2_set_dacvol(struct jlpd2 *p, int on)
+{
+    p->dacvol = (uint8_t)(on != 0);
+    jdl_want_dacvol(&p->jdl, p->dacvol);
+}
+
 /* live control's own: asked for and kept, the first requests of a connection, the transport rule */
 static int jlpd2_pump_live(struct jlpd2 *p, uint32_t t, uint8_t *sx, size_t cap)
 {
@@ -513,6 +520,7 @@ static int jlpd2_pump_live(struct jlpd2 *p, uint32_t t, uint8_t *sx, size_t cap)
     int live;
     jdl_want_push(&p->jdl, p->lpx_up);
     jdl_want_dac(&p->jdl, p->dac);     /* (jdl_restart turns it off: the host's word holds) */
+    jdl_want_dacvol(&p->jdl, p->dacvol);
     jlpd2_send(p, sx, jdl_poll(&p->jdl, t, sx, cap));
     live = jdl_is_live(&p->jdl);
     jlpd2_sync_live(p);

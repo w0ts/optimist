@@ -598,6 +598,8 @@ static struct jlst_ctx step_ctx(const struct jlapp *a, struct jln *n)
     c.chord_max = a->unit->chord_max;
 #endif
     c.mute_held = JLAPP_MUTE && a->mute_on;
+    c.cue_held = a->cue_on;
+    c.cue = a->mix.cue;
     c.mute = a->mix.masks ? a->mix.m.mute : 0u;
     c.lanes = a->lanes;
     c.recording = a->record_on;
@@ -711,6 +713,38 @@ static size_t mask_toggle(struct jlapp *a, uint8_t t, int solo, struct jlapp_act
 /* Solo (scene 7): the current track's, in Note mode too; the drum track as a whole in Note mode, the chosen lane in the drum step mode */
 static size_t solo_button(struct jlapp *a, struct jlapp_act *out, size_t max) { return mask_toggle(a, a->n.track, 1, out, max); }
 
+/* The cue gesture (jank_lpapp.h): scene 7 held, with a Digitone that has the track cue. A track pad pressed meanwhile toggles its track's cue: the mixer's cue state (jlmx_cue_toggle), the same act */
+#if JLAPP_HAS_DN2
+static int cue_gesture(const struct jlapp *a) { return JLAPP_SOLO && a->mix.cue_unit; }
+static size_t cue_toggle(struct jlapp *a, uint8_t t, struct jlapp_act *out, size_t max)
+{
+    struct jlmx_write w;
+    a->cue_used = 1;                   /* (also when it cannot go: the release is no solo tap) */
+    if (max < 1)
+        return 0;
+    if (a->live_state != JDL_LIVE) {
+        jlapp_say_why_not(a);
+        return 0;
+    }
+    if (!jlmx_cue_toggle(&a->mix, t, a->now_ms, &w))
+        return 0;
+    say_track_toggle(a, "CUE", t, jlmx_cued(&a->mix, t));
+    return mix_act(out, &w);
+}
+#else
+#define cue_gesture(a) 0
+#define cue_toggle(a, t, out, max) 0u
+#endif
+
+#if JLAPP_HAS_DN2
+void jlapp_set_cue_multi(struct jlapp *a, int ok)
+{
+    if (!ok && !a->mix.cue_single && a->mix.cue_unit)
+        jlapp_say(a, "ONE CUE AT A TIME");   /* the Digitone refused a second track (a build before its multi-track cue) */
+    jlmx_set_cue_single(&a->mix, !ok);
+}
+#endif
+
 static const char *const GRID_NAME[JLAPP_GRIDS] = {"1/4", "1/8", "1/16", "1/32"};
 
 /* Grid speed (scene 3): the current track's division to the next of 1/4 1/8 1/16 1/32, round; a division that is none of them goes to 1/16 */
@@ -792,6 +826,11 @@ static size_t step_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
     struct jlst_ctx c = step_ctx(a, &a->n);
     uint8_t before = a->n.track;
     size_t n;
+    if (a->cue_on && ev->value) {      /* scene 7 held: a drum track pad cues its track (it does not select or play it); the other pads are as ever */
+        uint8_t t = jlst_pad_track(&a->step, &c, ev->col, ev->row);
+        if (t != JLST_PAD_NONE)
+            return cue_toggle(a, t, out, max);
+    }
     if (JLAPP_MUTE && a->mute_on && ev->value) {   /* Mute held: a pad mutes, it does not edit or play */
         int taken;
         n = step_mute_pad(a, ev, out, max, &taken);
@@ -949,6 +988,10 @@ static size_t mixer_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_a
     if (a->live_state != JDL_LIVE) {
         jlapp_say_why_not(a);
         return 0;
+    }
+    if (max >= 1 && jlmx_solo_cue_press(&a->mix, ev->col, ev->row, a->now_ms, &w)) {   /* a solo pad on a Digitone with the cue: it cues (the User 2026-12-22) */
+        say_track_toggle(a, "CUE", (uint8_t)jlmx_pad_track(&a->mix, ev->col, ev->row), jlmx_cued(&a->mix, jlmx_pad_track(&a->mix, ev->col, ev->row)));
+        return mix_act(out, &w);
     }
     if (!a->mix_writes) {
         if (why_due(a))
@@ -1238,6 +1281,10 @@ static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
         a->mute_on = 0;
         return 0;
     }
+    if (ev->idx == JLAPP_SIDE_SOLO && !ev->value && a->cue_on) {   /* scene 7 let go after the cue gesture's press: a tap (no track pad pressed) is Solo, in Note and the step modes */
+        a->cue_on = 0;
+        return !a->cue_used && !own_scene ? solo_button(a, out, max) : 0;
+    }
 #if JLAPP_RECHOLD && JLAPP_RECORD
     if (ev->idx == JLAPP_SIDE_RECORD && !ev->value)   /* Record let go, in whatever mode it is by now */
         return lapp_rec_release(a, out, max);
@@ -1257,6 +1304,11 @@ static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
         return grid_button(a, out, max);
     if (JLAPP_MUTE && ev->idx == JLAPP_SIDE_MUTE && a->mode != JLAPP_MODE_SESSION) {
         a->mute_on = ev->value != 0;
+        return 0;
+    }
+    if (JLAPP_SOLO && ev->idx == JLAPP_SIDE_SOLO && ev->value && a->mode != JLAPP_MODE_SESSION && cue_gesture(a)) {   /* the Digitone has the cue: held, scene 7 cues; the tap's solo waits for the release */
+        a->cue_on = 1;
+        a->cue_used = 0;
         return 0;
     }
     if (JLAPP_SOLO && ev->idx == JLAPP_SIDE_SOLO && ev->value && a->mode != JLAPP_MODE_SESSION)
@@ -1295,6 +1347,10 @@ static size_t lpx_acts(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_ac
             size_t n = note_quadrant_release(a, ev, out, max);
             if (n)
                 return n;
+        }
+        if (a->cue_on && ev->value && a->mode == JLAPP_MODE_NOTE && !a->page && !note_lanes_quadrant(a) && ev->row < JLAPP_TRACK_ROWS) {   /* scene 7 held, Note mode: a track pad (the bottom rows) cues */
+            uint8_t t = track_of_pad(ev->row, ev->col);
+            return no_track(a, t) ? 0 : cue_toggle(a, t, out, max);
         }
         if (JLAPP_MUTE && ev->value && a->mute_on && a->mode == JLAPP_MODE_NOTE && !a->page) {   /* Mute held, Note mode: a lane pad (the drum track) or a track pad (the bottom rows) mutes */
             int quad = note_lanes_quadrant(a);
@@ -1520,6 +1576,7 @@ size_t jlapp_release_acts(struct jlapp *a, struct jlapp_act *out, size_t max)
     }
     n += jlapp_tracks_off(&a->track_held, out + n, max - n);
     a->mute_on = 0;
+    a->cue_on = 0;
 #if JLAPP_RECHOLD
     if (JLU_RECHOLD_UNIT(a) && a->rh_state == JLAPP_RH_RING && n < max)   /* the Launchpad went away with the ring filling: it is cancelled */
         n += jlapp_act(&out[n], JLAPP_ACT_REC_RING, a->rh_track, 0);
@@ -1584,7 +1641,8 @@ static void pads_frame(const struct jlapp *a, struct jlx_frame *f)
     /* the track pads, or the track just chosen. Not with the parts and lanes layout (the User, 2026-11-29: "the bottom 2 rows are strange and then fix themselves"): its 4 tracks are chosen with the
      * arrows and said in the message, so a track change does not paint the keyboard's bottom rows for a second (only the track pads, when they are switched on, take them) */
     int mute_rows = JLAPP_MUTE && a->mute_on && a->mode == JLAPP_MODE_NOTE && !a->page && !quad;   /* Mute held: the bottom rows are the track pads, to mute */
-    int track_rows = shift || mute_rows || (!a->lanes && a->select_on && (uint32_t)(a->now_ms - a->select_ms) < JLAPP_SELECT_MS);
+    int cue_rows = a->cue_on && a->mode == JLAPP_MODE_NOTE && !a->page && !quad;   /* scene 7 held (the cue gesture): the same, to cue; a cued track's pad is the cue's purple */
+    int track_rows = shift || mute_rows || cue_rows || (!a->lanes && a->select_on && (uint32_t)(a->now_ms - a->select_ms) < JLAPP_SELECT_MS);
     memset(own, 0, sizeof own);
     for (uint32_t i = 0; i < JLAPP_PADS; i++) {
         const struct jlapp_held *h = &a->held[i];
@@ -1600,6 +1658,8 @@ static void pads_frame(const struct jlapp *a, struct jlx_frame *f)
             c = palette_index(a, x, y);
         } else if (quad) {             /* the drum track's Note mode (the parts and lanes layout): the lanes, and nothing else lit */
             c = x < QUADRANT && y < QUADRANT ? note_quadrant_colour(a, x, y) : 0;
+        } else if (y < JLAPP_TRACK_ROWS && cue_rows && !no_track(a, track_of_pad(y, x)) && jlmx_cued(&a->mix, track_of_pad(y, x))) {
+            c = JLAPP_COLOR_CUE;
         } else if (y < JLAPP_TRACK_ROWS && track_rows) {
             c = track_colour(a, track_of_pad(y, x), a->track_pads == JLAPP_TRACKS_TRIGGER);   /* (SELECT, or the overlay with the pads off: as the track rows) */
         } else {
@@ -1673,7 +1733,9 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
         }
         if (JLAPP_MUTE)                /* mute: dim, bright while held */
             f->led[JLX_SIDE0 + JLAPP_SIDE_MUTE].color = on_off(a->mute_on, JLAPP_COLOR_MUTE, JLAPP_COLOR_MUTE_DIM);
-        if (JLAPP_SOLO)                /* solo: bright (the mixer's solo blue) while the current track is soloed */
+        if (JLAPP_SOLO && cue_gesture(a))   /* solo and cue (the Digitone has the track cue): purple, bright while a track is cued */
+            f->led[JLX_SIDE0 + JLAPP_SIDE_SOLO].color = on_off(a->mix.cue != 0u, JLAPP_COLOR_CUE, JLAPP_COLOR_CUE_DIM);
+        else if (JLAPP_SOLO)           /* solo: bright (the mixer's solo blue) while the current track is soloed */
             f->led[JLX_SIDE0 + JLAPP_SIDE_SOLO].color = on_off(jlmx_soloed(&a->mix, a->n.track), JLAPP_COLOR_SOLO, JLAPP_COLOR_SOLO_DIM);
         if (JLAPP_RECORD && a->record_ok)   /* record: red armed / recording, dim red off, dark when the Digitone has none */
             f->led[JLX_SIDE0 + JLAPP_SIDE_RECORD].color = on_off(a->record_on, JLAPP_RED, JLAPP_RED_THIRD);

@@ -10,6 +10,8 @@
 #define WHAT_PUSH_NOTES 1u
 #define WHAT_JANK_DAC 2u               /* protocol 15: jank is the audio DAC, no Launchpad (live control is on while what != 0) */
 #define DAC_PROTO 15u
+#define WHAT_DACVOL 8u                 /* protocol 17 (LC_DACVOL): the host's DAC follows VOL, the Digitone sends the cue without it */
+#define DACVOL_PROTO 17u
 #define ST_NOT_UNDERSTOOD 2u
 #define ST_NOT_LIVE 4u
 #define ST_RECORD_BUSY 6u              /* RECORD: GRID or STEP RECORDING is on */
@@ -26,6 +28,7 @@ void jdl_init(struct jdl *d)
     d->play_ok = 1;
     d->read_ok = 1;
     d->msg_ok = 1;
+    d->dbg_ok = 1;
     d->scale_ok = 1;
     d->scale_set_ok = 1;
     d->mix_set_ok = 1;
@@ -49,6 +52,9 @@ void jdl_init(struct jdl *d)
 void jdl_want_push(struct jdl *d, int on) { d->no_push = (uint8_t)!on; }
 
 void jdl_want_dac(struct jdl *d, int on) { d->dac = (uint8_t)(on != 0); }
+void jdl_want_dacvol(struct jdl *d, int on) { d->dacvol = (uint8_t)(on != 0); }
+int jdl_dacvol_on(const struct jdl *d) { return d->state == JDL_LIVE && d->on_vol && d->on_vol_ok; }
+uint8_t jdl_cue_vol(const struct jdl *d) { return d->st.p7_valid && d->st.p7.p14_valid ? d->st.p7.cue_vol : 127u; }
 
 void jdl_restart(struct jdl *d)
 {
@@ -183,16 +189,27 @@ static uint32_t reask_ms(const struct jdl *d)
     return ms < JDL_ASK_MS ? ms : JDL_ASK_MS;
 }
 
+/* "my DAC follows VOL" (protocol 17): wanted, with the DAC role, not refused on this connection */
+static uint8_t want_vol(const struct jdl *d)
+{
+    const int dac = (d->no_push || d->dac) && d->dn2_proto >= DAC_PROTO;
+    return dac && d->dacvol && !d->dacvol_refused && d->dn2_proto >= DACVOL_PROTO ? WHAT_DACVOL : 0u;
+}
+
 static size_t send_on(struct jdl *d, uint32_t now_ms, uint8_t *out, size_t cap)
 {
     /* with a Launchpad: the note push; alone: from protocol 15 the DAC role (that Digitone counts live control as on only while what != 0), before it 0; a host that is
      * the DAC with a Launchpad too (jdl_want_dac): both */
     const uint8_t dac = (d->no_push || d->dac) && d->dn2_proto >= DAC_PROTO ? WHAT_JANK_DAC : 0u;
-    const uint8_t on[2] = {SUB_ON, (uint8_t)((d->no_push ? 0u : WHAT_PUSH_NOTES) | dac)};
+    const uint8_t vol = want_vol(d);
+    const uint8_t on[2] = {SUB_ON, (uint8_t)((d->no_push ? 0u : WHAT_PUSH_NOTES) | dac | vol)};
     size_t n = send(d, now_ms, JDL_CMD_LIVE, on, sizeof on, out, cap);
     if (n) {
         d->on_ms = now_ms;
         d->on_sent = 1;
+        d->on_vol = vol != 0u;
+        d->on_vol_ok = 0;
+        d->on_seq = d->seq;
     }
     return n;
 }
@@ -206,6 +223,8 @@ size_t jdl_poll(struct jdl *d, uint32_t now_ms, uint8_t *out, size_t cap)
     case JDL_LIVE:
         if (d->relive && (uint32_t)(now_ms - d->on_ms) >= JDL_KEEPALIVE_MS)
             d->relive = 0;             /* it has stayed live: the next lapse is asked again at once */
+        if ((want_vol(d) != 0u) != (d->on_vol != 0u))
+            return send_on(d, now_ms, out, cap);   /* "my DAC follows VOL" now wanted (the protocol became known, the DAC came up) or no longer: LIVE ON again with it */
         if (since >= JDL_KEEPALIVE_MS || (proto7(d) && (uint32_t)(now_ms - d->status_ms) >= JDL_STATUS_FAST_MS)) {
             d->status_ms = now_ms;
             return send(d, now_ms, JDL_CMD_LIVE, status, sizeof status, out, cap);
@@ -439,13 +458,20 @@ size_t jdl_mute_set(struct jdl *d, uint32_t now_ms, uint8_t which, uint16_t mask
 size_t jdl_cue_set(struct jdl *d, uint32_t now_ms, uint8_t mode, uint16_t mask, uint8_t *out, size_t cap)
 {
     uint8_t args[3];
-    if (d->state != JDL_LIVE || !jdl_proto14(d) || mode > JDL_CUE_BRIGHT || (mask & (uint16_t)(mask - 1u)) != 0u)
+    size_t n;
+    int several = (mask & (uint16_t)(mask - 1u)) != 0u;
+    if (d->state != JDL_LIVE || !jdl_proto14(d) || mode > JDL_CUE_BRIGHT || (several && d->cue_multi == JDL_CUE_MULTI_NO))
         return 0;
     args[0] = mode;
     args[1] = (uint8_t)(mask >> 8);
     args[2] = (uint8_t)mask;
-    return send(d, now_ms, JDL_CMD_CUE_SET, args, sizeof args, out, cap);
+    n = send(d, now_ms, JDL_CMD_CUE_SET, args, sizeof args, out, cap);
+    if (n)
+        d->cue_multi_seq = several ? d->seq : 0u;   /* (0: no sequence number is 0, jdl_seq_next) */
+    return n;
 }
+
+int jdl_cue_multi_ok(const struct jdl *d) { return d->cue_multi != JDL_CUE_MULTI_NO; }
 
 size_t jdl_erase(struct jdl *d, uint32_t now_ms, uint16_t tracks, uint8_t *out, size_t cap)
 {
@@ -722,6 +748,8 @@ static void take_p11(struct jdl *d, const uint8_t *s, size_t n)
         p->cue_active = s[JDL_CUE_ACTIVE_BYTE];
         p->cue_mode = s[JDL_CUE_MODE_BYTE];
         p->cue_mask = u16be(s + JDL_CUE_MODE_BYTE + 1);
+        if ((p->cue_mask & (uint16_t)(p->cue_mask - 1u)) != 0u)
+            d->cue_multi = JDL_CUE_MULTI_YES;   /* a cue of several tracks reported (the Digitone's panel): it has the multi-track cue */
         p->cue_vol = s[JDL_CUE_MODE_BYTE + 3];
         p->cue_bal = s[JDL_CUE_MODE_BYTE + 4];
         p->cue_ack = 0;
@@ -880,6 +908,15 @@ static void take_steps(struct jdl *d, const struct jd2_reply *r)
 
 int jdl_can_message(const struct jdl *d) { return d->state == JDL_LIVE && d->msg_ok; }
 
+int jdl_can_debug_log(const struct jdl *d) { return d->state == JDL_LIVE && d->dbg_ok; }
+
+size_t jdl_debug_log(struct jdl *d, uint32_t now_ms, const uint8_t *line, size_t n, uint8_t *out, size_t cap)
+{
+    if (!jdl_can_debug_log(d) || !line || n == 0 || n > JDL_DEBUG_MAX)
+        return 0;
+    return send(d, now_ms, JDL_CMD_DEBUG_LOG, line, n, out, cap);
+}
+
 size_t jdl_message(struct jdl *d, uint32_t now_ms, const char *text, uint8_t tenths, uint8_t *out, size_t cap)
 {
     uint8_t args[1u + JDL_MSG_MAX];
@@ -982,7 +1019,11 @@ enum jdl_in jdl_input(struct jdl *d, const uint8_t *sx, size_t n, struct jdl_not
         d->msg_ok = 0;
         return JDL_IN_REPLY;
     }
-    if (r.cmd != JDL_CMD_LIVE && r.cmd != JDL_CMD_TRACK && r.cmd != JDL_CMD_PLAY && r.cmd != JDL_CMD_STEPS && r.cmd != JDL_CMD_STEP && r.cmd != JDL_CMD_MESSAGE &&
+    if (r.cmd == JDL_CMD_DEBUG_LOG && r.status == ST_NOT_UNDERSTOOD) {   /* a build without DEBUG LOG (our lines are always 1..40 bytes): none from now on */
+        d->dbg_ok = 0;
+        return JDL_IN_REPLY;
+    }
+    if (r.cmd != JDL_CMD_LIVE && r.cmd != JDL_CMD_TRACK && r.cmd != JDL_CMD_PLAY && r.cmd != JDL_CMD_STEPS && r.cmd != JDL_CMD_STEP && r.cmd != JDL_CMD_MESSAGE && r.cmd != JDL_CMD_DEBUG_LOG &&
         r.cmd != JDL_CMD_MIXER && r.cmd != JDL_CMD_SCALE && r.cmd != JDL_CMD_SCALE_SET && r.cmd != JDL_CMD_MIXER_SET && r.cmd != JDL_CMD_MUTE_SET && r.cmd != JDL_CMD_CUE_SET && r.cmd != JDL_CMD_RECORD &&
         r.cmd != JDL_CMD_PATTERNS && r.cmd != JDL_CMD_PATTERN && r.cmd != JDL_CMD_TRANSPORT && r.cmd != JDL_CMD_CHAIN && r.cmd != JDL_CMD_JANK_PAGE &&
         r.cmd != JDL_CMD_JANK_OPEN && r.cmd != JDL_CMD_LINK_MODE && r.cmd != JDL_CMD_PAGES && r.cmd != JDL_CMD_LOOP && r.cmd != JDL_CMD_LENGTH &&
@@ -1086,7 +1127,11 @@ enum jdl_in jdl_input(struct jdl *d, const uint8_t *sx, size_t n, struct jdl_not
             d->st.p7.cue_bal = r.data[5];
             d->st.p7.cue_ack = 1;
             d->live7_fresh = 1;
+            if (r.seq == d->cue_multi_seq || (d->st.p7.cue_mask & (uint16_t)(d->st.p7.cue_mask - 1u)) != 0u)
+                d->cue_multi = JDL_CUE_MULTI_YES;   /* several bits taken (or reported): this Digitone cues several tracks */
         } else if (r.status == ST_NOT_UNDERSTOOD || r.status == ST_BUSY) {
+            if (r.status == ST_NOT_UNDERSTOOD && r.seq == d->cue_multi_seq && d->cue_multi == JDL_CUE_MULTI_UNKNOWN)
+                d->cue_multi = JDL_CUE_MULTI_NO;    /* several bits refused: a build before the multi-track cue, one track at a time from now on */
             d->cue_set_refused++;
             return JDL_IN_REPLY;
         }
@@ -1226,6 +1271,16 @@ enum jdl_in jdl_input(struct jdl *d, const uint8_t *sx, size_t n, struct jdl_not
         }
         jdl9_status(d, s, r.n);        /* protocol 8: the JANK page, LINK MODE */
     }
+    if (r.cmd == JDL_CMD_LIVE && r.status == ST_NOT_UNDERSTOOD && d->on_vol && r.seq == d->on_seq) {
+        d->dacvol_refused = 1;         /* a Digitone without LC_DACVOL refused the bit (and did not turn live control on): LIVE ON again at once without it */
+        d->on_vol = 0;
+        d->state = JDL_ASKING;
+        d->asked = 0;
+        d->on_sent = 0;
+        return JDL_IN_REPLY;
+    }
+    if (r.cmd == JDL_CMD_LIVE && r.status == 0 && r.seq == d->on_seq)
+        d->on_vol_ok = 1;              /* the Digitone took that LIVE ON (with or without the bit: on_vol says) */
     if (r.status == 0) {
         if (d->state != JDL_LIVE)
             d->state = JDL_LIVE;

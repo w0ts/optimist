@@ -189,12 +189,12 @@ int jlmx_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlm
     memset(w, 0, sizeof *w);
     if (s->view == JLMX_OVERVIEW) {
         unsigned r = row_from_top(y);
-        if (r != OVERVIEW_MUTE_ROW && r != OVERVIEW_SOLO_ROW)
-            return 0;                  /* the value rows open a view (jlmx_open); the last row has no job */
+        if (r != OVERVIEW_MUTE_ROW && (r != OVERVIEW_SOLO_ROW || s->cue_unit))
+            return 0;                  /* the value rows open a view (jlmx_open); the last row has no job; the solo row cues on a Digitone with the cue (jlmx_solo_cue_press) */
         toggle_mask(s, track, r == OVERVIEW_SOLO_ROW, w);
     } else if (is_mute_solo(s->view)) {
-        if (y >= MUTE_SOLO_ROWS || msc_group(y) == 2u)
-            return 0;                  /* the screen is the lower six pad rows, the rest is dark; the cue rows are jlmx_cue_press's */
+        if (y >= MUTE_SOLO_ROWS || msc_group(y) == 2u || (msc_group(y) == 1u && s->cue_unit))
+            return 0;                  /* the screen is the lower six pad rows, the rest is dark; the cue rows are jlmx_cue_press's, the solo rows jlmx_solo_cue_press's on a Digitone with the cue */
         toggle_mask(s, mute_solo_track(y, x), msc_group(y) == 1u, w);
     } else {                           /* a fader pad: held until its release (jlmx_release) */
         s->hold[x] = (struct jlmx_held){1, y, (uint8_t)track, s->view, now_ms};
@@ -225,19 +225,38 @@ int jlmx_cue_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct
         return 0;
     }
     s->cue_tap_track = JLMX_NO_CUE_TAP;   /* a third tap starts afresh */
-    if (s->cue_unit) {                 /* the Digitone cues one track: the cued one off, else this one */
+    return jlmx_cue_toggle(s, track, now_ms, w);
+}
+
+int jlmx_cue_toggle(struct jlmx *s, unsigned track, uint32_t now_ms, struct jlmx_write *w)
+{
+    if (JLN_NO_TRACK_OF(s, track) || track >= 16u)
+        return 0;
+    if (s->cue_unit && s->cue_single)  /* a Digitone that cues one track: the cued one off, else this one alone */
         s->cue = jlmx_cued(s, track) ? 0u : 1u << track;
-        s->cue_mode = s->cue ? 1u : 0u;
+    else                               /* several tracks (the Digitone's multi-track cue, or the local cue): this one in or out */
+        s->cue ^= 1u << track;
+    if (s->cue_unit) {
+        s->cue_mode = s->cue ? (s->cue_mode ? s->cue_mode : (uint8_t)JDL_CUE_DIM) : (uint8_t)JDL_CUE_OFF;   /* (a mode the Digitone's panel set stays while tracks are added) */
         s->cue_held = 1;
         s->cue_hold_ms = now_ms;
-    } else {
-        s->cue ^= 1u << track;
     }
     memset(w, 0, sizeof *w);
     w->kind = JLMX_WRITE_CUE;
     w->mask = (uint16_t)s->cue;
-    w->value = w->mask ? 1u : 0u;
+    w->value = !w->mask ? (uint8_t)JDL_CUE_OFF : s->cue_unit ? s->cue_mode : (uint8_t)JDL_CUE_DIM;
     return 1;
+}
+
+void jlmx_set_cue_single(struct jlmx *s, int single) { s->cue_single = single != 0; }
+
+int jlmx_solo_cue_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlmx_write *w)
+{
+    int overview_row = s->view == JLMX_OVERVIEW && y < PAD_ROWS && row_from_top(y) == OVERVIEW_SOLO_ROW;
+    int screen_row = is_mute_solo(s->view) && y < MUTE_SOLO_ROWS && msc_group(y) == 1u;
+    if (!s->cue_unit || x >= JLMX_COLUMNS || !(overview_row || screen_row))
+        return 0;
+    return jlmx_cue_toggle(s, jlmx_pad_track(s, x, y), now_ms, w);
 }
 
 void jlmx_set_cue_unit(struct jlmx *s, uint8_t mode, uint16_t mask, uint32_t now_ms, int ack)
@@ -361,6 +380,8 @@ void jlmx_stop_slides(struct jlmx *s)
 /* a track's mute or solo pad: green unmuted, its third muted; blue soloed, its third not */
 static uint8_t mute_solo_colour(const struct jlmx *s, unsigned track, int solo)
 {
+    if (solo && s->cue_unit)           /* the solo pads cue (the Digitone has the track cue): the cue's purple, full when cued */
+        return jlmx_cued(s, track) ? JLMX_COLOR_SOLO_CUE : JLMX_COLOR_SOLO_NOCUE;
     if (solo)
         return (s->m.solo >> track) & 1u ? JLMX_COLOR_SOLO : JLMX_COLOR_NOSOLO;
     return (s->m.mute >> track) & 1u ? JLMX_COLOR_MUTED : JLMX_COLOR_UNMUTED;
@@ -413,6 +434,8 @@ uint8_t jlmx_scene_colour(const struct jlmx *s, uint8_t idx)
         return on ? JLMX_COLOR_CUE : JLMX_COLOR_NOCUE;
     if (idx == JLMX_MUTE)
         return on ? JLMX_COLOR_UNMUTED : JLMX_COLOR_MUTED;
+    if (idx == JLMX_SOLO && s->cue_unit)   /* (its pads cue: the cue's purple) */
+        return on ? JLMX_COLOR_SOLO_CUE : JLMX_COLOR_SOLO_NOCUE;
     if (idx == JLMX_SOLO)
         return on ? JLMX_COLOR_SOLO : JLMX_COLOR_NOSOLO;
     return 0;

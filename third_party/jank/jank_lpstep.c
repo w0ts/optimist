@@ -949,6 +949,8 @@ static uint8_t quadrant_colour(const struct jlst *s, const struct jlst_ctx *c, u
         uint8_t t = quad_track(c, x, y);
         if (t == JLST_PAD_NONE)
             return 0;
+        if (c->cue_held && t < 32u && ((c->cue >> t) & 1u))   /* scene 7 held: a cued track's pad is the cue's purple */
+            return JLST_COLOR_CUE;
         if (t < 32u && ((c->mute >> t) & 1u))   /* a muted track / lane: RED_THIRD, the current one RED_HALF */
             return t == c->n->track ? JLST_COLOR_MUTED_CURRENT : JLST_COLOR_MUTED;
         if ((s->track_held & (1u << t)) || played_lately(c, t, -1))   /* a pad that is down, or a track that plays: RED, as Launchpad 95's playing note */
