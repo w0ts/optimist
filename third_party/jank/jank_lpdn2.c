@@ -189,7 +189,7 @@ static size_t jlpd2_act_mix(struct jlpd2 *p, const struct jlapp_act *act, uint32
         n = jdl_mixer_set(&p->jdl, t, act->track, (enum jdl_mix_param)act->op, act->vel, sx, cap);
         DG(dg->live_mixer_sets += n != 0);
         break;
-    case JLAPP_ACT_MUTE:               /* a mute / solo column: the whole new mask (MUTE SET, stage 6) */
+    case JLAPP_ACT_MUTE:               /* a mute column: the whole new mask (MUTE SET, stage 6; a solo, op 1, never goes to a Digitone: jdl_mute_set sends nothing) */
         n = jdl_mute_set(&p->jdl, t, act->op, (uint16_t)(act->note | ((unsigned)act->step << 8)), sx, cap);
         DG(dg->live_mixer_sets += n != 0);
         break;

@@ -159,8 +159,10 @@ enum jlapp_mode { JLAPP_MODE_NOTE, JLAPP_MODE_STEP, JLAPP_MODE_MIXER, JLAPP_MODE
  * CUE (the User 2026-12-22: "scene 7th (solo) could act as CUE mode (hold and press track), button in purple dim/full (when cued), in note mode and 16 track step seq"): with a Digitone that has the track cue
  * (protocol 14, jlmx.cue_unit) scene 7 HELD + a track pad toggles that track's cue (Note mode's bottom rows, which are the track pads while it is held, as with Mute; the drum step mode's 16 track pads):
  * the mixer's one cue state (jlmx_cue_toggle, JLAPP_ACT_CUE, CUE SET 76; several tracks at once on a Digitone with the multi-track cue), it says CUE TRACK 3 / UNCUE TRACK 3; while held the cued track
- * pads are JLAPP_COLOR_CUE. A tap with no track pad pressed still toggles the solo, at the release. The button is PURPLE_THIRD while no track is cued, PURPLE while one is (the Digitone's mask); without
- * the Digitone's cue it is Solo's blue as before. */
+ * pads are JLAPP_COLOR_CUE. The button is PURPLE_THIRD while no track is cued, PURPLE while one is (the Digitone's mask).
+ * SOLO DROPPED FROM THE DIGITONE (the User 2026-12-22, jlmx.no_solo): on the Digitone scene 7 is this cue gesture only, its cue there or not (without it a track pad says CUE NOT READY and sends
+ * nothing); a tap alone does nothing; the Mixer's solo pads are cue pads or nothing (jank_lpmix.h jlmx_set_no_solo); a solo set on its panel is said once, SOLO ON THE DN2 (jlapp_on_mixer).
+ * The FM-1 keeps Solo as above. */
 #define JLAPP_SIDE_GRID 2u
 #define JLAPP_SIDE_MUTE 5u
 #define JLAPP_SIDE_SOLO 6u
@@ -215,6 +217,7 @@ struct jlapp {
     uint8_t mute_on;                   /* the Mute button is held: a pad press mutes (JLAPP_MUTE) */
     uint8_t cue_on;                    /* scene 7 is held with the Digitone's cue there: a track pad cues (JLAPP_SOLO, the cue gesture) ... */
     uint8_t cue_used;                  /* ... and a track pad was pressed meanwhile: its release is no solo tap */
+    uint32_t solo_seen;                /* the Digitone's solo mask as last reported (jlapp_on_mixer): a new bit says SOLO ON THE DN2 once */
     uint8_t grid_ok;                   /* the unit changes the division (jlapp_set_grid_ok): 1 until it says it cannot (a Digitone build without GRID SPEED): the button is dark and does nothing */
     uint8_t grid_have, grid_all, grid_track, grid_req;   /* the Digitone's GRID answer came (jlapp_on_grid) for grid_track; grid_all: one speed for the whole pattern (mode byte 0: the message says ALL); the track a read was last asked for (grid_req) */
     uint8_t grid, grid_on;             /* the current track's step division (enum jlapp_grid, JLAPP_GRID_OTHER: none of them; the unit says it every pass: jlapp_set_grid); grid_on: the button flashes since grid_ms */

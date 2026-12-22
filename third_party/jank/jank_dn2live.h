@@ -534,7 +534,9 @@ int jdl_take_scale(struct jdl *d, struct jdl_scale *out);
 size_t jdl_mixer_read(struct jdl *d, uint32_t now_ms, uint8_t *out, size_t cap);
 int jdl_take_mixer(struct jdl *d, struct jdl_mixer *out);
 /* The mixer writes (Digitone stage 6; each applies at its next UI pass, 16 waiting answers status 5; a build without them answers status 2 once and they stop).
- * MIXER SET {track 0..15 (255 = the active one), param (enum jdl_mix_param), value 0..127}; MUTE SET {which 0 mute / 1 solo, u16 mask (bit t = track t + 1)}: the whole mask */
+ * MIXER SET {track 0..15 (255 = the active one), param (enum jdl_mix_param), value 0..127}; MUTE SET {which 0 mute / 1 solo, u16 mask (bit t = track t + 1)}: the whole mask. Jank sends which 0 (mute) only:
+ * SOLO is dropped from the Digitone's live control (the User 2026-12-22; the Digitone refuses which 1 with status 2 from then on, and LIVE STATUS / MIXER still report the solo mask, read only):
+ * jdl_mute_set with which 1 sends nothing (0). A refused MUTE SET is counted once (mix_set_refused) and never sent again by itself */
 size_t jdl_mixer_set(struct jdl *d, uint32_t now_ms, uint8_t track, enum jdl_mix_param param, uint8_t value, uint8_t *out, size_t cap);
 size_t jdl_mute_set(struct jdl *d, uint32_t now_ms, uint8_t which, uint16_t mask, uint8_t *out, size_t cap);
 /* CUE SET (76, protocol 14 only; 0 and nothing sent on an older Digitone, when not live, a mode over 2, or more than one bit once the Digitone has refused several: cue_multi NO): request

@@ -108,6 +108,7 @@ void jlapp_init(struct jlapp *a, const struct jln_scale *scale)
 #if JLAPP_UNIT_RT
     a->mix.tracks = unit->tracks;
 #endif
+    jlmx_set_no_solo(&a->mix, JLAPP_HAS_DN2 && !JLU_CLIPS(a));   /* the Digitone (the patterns unit) is never soloed from here (the User 2026-12-22); the FM-1 keeps its solo */
     a->mix_writes = 1;
     a->record_ok = 1;
     a->dn2_present = 1;
@@ -710,12 +711,13 @@ static size_t mask_toggle(struct jlapp *a, uint8_t t, int solo, struct jlapp_act
     return mix_act(out, &w);
 }
 
-/* Solo (scene 7): the current track's, in Note mode too; the drum track as a whole in Note mode, the chosen lane in the drum step mode */
-static size_t solo_button(struct jlapp *a, struct jlapp_act *out, size_t max) { return mask_toggle(a, a->n.track, 1, out, max); }
+/* Solo (scene 7): the current track's, in Note mode too; the drum track as a whole in Note mode, the chosen lane in the drum step mode. Never on a Digitone (jlmx_set_no_solo, the User 2026-12-22) */
+static size_t solo_button(struct jlapp *a, struct jlapp_act *out, size_t max) { return a->mix.no_solo ? 0u : mask_toggle(a, a->n.track, 1, out, max); }
 
-/* The cue gesture (jank_lpapp.h): scene 7 held, with a Digitone that has the track cue. A track pad pressed meanwhile toggles its track's cue: the mixer's cue state (jlmx_cue_toggle), the same act */
+/* The cue gesture (jank_lpapp.h): scene 7 held, on a Digitone (its cue there or not: without it a track pad says CUE NOT READY), or with a Digitone that has the track cue. A track pad pressed
+ * meanwhile toggles its track's cue: the mixer's cue state (jlmx_cue_toggle), the same act */
 #if JLAPP_HAS_DN2
-static int cue_gesture(const struct jlapp *a) { return JLAPP_SOLO && a->mix.cue_unit; }
+static int cue_gesture(const struct jlapp *a) { return JLAPP_SOLO && (a->mix.cue_unit || a->mix.no_solo); }
 static size_t cue_toggle(struct jlapp *a, uint8_t t, struct jlapp_act *out, size_t max)
 {
     struct jlmx_write w;
@@ -724,6 +726,10 @@ static size_t cue_toggle(struct jlapp *a, uint8_t t, struct jlapp_act *out, size
         return 0;
     if (a->live_state != JDL_LIVE) {
         jlapp_say_why_not(a);
+        return 0;
+    }
+    if (!a->mix.cue_unit) {            /* a Digitone whose cue is not there (no protocol 14 status, or its cue stream lost): nothing is sent */
+        jlapp_say(a, "CUE NOT READY");
         return 0;
     }
     if (!jlmx_cue_toggle(&a->mix, t, a->now_ms, &w))
@@ -989,9 +995,16 @@ static size_t mixer_pad(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_a
         jlapp_say_why_not(a);
         return 0;
     }
-    if (max >= 1 && jlmx_solo_cue_press(&a->mix, ev->col, ev->row, a->now_ms, &w)) {   /* a solo pad on a Digitone with the cue: it cues (the User 2026-12-22) */
-        say_track_toggle(a, "CUE", (uint8_t)jlmx_pad_track(&a->mix, ev->col, ev->row), jlmx_cued(&a->mix, jlmx_pad_track(&a->mix, ev->col, ev->row)));
-        return mix_act(out, &w);
+    if (max >= 1) {                    /* a solo pad on a Digitone: it cues while its cue is there, else does nothing; never a solo (the User 2026-12-22) */
+        int sc = jlmx_solo_cue_press(&a->mix, ev->col, ev->row, a->now_ms, &w);
+        if (sc == JLMX_SOLO_CUE_NOT_READY) {
+            jlapp_say(a, "CUE NOT READY");
+            return 0;
+        }
+        if (sc == JLMX_SOLO_CUE_WRITE) {
+            say_track_toggle(a, "CUE", (uint8_t)jlmx_pad_track(&a->mix, ev->col, ev->row), jlmx_cued(&a->mix, jlmx_pad_track(&a->mix, ev->col, ev->row)));
+            return mix_act(out, &w);
+        }
     }
     if (!a->mix_writes) {
         if (why_due(a))
@@ -1281,7 +1294,7 @@ static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
         a->mute_on = 0;
         return 0;
     }
-    if (ev->idx == JLAPP_SIDE_SOLO && !ev->value && a->cue_on) {   /* scene 7 let go after the cue gesture's press: a tap (no track pad pressed) is Solo, in Note and the step modes */
+    if (ev->idx == JLAPP_SIDE_SOLO && !ev->value && a->cue_on) {   /* scene 7 let go after the cue gesture's press: a tap (no track pad pressed) is Solo, in Note and the step modes; on a Digitone nothing */
         a->cue_on = 0;
         return !a->cue_used && !own_scene ? solo_button(a, out, max) : 0;
     }
@@ -1306,7 +1319,7 @@ static size_t side_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_
         a->mute_on = ev->value != 0;
         return 0;
     }
-    if (JLAPP_SOLO && ev->idx == JLAPP_SIDE_SOLO && ev->value && a->mode != JLAPP_MODE_SESSION && cue_gesture(a)) {   /* the Digitone has the cue: held, scene 7 cues; the tap's solo waits for the release */
+    if (JLAPP_SOLO && ev->idx == JLAPP_SIDE_SOLO && ev->value && a->mode != JLAPP_MODE_SESSION && cue_gesture(a)) {   /* a Digitone: held, scene 7 cues; a tap's solo (another unit's) waits for the release */
         a->cue_on = 1;
         a->cue_used = 0;
         return 0;
@@ -1733,8 +1746,8 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
         }
         if (JLAPP_MUTE)                /* mute: dim, bright while held */
             f->led[JLX_SIDE0 + JLAPP_SIDE_MUTE].color = on_off(a->mute_on, JLAPP_COLOR_MUTE, JLAPP_COLOR_MUTE_DIM);
-        if (JLAPP_SOLO && cue_gesture(a))   /* solo and cue (the Digitone has the track cue): purple, bright while a track is cued */
-            f->led[JLX_SIDE0 + JLAPP_SIDE_SOLO].color = on_off(a->mix.cue != 0u, JLAPP_COLOR_CUE, JLAPP_COLOR_CUE_DIM);
+        if (JLAPP_SOLO && cue_gesture(a))   /* cue (a Digitone): purple, bright while the Digitone reports a track cued */
+            f->led[JLX_SIDE0 + JLAPP_SIDE_SOLO].color = on_off(a->mix.cue_unit && a->mix.cue != 0u, JLAPP_COLOR_CUE, JLAPP_COLOR_CUE_DIM);
         else if (JLAPP_SOLO)           /* solo: bright (the mixer's solo blue) while the current track is soloed */
             f->led[JLX_SIDE0 + JLAPP_SIDE_SOLO].color = on_off(jlmx_soloed(&a->mix, a->n.track), JLAPP_COLOR_SOLO, JLAPP_COLOR_SOLO_DIM);
         if (JLAPP_RECORD && a->record_ok)   /* record: red armed / recording, dim red off, dark when the Digitone has none */
@@ -1744,6 +1757,14 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
 
 int jlapp_mixer_wanted(const struct jlapp *a) { return a->mode == JLAPP_MODE_MIXER && a->live_state == JDL_LIVE; }
 
-void jlapp_on_mixer(struct jlapp *a, const struct jdl_mixer *m) { jlmx_on_mixer(&a->mix, m, a->now_ms); }
+void jlapp_on_mixer(struct jlapp *a, const struct jdl_mixer *m)
+{
+    uint32_t solo;
+    jlmx_on_mixer(&a->mix, m, a->now_ms);
+    solo = a->mix.masks ? a->mix.m.solo : 0u;
+    if (a->mix.no_solo && (solo & ~a->solo_seen) != 0u)
+        jlapp_say(a, "SOLO ON THE DN2");   /* a track soloed on the Digitone's own panel (the Launchpad never solos it): said once each time a solo appears; the mixer's solo pads show it in blue */
+    a->solo_seen = solo;
+}
 
 void jlapp_set_mixer_writes(struct jlapp *a, int ok) { a->mix_writes = ok != 0; }

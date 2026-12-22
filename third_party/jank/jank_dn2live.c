@@ -447,7 +447,7 @@ size_t jdl_mixer_set(struct jdl *d, uint32_t now_ms, uint8_t track, enum jdl_mix
 size_t jdl_mute_set(struct jdl *d, uint32_t now_ms, uint8_t which, uint16_t mask, uint8_t *out, size_t cap)
 {
     uint8_t args[3];
-    if (d->state != JDL_LIVE || !d->mix_set_ok || which > 1u)
+    if (d->state != JDL_LIVE || !d->mix_set_ok || which != 0u)   /* mute only: SOLO (which 1) is never sent (the User 2026-12-22; dn2-wishes refuses it with status 2 from then on) */
         return 0;
     args[0] = which;
     args[1] = (uint8_t)(mask >> 8);

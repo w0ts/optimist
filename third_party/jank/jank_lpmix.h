@@ -83,6 +83,7 @@ struct jlmx {
     uint32_t hold_ms;
     uint32_t cue;                      /* the cued tracks (bit t = track t): local until the Digitone says its own (protocol 14, cue_unit), then the Digitone's (one track on a build before its multi-track cue) */
     uint8_t cue_unit;                  /* the Digitone has the track cue (jlmx_set_cue_unit): written as CUE SET */
+    uint8_t no_solo;                   /* the unit is a Digitone (jlmx_set_no_solo): solo is never written to it, whatever its cue (the User 2026-12-22) */
     uint8_t cue_single;                /* ... and has refused several tracks (jlmx_set_cue_single: a build before its multi-track cue): a toggle moves the one cue */
     uint8_t cue_mode;                  /* its mode: 0 off, 1 dim, 2 bright */
     uint8_t cue_held;                  /* a press changed the cue at cue_hold_ms: a status before JLMX_CUE_HOLD_MS is older than the press and is not taken */
@@ -140,9 +141,16 @@ void jlmx_set_cue_unit(struct jlmx *s, uint8_t mode, uint16_t mask, uint32_t now
  * several (jlmx_set_cue_single(1)) a toggle moves the one cue as before: the cued track off, another one alone */
 int jlmx_cue_toggle(struct jlmx *s, unsigned track, uint32_t now_ms, struct jlmx_write *w);
 /* The solo pads as cue pads (the User 2026-12-22: on the Mixer page "the blue buttons" (the overview's solo row, the mute / solo / cue screen's solo 1-8 and 9-16 rows) become cue): with the Digitone's
- * track cue (cue_unit) a press toggles that track's cue at once (jlmx_cue_toggle; no double tap), lit JLMX_COLOR_SOLO_CUE / _NOCUE, and those pads no longer solo. 0 for any other pad, and on a
- * unit without the Digitone's cue (the FM-1, a Digitone before protocol 14): there the pads solo as before (jlmx_press) */
+ * track cue (cue_unit) a press toggles that track's cue at once (jlmx_cue_toggle; no double tap): JLMX_SOLO_CUE_WRITE, lit JLMX_COLOR_SOLO_CUE / _NOCUE. On a Digitone (no_solo, below) without
+ * its cue: JLMX_SOLO_CUE_NOT_READY, nothing to write. JLMX_SOLO_CUE_NONE for any other pad, and on a unit that is no Digitone (the FM-1): there the pads solo as before (jlmx_press) */
+enum jlmx_solo_cue { JLMX_SOLO_CUE_NONE, JLMX_SOLO_CUE_WRITE, JLMX_SOLO_CUE_NOT_READY };
 int jlmx_solo_cue_press(struct jlmx *s, uint8_t x, uint8_t y, uint32_t now_ms, struct jlmx_write *w);
+/* SOLO dropped from the Digitone's live control (the User 2026-12-22: the solo pads fell back to SOLO while its cue was lost, were pressed as cue, and the soloed tracks
+ * silenced every other track's sequencer; dn2-wishes refuses MUTE SET with which = 1 from then on). With no_solo (jlapp_init: the patterns unit, the Digitone) a solo is never
+ * written (jlmx_toggle with solo, jlmx_press on a solo row: 0); the solo pads are cue pads or nothing: jlmx_solo_cue_press WRITE with the cue, NOT_READY (*w untouched, nothing
+ * to send; the Launchpad says CUE NOT READY) without it; their light: the cue's purple with the cue, dark without; a track the Digitone reports soloed (set on its panel)
+ * BLUE, read only, unless cued. The FM-1 (no_solo 0) keeps its solo */
+void jlmx_set_no_solo(struct jlmx *s, int no_solo);
 void jlmx_set_cue_single(struct jlmx *s, int single);
 void jlmx_cue_unit_off(struct jlmx *s);
 /* the track's cue as last toggled */
