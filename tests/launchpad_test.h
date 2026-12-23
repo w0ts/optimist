@@ -424,7 +424,7 @@ static void lpt_grid_mute_solo_tests(void)
     song.solo = 0;
     trk[1].p[P_SDIV] = DUR_DEF_16;
     lpt_steps(1500);
-    check(lpt_side(2) == JLAPP_COLOR_GRID_DIM && lpt_side(5) == JLAPP_COLOR_MUTE_DIM && lpt_side(6) == JLAPP_COLOR_SOLO_DIM, "launchpad: scenes 3, 6 and 7 lit dim: grid speed purple, Mute yellow, Solo blue");
+    check(lpt_side(2) == JLAPP_COLOR_GRID_DIM && lpt_side(5) == JLAPP_COLOR_MUTE_DIM && lpt_side(6) == JLAPP_COLOR_SOLO_DIM, "launchpad: scenes 3, 6 and 7 lit dim: grid speed purple, Mute red, Solo blue");
     /* grid speed: the current track's SEQ DIV, 1/4 1/8 1/16 1/32 round (DUR indices 10 13 16 19); 1/16 is the default */
     lpt_cc(69, 127);
     check(trk[1].p[P_SDIV] == 19 && !strcmp(lpt_said, "GRID 1/32") && lpt_side(2) == JLAPP_COLOR_GRID, "launchpad: Grid speed: 1/16 -> 1/32 (DIV index 19), GRID 1/32 said, the button flashes bright");
@@ -470,7 +470,7 @@ static void lpt_grid_mute_solo_tests(void)
     lpt_steps(30);
     check(lpt_color(1, 2) == JLAPP_COLOR_MUTED_PAD, "launchpad: the muted track's pad is dim red");
     lpt_cc(39, 0);
-    check(!lp.app.mute_on && lpt_side(5) == JLAPP_COLOR_MUTE_DIM && trk[2].p[P_MUTE] == 1, "launchpad: Mute let go: the mute stays as set");
+    check(!lp.app.mute_on && lpt_side(5) == JLAPP_COLOR_MUTE && trk[2].p[P_MUTE] == 1, "launchpad: Mute let go: the mute stays as set (scene 6 full red while a track is muted, jank f9fb239)");
     lpt_cc(39, 127);
     lpt_pad(1, 2, 100);
     lpt_pad(1, 2, 0);

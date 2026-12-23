@@ -942,6 +942,17 @@ static uint8_t step_colour(const struct jlst *s, const struct jlst_ctx *c, unsig
 /* a note of this track (and this pitch, unless note < 0) that the Digitone played in the last JLST_HEAD_MS */
 static int played_lately(const struct jlst_ctx *c, uint8_t track, int note) { return jlapp_played(c->recent, c->recent_n, c->now_ms, track, note); }
 
+uint8_t jlst_track_pad_colour(int muted, int cued, int selected, int played, uint8_t plain)
+{
+    if (muted)
+        return played ? JLST_PAD_MUTED_PLAYED : selected ? JLST_PAD_MUTED_SELECTED : JLST_PAD_MUTED;
+    if (cued)
+        return played ? JLST_PAD_CUED_PLAYED : selected ? JLST_PAD_CUED_SELECTED : JLST_PAD_CUED;
+    if (played)
+        return JLST_PAD_PLAYED;
+    return selected ? JLST_PAD_SELECTED : plain;
+}
+
 static uint8_t quadrant_colour(const struct jlst *s, const struct jlst_ctx *c, uint8_t x, uint8_t y)
 {
     unsigned i = y * QUAD + x;
@@ -949,6 +960,11 @@ static uint8_t quadrant_colour(const struct jlst *s, const struct jlst_ctx *c, u
         uint8_t t = quad_track(c, x, y);
         if (t == JLST_PAD_NONE)
             return 0;
+        if (!c->lanes) {               /* the 16 tracks (the Digitone): jlst_track_pad_colour; the cue is shown whenever the unit reports one (cue_shown), not only while scene 7 is held */
+            int on = t < 32u;
+            return jlst_track_pad_colour(on && ((c->mute >> t) & 1u), on && c->cue_shown && ((c->cue >> t) & 1u), t == c->n->track,
+                                         (s->track_held & (1u << t)) || played_lately(c, t, -1), JLST_PAD_PLAIN);
+        }
         if (c->cue_held && t < 32u && ((c->cue >> t) & 1u))   /* scene 7 held: a cued track's pad is the cue's purple */
             return JLST_COLOR_CUE;
         if (t < 32u && ((c->mute >> t) & 1u))   /* a muted track / lane: RED_THIRD, the current one RED_HALF */

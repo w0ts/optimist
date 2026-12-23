@@ -69,6 +69,21 @@
 #define JLST_COLOR_MUTED 7u            /* RED_THIRD: a muted lane / track pad, a muted step (the scene button Mute held + a pad, jank_lpapp.h); the muted pad of the current track RED_HALF */
 #define JLST_COLOR_MUTED_CURRENT 6u
 #define JLST_COLOR_CUE 48u             /* PURPLE: a cued track pad while scene 7 is held (the cue gesture, jank_lpapp.h JLAPP_COLOR_CUE) */
+/* The 16 track pads (the User 2026-12-23): Note mode's track pads (TRIGGER, SELECT and the overlays) and the drum step mode's 16 tracks, not the parts and lanes layout. One state
+ * shows, muted > cued > selected > plain: muted RED_THIRD, cued PURPLE_THIRD; a muted or cued pad of the selected track the HALF of its hue; the selected track (neither) AMBER; the rest the
+ * view's own (YELLOW in TRIGGER, WHITE in SELECT and the drum step mode). A track that plays (its pad down, or a note of it pushed lately) lights its state full: RED, PURPLE, and GREEN for
+ * a plain or selected one (jlst_track_pad_colour) */
+#define JLST_PAD_PLAIN 3u              /* WHITE: SELECT and the drum step mode's 16 tracks */
+#define JLST_PAD_PLAIN_TRIG 13u        /* YELLOW: Note mode's track pads in TRIGGER */
+#define JLST_PAD_SELECTED 9u           /* AMBER */
+#define JLST_PAD_PLAYED 21u            /* GREEN */
+#define JLST_PAD_MUTED 7u              /* RED_THIRD */
+#define JLST_PAD_MUTED_SELECTED 6u     /* RED_HALF */
+#define JLST_PAD_MUTED_PLAYED 5u       /* RED */
+#define JLST_PAD_CUED 51u              /* PURPLE_THIRD (scene 7's dim) */
+#define JLST_PAD_CUED_SELECTED 49u     /* PURPLE_HALF */
+#define JLST_PAD_CUED_PLAYED 48u       /* PURPLE (scene 7's full) */
+uint8_t jlst_track_pad_colour(int muted, int cued, int selected, int played, uint8_t plain);
 #define JLST_RT_ALIVE_MS 500u          /* the Digitone's clock counts as running this long after its last tick */
 #define JLST_TICKS_PER_STEP 6u         /* MIDI clock: 24 a beat, a step is a sixteenth */
 #define JLST_COLOR_PLAYHEAD 45u       /* BLUE: the playhead on a step without a trig; RED (5) on a step that plays */
@@ -157,6 +172,7 @@ struct jlst_ctx {
     uint32_t mute;                     /* bit t: jank's track t is muted: its pad shows JLST_COLOR_MUTED (the unit's masks, jlapp_set_masks / the Digitone's MIXER) */
     uint8_t cue_held;                  /* scene 7 is held for the cue gesture (jank_lpapp.h): the drum quadrant's cued track pads show JLST_COLOR_CUE */
     uint32_t cue;                      /* bit t: jank's track t is cued (the mixer's cue state, jlmx.cue) */
+    uint8_t cue_shown;                 /* the unit reports its cue (the Digitone's protocol 14, jlmx.cue_unit): the 16 track pads show `cue` in purple, held or not (jlst_track_pad_colour) */
     uint8_t chord_add;                 /* the unit can add a note to a step's chord (JDL_STEP_ADD: the FM-1 always, the Digitone while jdl.chord_ok): else a hold's later keys are ignored */
     uint8_t step_mute;                 /* the unit mutes a step (JLAPP_STEP_MUTE and the Digitone has not refused STEP MUTE: jlapp_set_step_mute): else a step pad press with Mute held does nothing */
     uint8_t deleting;                  /* the Delete scene button is held (owner 2026-11-24): a step pad press clears that step, whatever it held, and never sets one */

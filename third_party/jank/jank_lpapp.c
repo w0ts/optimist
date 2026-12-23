@@ -601,6 +601,7 @@ static struct jlst_ctx step_ctx(const struct jlapp *a, struct jln *n)
     c.mute_held = JLAPP_MUTE && a->mute_on;
     c.cue_held = a->cue_on;
     c.cue = a->mix.cue;
+    c.cue_shown = a->mix.cue_unit;
     c.mute = a->mix.masks ? a->mix.m.mute : 0u;
     c.lanes = a->lanes;
     c.recording = a->record_on;
@@ -1607,25 +1608,26 @@ size_t jlapp_release_acts(struct jlapp *a, struct jlapp_act *out, size_t max)
 /* a pushed note sounded in the last JLAPP_PUSH_LIGHT_MS on this track (and with this pitch, unless note < 0), while live control is on */
 static int pushed(const struct jlapp *a, uint8_t track, int note) { return a->push && jlapp_played(a->recent, JLAPP_RECENT, a->now_ms, track, note); }
 
-/* a track pad's colour (jank_lpapp.h): a track that sounds (or whose pad is down) RED, the selected one AMBER, the rest WHITE; `trig`: the track pads in TRIGGER, in the drum
- * quadrant's colours (the selected one GREEN, the rest YELLOW; RED the same) */
+/* a track pad's colour (jank_lpapp.h): the 16 track pads' rule (jank_lpstep.h jlst_track_pad_colour, the User 2026-12-23): muted > cued > selected > plain, a track that sounds (or whose
+ * pad is down) full; `trig`: the track pads in TRIGGER, plain YELLOW, else WHITE. The parts and lanes layout (the FM-1's 4 pads) keeps its own colours */
 static uint8_t track_colour(const struct jlapp *a, uint8_t t, int trig)
 {
+    int muted, played;
     if (no_track(a, t))
         return 0;
-    if (JLAPP_MUTE && jlmx_muted(&a->mix, t))   /* a muted track: RED_THIRD, the current one RED_HALF (it does not sound: the track pad's red is for a track that does) */
-        return t == a->n.track ? JLAPP_COLOR_MUTED_CURRENT : JLAPP_COLOR_MUTED_PAD;
-    if (((a->track_held >> t) & 1u) || pushed(a, t, -1))
-        return JLAPP_COLOR_TRACK_PLAYING;
+    muted = JLAPP_MUTE && jlmx_muted(&a->mix, t);
+    played = ((a->track_held >> t) & 1u) || pushed(a, t, -1);
     if (a->lanes) {                    /* the parts and lanes layout: the parts LIGHT_BLUE, the drum track YELLOW (a lane being the current track is the drum track), the one chosen bright, the others a third */
         int cur = t == a->n.track || (t == JLN_DRUM_TRACK && a->n.track > JLN_DRUM_TRACK);
+        if (muted)                     /* a muted track: RED_THIRD, the current one RED_HALF (it does not sound: the red is for a track that does) */
+            return t == a->n.track ? JLAPP_COLOR_MUTED_CURRENT : JLAPP_COLOR_MUTED_PAD;
+        if (played)
+            return JLST_COLOR_TRACK_PLAYING;
         if (t < JLN_PARTS)
             return cur ? JLST_COLOR_PART : JLST_COLOR_PART_DIM;
         return cur ? JLST_COLOR_TRACK_IDLE : JLST_COLOR_DRUM_DIM;
     }
-    if (t == a->n.track)
-        return trig ? JLAPP_COLOR_TRIG_CURRENT : JLAPP_COLOR_TRACK_CURRENT;
-    return trig ? JLAPP_COLOR_TRIG_IDLE : JLAPP_COLOR_TRACK_IDLE;
+    return jlst_track_pad_colour(muted, a->mix.cue_unit && jlmx_cued(&a->mix, t), t == a->n.track, played, trig ? JLAPP_COLOR_TRIG_IDLE : JLAPP_COLOR_TRACK_IDLE);
 }
 
 void jlapp_set_dn2(struct jlapp *a, int present) { a->dn2_present = present != 0; }
@@ -1654,7 +1656,7 @@ static void pads_frame(const struct jlapp *a, struct jlx_frame *f)
     /* the track pads, or the track just chosen. Not with the parts and lanes layout (the User, 2026-11-29: "the bottom 2 rows are strange and then fix themselves"): its 4 tracks are chosen with the
      * arrows and said in the message, so a track change does not paint the keyboard's bottom rows for a second (only the track pads, when they are switched on, take them) */
     int mute_rows = JLAPP_MUTE && a->mute_on && a->mode == JLAPP_MODE_NOTE && !a->page && !quad;   /* Mute held: the bottom rows are the track pads, to mute */
-    int cue_rows = a->cue_on && a->mode == JLAPP_MODE_NOTE && !a->page && !quad;   /* scene 7 held (the cue gesture): the same, to cue; a cued track's pad is the cue's purple */
+    int cue_rows = a->cue_on && a->mode == JLAPP_MODE_NOTE && !a->page && !quad;   /* scene 7 held (the cue gesture): the same, to cue (a cued track's pad is purple: track_colour) */
     int track_rows = shift || mute_rows || cue_rows || (!a->lanes && a->select_on && (uint32_t)(a->now_ms - a->select_ms) < JLAPP_SELECT_MS);
     memset(own, 0, sizeof own);
     for (uint32_t i = 0; i < JLAPP_PADS; i++) {
@@ -1671,8 +1673,6 @@ static void pads_frame(const struct jlapp *a, struct jlx_frame *f)
             c = palette_index(a, x, y);
         } else if (quad) {             /* the drum track's Note mode (the parts and lanes layout): the lanes, and nothing else lit */
             c = x < QUADRANT && y < QUADRANT ? note_quadrant_colour(a, x, y) : 0;
-        } else if (y < JLAPP_TRACK_ROWS && cue_rows && !no_track(a, track_of_pad(y, x)) && jlmx_cued(&a->mix, track_of_pad(y, x))) {
-            c = JLAPP_COLOR_CUE;
         } else if (y < JLAPP_TRACK_ROWS && track_rows) {
             c = track_colour(a, track_of_pad(y, x), a->track_pads == JLAPP_TRACKS_TRIGGER);   /* (SELECT, or the overlay with the pads off: as the track rows) */
         } else {
@@ -1744,8 +1744,8 @@ void jlapp_frame(const struct jlapp *a, struct jlx_frame *f)
             int flash = a->grid_on && (uint32_t)(a->now_ms - a->grid_ms) < JLAPP_GRID_FLASH_MS;
             f->led[JLX_SIDE0 + JLAPP_SIDE_GRID].color = on_off(flash, JLAPP_COLOR_GRID, JLAPP_COLOR_GRID_DIM);
         }
-        if (JLAPP_MUTE)                /* mute: dim, bright while held */
-            f->led[JLX_SIDE0 + JLAPP_SIDE_MUTE].color = on_off(a->mute_on, JLAPP_COLOR_MUTE, JLAPP_COLOR_MUTE_DIM);
+        if (JLAPP_MUTE)                /* mute: red (the muted pads' hue, the User 2026-12-23), full while held or while a track is muted (as scene 7 is full while one is cued), else dim */
+            f->led[JLX_SIDE0 + JLAPP_SIDE_MUTE].color = on_off(a->mute_on || (a->mix.masks && a->mix.m.mute != 0u), JLAPP_COLOR_MUTE, JLAPP_COLOR_MUTE_DIM);
         if (JLAPP_SOLO && cue_gesture(a))   /* cue (a Digitone): purple, bright while the Digitone reports a track cued */
             f->led[JLX_SIDE0 + JLAPP_SIDE_SOLO].color = on_off(a->mix.cue_unit && a->mix.cue != 0u, JLAPP_COLOR_CUE, JLAPP_COLOR_CUE_DIM);
         else if (JLAPP_SOLO)           /* solo: bright (the mixer's solo blue) while the current track is soloed */

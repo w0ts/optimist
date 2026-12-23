@@ -74,15 +74,13 @@
 #define JLAPP_FOLLOW_MS 250u                         /* FOLLOW asks the Digitone for its active track this often */
 #define JLAPP_FOLLOW_HOLD_MS 500u                    /* ... and does not trust an answer this long after the Launchpad chose a track (the Digitone takes a select at its next UI pass) */
 /* (JLAPP_MSG_MAX, the message's size with its NUL: jank_lpunit.h) */
-/* The track pads (the 16 bottom pads while the track is shown, and the track pads mode), owner 2026-11-24: not blue (it reads as the scale's root) and not green or purple (the
- * Digitone's own mute modes): every track WHITE, the selected one AMBER, a track that is playing (or held) RED. */
-#define JLAPP_COLOR_TRACK_IDLE 3u                    /* WHITE */
-#define JLAPP_COLOR_TRACK_CURRENT 9u                 /* AMBER */
-#define JLAPP_COLOR_TRACK_PLAYING 5u                 /* RED */
-/* the track pads in TRIGGER mode (owner 2026-11-25: "yellow (like drum sequencer yellow)"): the drum quadrant's colours (jank_lpstep.h JLST_COLOR_TRACK_*) */
-#define JLAPP_COLOR_TRIG_IDLE 13u                    /* YELLOW */
-#define JLAPP_COLOR_TRIG_CURRENT 21u                 /* GREEN */
-#define JLAPP_COLOR_TRIG_PLAYING 5u                  /* RED */
+/* The track pads (the 16 bottom pads while the track is shown, and the track pads mode), the User 2026-12-23 (jank_lpstep.h jlst_track_pad_colour): every track WHITE (SELECT, the
+ * overlays) or YELLOW (TRIGGER, owner 2026-11-25: "yellow (like drum sequencer yellow)"), the selected one AMBER, a track that is playing (or held) GREEN; muted RED_THIRD / RED_HALF selected
+ * / RED played, cued PURPLE_THIRD / PURPLE_HALF selected / PURPLE played; muted > cued > selected > plain. */
+#define JLAPP_COLOR_TRACK_IDLE JLST_PAD_PLAIN            /* WHITE (3) */
+#define JLAPP_COLOR_TRACK_CURRENT JLST_PAD_SELECTED      /* AMBER (9) */
+#define JLAPP_COLOR_TRACK_PLAYING JLST_PAD_PLAYED        /* GREEN (21) */
+#define JLAPP_COLOR_TRIG_IDLE JLST_PAD_PLAIN_TRIG        /* YELLOW (13): the track pads in TRIGGER */
 enum jlapp_tracks { JLAPP_TRACKS_OFF, JLAPP_TRACKS_TRIGGER, JLAPP_TRACKS_SELECT, JLAPP_TRACKS_MODES };
 
 /* the arrow buttons' and the mode button's palette indexes: Note.Octave On / Off, and Mode.Note On (LIGHT_BLUE) */
@@ -153,13 +151,13 @@ enum jlapp_mode { JLAPP_MODE_NOTE, JLAPP_MODE_STEP, JLAPP_MODE_MIXER, JLAPP_MODE
 #define JLAPP_RECORD_HOLD_MS 1000u          /* after a press the Digitone's older LIVE STATUS is not allowed to put the light back */
 /* scene 3 GRID SPEED, 6 MUTE, 7 SOLO (the User 2026-11-29; Note and the step modes; the mixer's scenes are views, the Session page keeps them dark). The unit's switches: jank_lpunit.h JLAPP_GRID, JLAPP_MUTE, JLAPP_SOLO, JLAPP_STEP_MUTE.
  * GRID: each press takes the current track's step division on to the next of 1/4 1/8 1/16 1/32 (and back to 1/4) (JLAPP_ACT_GRID; the unit says the track's own with jlapp_set_grid; a division that is none of them goes to 1/16), says GRID 1/16; PURPLE_THIRD lit,
- * PURPLE for JLAPP_GRID_FLASH_MS after a press. MUTE: held (YELLOW; YELLOW_THIRD otherwise), a pad toggles a mute: the drum step mode's lane (or track) pad, Note mode's track pad (the bottom rows are the track pads while it is held; the drum track's lane
- * pads), the melodic step mode's step (the notes stay, it does not play: JLAPP_ACT_STEP_MUTE; a drum lane's hit the same); let go, the mutes stay as set. A muted track / lane pad is RED_THIRD (JLAPP_COLOR_MUTED_PAD) wherever it shows, a muted step too.
+ * PURPLE for JLAPP_GRID_FLASH_MS after a press. MUTE: RED_THIRD, RED while held or while a track is muted (the User 2026-12-23: the muted pads' hue; full / dim as scene 7's cue), a pad toggles a mute: the drum step mode's lane (or track) pad, Note mode's track pad (the bottom rows are the track pads while it is held; the drum track's lane
+ * pads), the melodic step mode's step (the notes stay, it does not play: JLAPP_ACT_STEP_MUTE; a drum lane's hit the same); let go, the mutes stay as set. A muted track / lane pad is RED_THIRD (JLAPP_COLOR_MUTED_PAD) wherever it shows, a muted step too (the 16 track pads: jlst_track_pad_colour).
  * SOLO: a tap toggles the current track's solo (a lane being the current track in the drum step mode: that lane; the drum track in Note mode: the whole drum track); BLUE bright (the mixer's solo colour) while it is soloed, BLUE_THIRD otherwise.
  * CUE (the User 2026-12-22: "scene 7th (solo) could act as CUE mode (hold and press track), button in purple dim/full (when cued), in note mode and 16 track step seq"): with a Digitone that has the track cue
  * (protocol 14, jlmx.cue_unit) scene 7 HELD + a track pad toggles that track's cue (Note mode's bottom rows, which are the track pads while it is held, as with Mute; the drum step mode's 16 track pads):
- * the mixer's one cue state (jlmx_cue_toggle, JLAPP_ACT_CUE, CUE SET 76; several tracks at once on a Digitone with the multi-track cue), it says CUE TRACK 3 / UNCUE TRACK 3; while held the cued track
- * pads are JLAPP_COLOR_CUE. The button is PURPLE_THIRD while no track is cued, PURPLE while one is (the Digitone's mask).
+ * the mixer's one cue state (jlmx_cue_toggle, JLAPP_ACT_CUE, CUE SET 76; several tracks at once on a Digitone with the multi-track cue), it says CUE TRACK 3 / UNCUE TRACK 3; the 16 track pads show the cue
+ * held or not (PURPLE_THIRD, PURPLE_HALF the selected track, PURPLE while it plays: jlst_track_pad_colour). The button is PURPLE_THIRD while no track is cued, PURPLE while one is (the Digitone's mask).
  * SOLO DROPPED FROM THE DIGITONE (the User 2026-12-22, jlmx.no_solo): on the Digitone scene 7 is this cue gesture only, its cue there or not (without it a track pad says CUE NOT READY and sends
  * nothing); a tap alone does nothing; the Mixer's solo pads are cue pads or nothing (jank_lpmix.h jlmx_set_no_solo); a solo set on its panel is said once, SOLO ON THE DN2 (jlapp_on_mixer).
  * The FM-1 keeps Solo as above. */
@@ -170,8 +168,8 @@ enum jlapp_grid { JLAPP_GRID_4, JLAPP_GRID_8, JLAPP_GRID_16, JLAPP_GRID_32, JLAP
 #define JLAPP_GRID_FLASH_MS 150u
 #define JLAPP_COLOR_GRID 48u                /* PURPLE (the mixer's send colour: scene 3 is its delay send) */
 #define JLAPP_COLOR_GRID_DIM 51u
-#define JLAPP_COLOR_MUTE 13u                /* YELLOW (Launchpad 95's mute) */
-#define JLAPP_COLOR_MUTE_DIM 15u
+#define JLAPP_COLOR_MUTE 5u                 /* RED (the User 2026-12-23: "as mute color is red, 6th scene button can be red"; was Launchpad 95's YELLOW 13 / 15) */
+#define JLAPP_COLOR_MUTE_DIM 7u             /* RED_THIRD */
 #define JLAPP_COLOR_SOLO JLMX_COLOR_SOLO    /* BLUE: the mixer's solo */
 #define JLAPP_COLOR_SOLO_DIM JLMX_COLOR_NOSOLO
 #define JLAPP_COLOR_CUE JLAPP_COLOR_GRID    /* PURPLE (48) / PURPLE_THIRD (51): scene 7 while a track is cued / none is (the User 2026-12-22: "purple dim/full"); the pair is jank's purple full / third */
