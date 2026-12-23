@@ -294,6 +294,12 @@ static size_t pad_event(struct jlapp *a, const struct jlx_ev *ev, struct jlapp_a
  * lower one (pad row 0) (owner 2026-11-24); a unit with 8 tracks or fewer has one row. A pad past the unit's last track: JLN_NO_TRACK, dark, does nothing */
 static uint8_t track_of_pad(uint8_t row, uint8_t col) { return (uint8_t)((JLAPP_TRACK_ROWS - 1u - row) * 8u + col); }
 
+/* a track pad triggers its track (TRIGGER, and SPLIT's upper row: tracks 1-8), else it selects (SELECT, SPLIT's bottom row) or, with the pads off, only shows */
+static int pad_triggers(const struct jlapp *a, uint8_t t)
+{
+    return a->track_pads == JLAPP_TRACKS_TRIGGER || (a->track_pads == JLAPP_TRACKS_SPLIT && t < JLAPP_SPLIT_TRIGGERS);
+}
+
 /* a pad of the two bottom rows while the track pads are on: it plays that track's own note */
 static size_t chose_track(struct jlapp *a, uint8_t before, int announce, struct jlapp_act *out, size_t max);
 
@@ -303,7 +309,7 @@ static size_t track_pad_event(struct jlapp *a, const struct jlx_ev *ev, struct j
     uint16_t bitv = (uint16_t)(1u << t);
     if (no_track(a, t))
         return 0;
-    if (a->track_pads == JLAPP_TRACKS_SELECT && ev->value) {   /* SELECT: the pad's track becomes the current one, nothing sounds */
+    if (!pad_triggers(a, t) && ev->value) {   /* SELECT (or SPLIT's bottom row): the pad's track becomes the current one, nothing sounds */
         uint8_t before = a->n.track;
         a->note_used = 1;
         a->n.track = t;
@@ -471,11 +477,13 @@ static uint8_t page_pad(struct jlapp *a, uint8_t x, uint8_t y, int press)
             }
             return on_off(n->layout == LAYOUT[x - 4u], JLAPP_RED, JLAPP_RED_THIRD);
         }
-        if (x == 7) {                  /* the track pads (not Launchpad 95's: its drum rack pad is here): OFF -> TRIGGER -> SELECT (owner 2026-11-25) */
-            static const char *const NAME[JLAPP_TRACKS_MODES] = {"OFF", "TRIGGER", "SELECT"};
-            static const uint8_t COLOUR[JLAPP_TRACKS_MODES] = {JLAPP_COLOR_MODE, JLAPP_COLOR_TRIG_IDLE, JLAPP_COLOR_TRACK_IDLE};   /* off: Note mode's light blue, then the mode's own colour */
+        if (x == 7) {                  /* the track pads (not Launchpad 95's: its drum rack pad is here): OFF -> TRIGGER -> SELECT (owner 2026-11-25) -> SPLIT (the User 2026-12-23) */
+            static const char *const NAME[JLAPP_TRACKS_MODES] = {"OFF", "TRIGGER", "SELECT", "SPLIT"};
+            static const uint8_t COLOUR[JLAPP_TRACKS_MODES] = {JLAPP_COLOR_MODE, JLAPP_COLOR_TRIG_IDLE, JLAPP_COLOR_TRACK_IDLE, JLAPP_COLOR_TRACKS_SPLIT};   /* off: Note mode's light blue, then the mode's own colour */
             if (press) {
                 a->track_pads = (uint8_t)((a->track_pads + 1u) % JLAPP_TRACKS_MODES);
+                if (a->lanes && a->track_pads == JLAPP_TRACKS_SPLIT)   /* the parts and lanes layout: its 4 tracks are one row, SPLIT would be TRIGGER */
+                    a->track_pads = JLAPP_TRACKS_OFF;
                 jlapp_say(a, "TRACK PADS %s", NAME[a->track_pads]);
             }
             return COLOUR[a->track_pads];
@@ -1609,7 +1617,7 @@ size_t jlapp_release_acts(struct jlapp *a, struct jlapp_act *out, size_t max)
 static int pushed(const struct jlapp *a, uint8_t track, int note) { return a->push && jlapp_played(a->recent, JLAPP_RECENT, a->now_ms, track, note); }
 
 /* a track pad's colour (jank_lpapp.h): the 16 track pads' rule (jank_lpstep.h jlst_track_pad_colour, the User 2026-12-23): muted > cued > selected > plain, a track that sounds (or whose
- * pad is down) full; `trig`: the track pads in TRIGGER, plain YELLOW, else WHITE. The parts and lanes layout (the FM-1's 4 pads) keeps its own colours */
+ * pad is down) full; `trig`: the track pads in TRIGGER (or SPLIT's upper row), plain YELLOW, else WHITE. The parts and lanes layout (the FM-1's 4 pads) keeps its own colours */
 static uint8_t track_colour(const struct jlapp *a, uint8_t t, int trig)
 {
     int muted, played;
@@ -1674,7 +1682,7 @@ static void pads_frame(const struct jlapp *a, struct jlx_frame *f)
         } else if (quad) {             /* the drum track's Note mode (the parts and lanes layout): the lanes, and nothing else lit */
             c = x < QUADRANT && y < QUADRANT ? note_quadrant_colour(a, x, y) : 0;
         } else if (y < JLAPP_TRACK_ROWS && track_rows) {
-            c = track_colour(a, track_of_pad(y, x), a->track_pads == JLAPP_TRACKS_TRIGGER);   /* (SELECT, or the overlay with the pads off: as the track rows) */
+            c = track_colour(a, track_of_pad(y, x), pad_triggers(a, track_of_pad(y, x)));   /* (SELECT, SPLIT's bottom row, or the overlay with the pads off: as the track rows) */
         } else {
             jln_pad(&a->n, a->scale, x, (uint8_t)(y - shift), &p);
             c = jln_color(&p, p.note >= 0 && (((own[p.note >> 3] >> (p.note & 7)) & 1) || pushed(a, a->n.track, p.note)));

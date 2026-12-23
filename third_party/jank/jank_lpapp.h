@@ -20,9 +20,11 @@
  * (pads 5 chords, 6 diatonic, 7 chromatic) and the TRACK PADS switch (pad 8); 2 the black keys, the relative scale (pad 3) and the circle of fifths back (pad 7);
  * 3 the white keys C to B and the circle of fifths forward (pad 8); 4 the scale pages (three amber pads); 5 and 6 the scales (jank_lpscales.h); 7 and 8 the 16 tracks, a press
  * SELECTS one (owner 2026-11-24: the octave row is gone, up / down do the octave): tracks 1-8 on row 7, 9-16 on row 8, WHITE, the selected one AMBER. Releasing Note goes back to playing.
- * TRACK PADS (owner 2026-11-25: "should cycle between: on/trigger/select"): pad 8 cycles OFF -> TRIGGER -> SELECT. With them on, the two bottom rows are the 16 tracks
+ * TRACK PADS (owner 2026-11-25: "should cycle between: on/trigger/select"): pad 8 cycles OFF -> TRIGGER -> SELECT (-> SPLIT). With them on, the two bottom rows are the 16 tracks
  * and the note layout moves up to the six rows left. TRIGGER: a pad plays its track on its own default note (PLAY's op 2), lit as the drum quadrant (YELLOW, the
  * current track GREEN, one that sounds RED). SELECT: a pad selects its track (as the scale page's track rows), lit WHITE, the current track AMBER, one that sounds RED.
+ * SPLIT (the User 2026-12-23): the upper row (tracks 1-8) as TRIGGER, the bottom row (9-16) as SELECT, each row lit as its mode. The cycle is then OFF -> TRIGGER -> SELECT -> SPLIT;
+ * the parts and lanes layout (4 tracks, one row) skips SPLIT.
  *
  * Messages (what the Launchpad 95 shows in Live's status bar): each change of the scale page, each octave and track step, FOLLOW, and a press that cannot play
  * leave a message of at most JLAPP_MSG_MAX - 1 characters, upper case, 7-bit; the newest replaces an unread one. The firmware shows it on Jank's own screen if
@@ -81,7 +83,11 @@
 #define JLAPP_COLOR_TRACK_CURRENT JLST_PAD_SELECTED      /* AMBER (9) */
 #define JLAPP_COLOR_TRACK_PLAYING JLST_PAD_PLAYED        /* GREEN (21) */
 #define JLAPP_COLOR_TRIG_IDLE JLST_PAD_PLAIN_TRIG        /* YELLOW (13): the track pads in TRIGGER */
-enum jlapp_tracks { JLAPP_TRACKS_OFF, JLAPP_TRACKS_TRIGGER, JLAPP_TRACKS_SELECT, JLAPP_TRACKS_MODES };
+/* the track pads' modes, in the switch's order; the numbers are stored (jank_lpprefs.c): an older stored value keeps its meaning. SPLIT (the User 2026-12-23: "the first 8 tracks are in
+ * trigger mode and bottom 8 are in select mode", drums on 1-8, synths on 9-16): the upper track row (tracks 1-8) as TRIGGER, the bottom row (9-16) as SELECT */
+enum jlapp_tracks { JLAPP_TRACKS_OFF, JLAPP_TRACKS_TRIGGER, JLAPP_TRACKS_SELECT, JLAPP_TRACKS_SPLIT, JLAPP_TRACKS_MODES };
+#define JLAPP_SPLIT_TRIGGERS 8u                      /* SPLIT: the tracks below this trigger (the upper track row), the others select */
+#define JLAPP_COLOR_TRACKS_SPLIT JLAPP_AMBER         /* the switch in SPLIT: AMBER 9 (my pick: neither Note mode's light blue, TRIGGER's yellow nor SELECT's white) */
 
 /* the arrow buttons' and the mode button's palette indexes: Note.Octave On / Off, and Mode.Note On (LIGHT_BLUE) */
 #define JLAPP_COLOR_ARROW_ON JLAPP_GREEN             /* a direction that can still be taken */
