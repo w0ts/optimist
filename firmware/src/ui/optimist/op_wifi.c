@@ -578,6 +578,16 @@ static void wf_state_cell(cell_t *c)
     uint16_t col = 0;
     char b[20];
     b[0] = 0;
+#ifdef APP_WIFI_ADMIT
+    if (plat_wifi_remote_waiting()) {                   /* (a device asks for the Wi-Fi remote, joined or MODE AP: wf_save) */
+        c->kind = CK_VAL;
+        c->label = "STATE";
+        c->big = 1;
+        cell_val(c, "SAVE: LET IN");
+        c->col = C_WARN;
+        return;
+    }
+#endif
 #if FELUCCA_WIFI_AP
     if (WF_AP_ON) {
         wf_ap_state_cell(c);
@@ -820,6 +830,13 @@ static void wf_save(void)                               /* SAVE tapped on the pa
         ui_message(wf_jank_mode() ? "JANK ON" : "JANK OFF");
         return;
     }
+#ifdef APP_WIFI_ADMIT
+    if (plat_wifi_remote_admit()) {                     /* a device waits for the Wi-Fi remote (a computer, a tablet: fm1-base's
+                                                         * docs/wifi/REMOTE.md): SAVE lets it in, until power-off */
+        ui_message("DEVICE LET IN");
+        return;
+    }
+#endif
 #if FELUCCA_WIFI_AP
     if (WF_AP_ON) {                                     /* MODE AP: SAVE is the access point's password */
         uint8_t raw[WN_SSID_MAX];

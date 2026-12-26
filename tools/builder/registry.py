@@ -1522,11 +1522,12 @@ _add("WIFI_AP", "FELUCCA_WIFI_AP", "Wi-Fi AP: the FM-1 as an access point (MODE 
 # Bit 438 (436 / 437: MEMORY / RAM_PACKED, retired).
 _add("WIFI_REMOTE", "FELUCCA_WIFI_REMOTE", "Wi-Fi remote: the editor's SysEx over the network (tools)", M, 459,
      default=0, parent="WIFI_LINK", target_only=True, experimental=True,
-     tested="host-built only (2026-12-04); not run on an FM-1 yet",
-     desc="The web editor's SysEx (backup, the screen mirror, the panel: tools/fm1_drive.py, tools/fm1_mirror.py) over the "
-          "Wi-Fi too, on UDP port 21928, while no computer has the FM-1 on USB: a computer on the same network reaches it "
-          "when its USB port is busy as a host (a Launchpad, a Digitone II on a hub). Anyone on the network can drive the "
-          "panel and read the screen while it is on: for tests. The release only (fm1-base's net_sysex). Off by default.")
+     tested="let in with SAVE and driven on an FM-1, USB plugged in (2026-12-26)",
+     desc="The web editor's SysEx (backup, the screen mirror, the panel: tools/fm1_drive.py, tools/fm1_mirror.py) "
+          "over the Wi-Fi too, on UDP port 5959, with USB plugged in or not: a computer on the same network reaches "
+          "it when its USB port is busy as a host (a Launchpad, a Digitone II on a hub). A device is let in once, "
+          "until power-off: SAVE on SYSTEM > WI-FI while it waits, or the code the screen shows (tools/fm1_net.py "
+          "pair). The release only (fm1-base's wifi_remote). Off by default.")
 _add("USB_HOST", "FELUCCA_USB_HOST", "USB MIDI host: a USB-MIDI keyboard, controller or synth plugged into the FM-1", M, 438,
      default=0, experimental=True,
      tested="host-tested only; USB host IN ran on Melodee, OUT not validated on a device",
