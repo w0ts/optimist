@@ -121,6 +121,9 @@ static int state_save(void);
 static int project_clear(uint32_t p);
 static int project_slot_used(uint32_t p);
 static uint32_t project_cur(void);
+#if FELUCCA_PROJ_PC
+static void proj_hid_drop(void);
+#endif
 #endif
 /* PROJECT page LOAD of slot s, stopped: FELUCCA_PATTERNS, the project opened and its state into the work (none yet: a
  * blank work in that project); else the section loaded. The slot remembered, the work as loaded */
@@ -141,7 +144,21 @@ static void prj_load_go(uint32_t s)
 #endif
     prj_cur = (int8_t)s;
     work_mark();
+#if FELUCCA_PROJ_PC
+    proj_hid_drop();
+#endif
 }
+#if FELUCCA_PROJ_PC
+/* a recall from the computer is the open project (ed_openprj.c), in no slot: SAVE asks for one */
+static void prj_recalled(void)
+{
+    prj_cur = -1;
+    work_mark();
+    settings_save();                                    /* (which project is open) */
+    ui_message("LOADED");
+    ui.force = 1;
+}
+#endif
 /* PROJECT page SAVE into slot s, stopped: FELUCCA_PATTERNS, the work as that project's state (another slot than the open
  * one: a save as, the open project's scenes, patterns and song copied there over what it held, and it is the open one
  * from now on); else the section stored. -> 0 saved */
@@ -158,6 +175,9 @@ static int prj_save_go(uint32_t s)
 #endif
     prj_cur = (int8_t)s;
     work_mark();
+#if FELUCCA_PROJ_PC
+    proj_hid_drop();
+#endif
     return 0;
 }
 /* LOAD of a free slot s, YES to "NEW PROJECT s?" (the user, 2026-11-01): a clean project (as NEW) is the open one in slot s and
@@ -202,7 +222,7 @@ static int work_changed(void) { return edt.work_ok && edt.work != work_sig(); }
 static int prj_unsaved(void)
 {
 #if FELUCCA_PATTERNS
-    if (pat_live_count())
+    if (project_cur() >= 16u || pat_live_count())       /* (a recall from the computer: in no slot) */
         return 1;
 #endif
     return work_changed();

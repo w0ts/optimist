@@ -178,6 +178,7 @@ static void ed_shadow(void)                              /* the editor is in syn
     sync_reload = 0;
 }
 #include "ed_steplane.c"     /* v14: cmd 105 a step in a drum lane's context and its lockable values, INFO tag 0x62 */
+#include "ed_uamx.c"          /* cmd 113 the USB audio routing, held by the computer */
 #include "ed_solo.c"          /* v14: cmd 104 track and lane solo and mute, INFO tag 0x61 */
 #include "ed_note.c"          /* v14: cmd 103 notes played from the editor, INFO tag 0x60 */
 #include "ed_scope.c"        /* v13: cmd 101 the oscilloscope's trace, INFO tag 0x5E */
@@ -293,7 +294,7 @@ static const ed_cmd_t ED_FX_CMDS[] = {ED_FXS_FN ED_FXP_FN ED_DLAN_FN ED_SCRN_FN 
  * drum sources; 52 pages; 54..57 snapshots; 66 the CZ collection; 78, 90, 91 were SLOOP 2.4's (removed 2026-10-29, not reused); 79..84 patterns; 92, 93: the
  * automation; 110 the projects; 111 the clip; 112 the Wi-Fi networks */
 static const ed_cmd_t ED_CMDS[] = {ED_MACRO_FN ED_USER_FN ED_DRUMS_FN ED_BACKUP_FN ED_DSRC_FN ED_PAGES_FN ED_SNAP_FN
-                                   ED_CZ_FN ED_PAT_FN ED_STEPX_FN ED_PROJ_FN ED_CLIP_FN ED_WIFI_FN 0};
+                                   ED_CZ_FN ED_PAT_FN ED_STEPX_FN ED_PROJ_FN ED_CLIP_FN ED_WIFI_FN ED_UAMX_FN 0};
 static int ed_cmds(const ed_cmd_t *t, uint32_t cmd, const uint8_t *a, uint32_t na)   /* 1: one of t answered */
 {
     for (; *t; t++)
@@ -622,6 +623,7 @@ static void ed_service(void)
 {
     const uint8_t *p;
     uint32_t n;
+    ED_UAMX_POLL();                                        /* the computer's USB audio routing: its lease (ed_uamx.c) */
     ed_note_tick();                                        /* v14: the editor's notes due, the quiet host's end (ed_note.c) */
     mir_poll();                                            /* the screen mirrored: a Bluetooth request, a catch-up (ed_mirror.c) */
     ed_sync();                                             /* the pushes (while watched) */

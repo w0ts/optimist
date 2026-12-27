@@ -93,5 +93,26 @@ static void patlive_ui_tests(void)
     pat_launch(0, 9, PW_END);
     check(pat_has(0, 9) && trk[0].step[1].note[0] == 76u, "... the saved pattern is the edit (PROJECT SAVE saved everything)");
     reset_ui();
+#if FELUCCA_PROJ_PC
+    /* a recall from the computer open (ed_openprj.c: in no slot): never "SAVE PROJECT 33?", LOAD red, NEW and SAVE go to a slot */
+    (void)project_scope_set(PROJ_HID);
+    (void)state_save();
+    prj_recalled();
+    check(project_cur() == PROJ_HID && prj_cur == -1 && prj_unsaved(), "a recall from the computer: open, in no slot, unsaved");
+    pf_row(PR_PROJECT);
+    pf_key(1);
+    check(op_armed() && !strncmp(ui.arm_q, "LOAD PROJECT", 12), "... LOAD of a project: \"LOAD PROJECT n?\", no SAVE of a slot it is not in");
+    tap(B_HOME);
+    check(!op_armed() && project_cur() == PROJ_HID, "... HOME: still open");
+    check(!prj_save_go(1) && project_cur() == 1u && prj_cur == 1 && !slg_hid, "... SAVE into project 2: the open one, the recall's own room given back");
+    (void)project_scope_set(PROJ_HID);
+    (void)state_save();
+    prj_recalled();
+    (void)op_global_go(G_NEWPRJ);
+    check(project_cur() == PROJ_HID && prj_cur == -1 && slg.proj == PROJ_HID, "... NEW: blank, still in no slot");
+    prj_load_go(0);
+    check(project_cur() == 0u && !slg_hid && pat_has(0, 9), "... LOAD of project 1: it is open, its patterns there, the recall gone");
+    reset_ui();
+#endif
 }
 #endif

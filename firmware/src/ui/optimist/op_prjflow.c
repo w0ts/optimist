@@ -321,7 +321,7 @@ static void prj_ask(uint32_t r, uint32_t kind, uint32_t op, uint32_t s)
     prj_arm_op = (uint8_t)op;
     prj_arm_slot = (uint8_t)s;
 #if FELUCCA_PATTERNS
-    if (kind == PR_PROJECT && (op == PO_LOAD || op == PO_NEW_HERE) && prj_unsaved() && !song.playing && !transport_req) {
+    if (kind == PR_PROJECT && (op == PO_LOAD || op == PO_NEW_HERE) && prj_unsaved() && project_cur() < 16u && !song.playing && !transport_req) {
         fmt_int(l, (int32_t)project_cur() + 1);         /* the open project, whose work changed: "SAVE PROJECT 2?" first */
         str_cpy(t, PRJ_WHAT[kind], sizeof t);
         str_app(t, l, sizeof t);

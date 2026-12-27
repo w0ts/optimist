@@ -45,6 +45,32 @@ static uint8_t ua_dbus_on;                      /* the drum bus is routed */
 static uint8_t ua_lane_ch;                      /* the channels some lane goes to */
 static uint16_t dlt_mask;                       /* the lanes routed (main loop: ua_route_apply) */
 static uint8_t dlt_chm[DRUM_LANES];             /* each lane's channels, a bit each (UAD_MASK) */
+#ifndef FELUCCA_USB_AUDIO_PC
+#define FELUCCA_USB_AUDIO_PC 0                  /* (the builder's USB_AUDIO_PC) */
+#endif
+#if FELUCCA_USB_AUDIO_PC
+/* the computer's routing (editor command 113, io/editor/ed_uamx.c), in the setting's place for as long as it keeps asking:
+ * a lease. Never stored; when it ends or is let go, the user's setting (ua_dst) is back */
+static uint8_t ua_host_m[UAS_N];                /* each source's channels, a bit each: any set, not only UAD_MASK's */
+static uint8_t ua_host_on;                      /* the computer holds the routing */
+static uint32_t ua_host_t0, ua_host_ms;         /* its lease: since, for */
+static uint32_t ua_clips[UA_ROUTE_N];           /* .. each channel's clipped samples while it holds it, since power-on */
+#define UA_HOST_ON ua_host_on
+/* every channel's level while the computer holds the routing: UA_PAD_DB lower where the capture is 24 bits (fm1-base's
+ * opt_core.c: UA_CAP_24, usb_audio_route.c ua_cap24), told by GET so that the program can add it back; UA_CAP_FULL: the
+ * value that clips then */
+#ifdef UA_CAP_24
+#define UA_PAD_DB 12u                           /* (two bits: 12.04 dB) */
+#define UA_CAP_FULL 131072u
+#else
+#define UA_PAD_DB 0u
+#define UA_CAP_FULL 32768u
+#endif
+#define UA_MASK(s) (ua_host_on ? ua_host_m[s] : UAD_MASK[ua_dst[s] % UAD_N])
+#else
+#define UA_HOST_ON 0
+#define UA_MASK(s) UAD_MASK[ua_dst[s] % UAD_N]
+#endif
 /* this block's (fx.c capture_clear, at the block's start): the taps above while the host takes the capture, else 0 */
 static uint16_t dlt_live;
 static uint8_t ua_dbus_live;
@@ -125,17 +151,17 @@ static void ua_route_apply(void)
     for (s = 0; s < UAS_N; s++) {
         if (ua_dst[s] >= UAD_N)
             ua_dst[s] = DEF[s];
-        id &= ua_dst[s] == DEF[s];
+        id &= UA_MASK(s) == UAD_MASK[DEF[s]];
         if (s >= UAS_DR1 && s < UAS_RA) {
             uint32_t l = s - UAS_DR1;
-            dlt_chm[l] = UAD_MASK[ua_dst[s]];
+            dlt_chm[l] = UA_MASK(s);
             m |= (uint32_t)(dlt_chm[l] != 0u) << l;
             ch |= dlt_chm[l];
         }
     }
-    ua_dbus_on = (uint8_t)(ua_dst[UAS_DBUS] != UAD_NONE);
-    ua_mst_on = (uint8_t)(ua_dst[UAS_MAIN] != UAD_NONE);
-    ua_ret_on = (uint8_t)((ua_dst[UAS_RA] != UAD_NONE) | (ua_dst[UAS_RA + 1] != UAD_NONE) << 1 | (ua_dst[UAS_RA + 2] != UAD_NONE) << 2);
+    ua_dbus_on = (uint8_t)(UA_MASK(UAS_DBUS) != 0u);
+    ua_mst_on = (uint8_t)(UA_MASK(UAS_MAIN) != 0u);
+    ua_ret_on = (uint8_t)((UA_MASK(UAS_RA) != 0u) | (UA_MASK(UAS_RA + 1) != 0u) << 1 | (UA_MASK(UAS_RA + 2) != 0u) << 2);
     ua_lane_ch = (uint8_t)ch;
     dlt_mask = (uint16_t)m;
     ua_ident = (uint8_t)id;
@@ -148,3 +174,25 @@ static void ua_route_default(void)
     ua_dst[UAS_T1] = UAD_1, ua_dst[UAS_T2] = UAD_2, ua_dst[UAS_T3] = UAD_3, ua_dst[UAS_DRUMS] = UAD_4;
     ua_route_apply();
 }
+#if FELUCCA_USB_AUDIO_PC
+/* the computer takes the routing m for ms, keeps the one it has (m 0), or lets go (ms 0); -> 0: it holds none */
+static int ua_host_set(const uint8_t *m, uint32_t ms, uint32_t now)
+{
+    uint32_t s;
+    if (!m && !ua_host_on)
+        return 0;
+    ua_host_t0 = now, ua_host_ms = ms;
+    if (m)
+        for (s = 0; s < UAS_N; s++)
+            ua_host_m[s] = m[s];
+    ua_host_on = ms != 0u;
+    if (m || !ms)
+        ua_route_apply();
+    return 1;
+}
+static void ua_host_poll(uint32_t now)          /* (each main loop pass: ed_service) */
+{
+    if (ua_host_on && now - ua_host_t0 >= ua_host_ms)
+        (void)ua_host_set(0, 0, now);
+}
+#endif

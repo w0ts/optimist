@@ -20,7 +20,14 @@
  * Refused while the transport plays (app_file_busy), BKCTL apart. */
 #define ED_CP_INFO BK_N
 #define ED_CP_CTL (BK_N + 1u)
+#if FELUCCA_PROJ_PC
+#include "ed_openprj.c"       /* the file after BKCTL: OPENPRJ, the project as it is now */
+#define ED_CP_N (BK_N + 3u)
+#define OPJ_IS(i) ((i) == ED_CP_OPJ)
+#else
 #define ED_CP_N (BK_N + 2u)
+#define OPJ_IS(i) 0
+#endif
 _Static_assert(BK_N * 2u + 12u + BK_CAPS_N <= ED_PAYLOAD_N, "BKINFO: one reply's room (made in ed_out)");
 static uint8_t ed_cp_check, ed_cp_ctl;               /* BKCTL 2: check only; the byte a BKCTL write brought */
 
@@ -32,6 +39,12 @@ static uint32_t ed_cp_usr(uint32_t i) { return BK_OBJS[i].kind == BK_USR; }
 #endif
 static void ed_cp_drop(void)                         /* an object begun and not committed: dropped (the open project's index back) */
 {
+#if FELUCCA_PROJ_PC
+    if (OPJ_IS((uint32_t)bk.obj)) {
+        opj_end();
+        return;
+    }
+#endif
 #if SEC_LOGGED && FELUCCA_PATTERNS
     if (bk.obj >= 0 && BK_OBJS[bk.obj].kind == BK_PJS)
         bk_scope_back();
@@ -75,6 +88,16 @@ static int ed_cp_file(uint32_t i, char *name, uint32_t *kind, uint32_t *flags, u
     uint32_t crc;
     if (i >= ED_CP_N)
         return -1;
+#if FELUCCA_PROJ_PC
+    if (OPJ_IS(i)) {                                 /* (8: a BEGIN stops the transport; its DATA then waits for the stop) */
+        memcpy(name, "OPENPRJ", 8);
+        *kind = 1;
+        *flags = 3u | (OPJ_IS((uint32_t)bk.obj) ? 0u : 8u);
+        *size = opj_len();
+        *room = ED_CP_PJS_ROOM;
+        return 0;
+    }
+#endif
     if (i >= BK_N) {
         memcpy(name, i == ED_CP_INFO ? "BKINFO" : "BKCTL\0", 7);   /* (7 bytes each: "BKCTL" alone is 6, read past) */
         *kind = 0;
@@ -89,7 +112,7 @@ static int ed_cp_file(uint32_t i, char *name, uint32_t *kind, uint32_t *flags, u
     *kind = o->kind == BK_ST && o->id == OBJ_SETTINGS ? 6u : ED_CP_KIND[o->kind];
     *flags = 1u | (o->on && ED_CP_ROOM[o->kind] ? 2u : 0u) | (o->kind == BK_USR ? 2u | 4u : 0u);
 #if SEC_LOGGED && FELUCCA_PATTERNS
-    if (o->kind == BK_PJS && bk.obj >= 0 && BK_OBJS[bk.obj].kind == BK_PJS)
+    if (o->kind == BK_PJS && bk.obj >= 0 && !OPJ_IS((uint32_t)bk.obj) && BK_OBJS[bk.obj].kind == BK_PJS)
         *size = 0;                                   /* (a stream being written holds the index: a walk would move it) */
     else
 #endif
@@ -110,6 +133,10 @@ static int ed_cp_read(uint32_t i, uint32_t off, uint8_t *dst, uint32_t n)
         memcpy(dst, ed_out + 5u + off, n);
         return 0;
     }
+#if FELUCCA_PROJ_PC
+    if (OPJ_IS(i))
+        return off + n > opj_walk(off, dst, n) ? -1 : 0;   /* (its length: ed_cp_file's, asked first) */
+#endif
     if (i >= BK_N)
         return -1;
     len = bk_info(i, &crc);
@@ -138,6 +165,15 @@ static int ed_cp_begin(uint32_t i, uint32_t size)
 {
     ed_cp_drop();
     ed_cp_ctl = 0xFFu;
+#if FELUCCA_PROJ_PC
+    if (OPJ_IS(i)) {
+        if (!size || opj_begin())
+            return -1;
+        bk.obj = (int8_t)i;
+        bk.len = size;
+        return 0;
+    }
+#endif
     if (i == ED_CP_CTL || i >= BK_N)
         return i == ED_CP_CTL ? 0 : -1;
     if (!flash_ok || !size)
@@ -192,6 +228,10 @@ static int ed_cp_write(uint32_t i, uint32_t off, const uint8_t *src, uint32_t n)
         ed_cp_ctl = n ? src[0] : 0xFFu;
         return 0;
     }
+#if FELUCCA_PROJ_PC
+    if (OPJ_IS(i))
+        return OPJ_IS((uint32_t)bk.obj) ? opj_write(off, src, n) : -1;
+#endif
     if (!proj_tmp_lent || bk.obj != (int8_t)i || n > bk.len - off)
         return -1;                                   /* (in order: the platform's) */
     proj_tmp_t0 = fm1_ms;
@@ -246,6 +286,10 @@ static int ed_cp_commit(uint32_t i)
         bk_close();
         return 0;
     }
+#if FELUCCA_PROJ_PC
+    if (OPJ_IS(i))
+        return OPJ_IS((uint32_t)bk.obj) ? opj_commit() : -1;
+#endif
     if (!proj_tmp_lent || bk.obj != (int8_t)i || bk.got != bk.len) {
         ed_cp_drop();
         return -1;

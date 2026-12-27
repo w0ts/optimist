@@ -67,6 +67,7 @@ answer its commands; the page hides what needs them and keeps the rest (its mock
 | `ED_SCREENS` (needs ED_LIVE) | 96 SCRN, 99 SCRS, 101 SCOPE | 59, 5C, 5E |
 | `ED_MIRROR` (live editing or not; default off) | 106 MIRROR and its pushes, 108 PANEL, 109 NAV, 111 CLIP | 65, 67 |
 | Wi-Fi (`FELUCCA_WIFI` with `FELUCCA_BLE`; no builder item yet) | 112 WIFI | 67 |
+| `USB_AUDIO_PC` (live editing or not; default off) | 113 UAMX | 67 |
 
 Other switches: 36..42 need the drum lanes (kits: `DRUM_KITS`), 65 `MACROS`, 66 the CZ collection, 92 / 93 the automation store, 100 `FAVORITES`, 79..84 `PATTERNS`, 54..57 `SNAPSHOTS`.
 
@@ -105,6 +106,23 @@ the slot), read only where their room is 0. After them:
 | `BKINFO` (read only) | BK_LIST's head (version 4, n, switches 2 x 7 bit, the project magic, the chunk 2 x 7 bit, 0, n), each object's kind and flags (bit 0 in this build, 2 written by BEGIN..COMMIT, 3 a slot holding the FM6 bank), then `bk_caps`: 7-bit bytes as BK_LIST has them |
 | `BKCTL` (one byte written; also while playing) | the session: 0 it ends (BK_END 0), 1 it ends and the FM-1 restarts to load what came (BK_END 1), 2 the commits from now on only check (BK_COMMIT i 1: a refused one is the flash refused, status 6), 3 they write again |
 
+**`OPENPRJ`, the open project as it is now** (`opti_openprj_1` in INFO's tag 67; the builder's `PROJECT_PC`,
+`firmware/src/io/editor/ed_openprj.c`), the file after `BKCTL`: reading it is a snapshot (edits not saved included), writing it a
+recall. Not one of BKINFO's objects, and no project slot changes by either.
+
+- Snapshot: SUM, then READ from 0 to its size, then the CRC-32 of what came against SUM's. They differ when the work changed
+  meanwhile: again from SUM. Reads go on while playing. A size of 0 means not now (a record waits for flash, which takes some
+  seconds after the last key; a restore runs; the song plays): ask again later. Nothing is written to flash.
+- Recall: BEGIN, DATA, COMMIT. The open work is replaced without a question on the FM-1, so take a snapshot of it first. BEGIN
+  stops the transport; DATA answers busy (status 1) until it has stopped: send the same frame again. Nothing starts it again.
+  The edits of the project that was open stay in it as after a LOAD. No room: the FM-1 shows MEM FULL and refuses (status 6)
+  before anything changed. After COMMIT the recall is the open project, in no slot (command 110's open project reads 32), also
+  after a restart; PROJECT > SAVE keeps it in one; opening another project drops it.
+- Cut or refused halfway: a project of a slot that was open is still open and whole. When a recall was open, its patterns and
+  scenes are gone from the flash: send it, or the snapshot taken before, again.
+- The bytes: records as the `PJ` files have them, one of id 0xFE first (version 1, then a u16 for each record's length in the
+  log), one of id 0xFF before the live patterns. Keep them as they are: a client has no need to read them.
+
 A session opens at the first write (what is only in RAM saved first) and ends with BKCTL 0 / 1 or 10 s without a write.
 Writes are refused while the transport plays (status 1). The editor's Backup, Projects and Library pages read and write
 through these files with the same lists (`cpBkList` gives BK_LIST's form).
@@ -137,7 +155,7 @@ strings, NTRK, the protocol byte (7), each engine slot's UID, then tagged blocks
 | 65 | `01 version` | MIRROR (below, "The screen mirrored"): `MIR_VERSION` (2) |
 | 66 | `n` ASCII | the features by name and version, space-separated (`ed_opti.h`): `opti_backup_4` (43..48, `BK_VERSION`), `opti_mirror_2` (106, `MIR_VERSION`), `opti_panel_1` (108), `opti_nav_1` (109), `opti_mirbt_1` (INFO, 108 and 109 over Bluetooth MIDI too, with `BLE`), `opti_library_1` (16..21), `opti_projects_1` (9), `opti_patterns_1` (79..84), `opti_proj_1` (110). Every Felucca-family firmware answers `INFO` with the same header but numbers its other commands its own way (SLOOP's backup is 34..36; 78 is Melodee's CZ), so a client sends nothing else until it has read this tag, and offers a feature only when its name and a version it reads are listed. A number goes up only when an older client would misread the new form. Over Bluetooth (only 106, `INFO`, 108, 109 and 111 answered) the firmware is also known by its advertised name, "FM1-XXXX" ("Optimist ..." before 2026-10-29) |
 | 68 | `n` ASCII | the bootloader the FM-1 has, read from its boot area (`system/bootid.h`, 32 bytes as stored: the boot file's container head at 0xA0, m-bootloader's identity `AC79BLID` + `fm1` at 0xF0): `boot=mboot` (m-bootloader for the FM-1), `boot=stock` (M-VAVE's bootloader, the one Felucca, SLOOP and the stock firmware ship), `boot=unknown` (anything else, or a failed read). The installers (`fm1_install.py --info`, the web installer, the Mirror app's Firmware tab) ask it of a running Optimist and take the USB-MIDI update with m-bootloader there instead of download mode; no tag (an older firmware): they choose as before. Built with the flash's own read (felucca.c `st_read`; the release: fm1-base's `plat_boot_read`) |
-| 67 | `n` ASCII | more feature names, the same form as 66 (66 is full: one 7-bit length): `opti_clip_1` (111, `ED_MIRROR`); `opti_wifi_1` (112, the Wi-Fi networks; only a build with Wi-Fi); `opti_nodrums_1`: a build without the drum track (the builder's DRUMS off): track 4 is a synth part like 1..3 (its steps, notes and pages a part's, no drum lanes, kits or drum sources), named T4; `opti_upfm6_1`: an FM6 user preset keeps its own voice (the builder's UP_FM6) and `UP_GET` / `UP_PUT` carry it (17, 18). A client reads both and merges them; one that knows only 66 skips 67 by its length |
+| 67 | `n` ASCII | more feature names, the same form as 66 (66 is full: one 7-bit length): `opti_clip_1` (111, `ED_MIRROR`); `opti_wifi_1` (112, the Wi-Fi networks; only a build with Wi-Fi); `opti_uamx_1` (113, the USB audio routing; only with `USB_AUDIO_PC`); `opti_nodrums_1`: a build without the drum track (the builder's DRUMS off): track 4 is a synth part like 1..3 (its steps, notes and pages a part's, no drum lanes, kits or drum sources), named T4; `opti_upfm6_1`: an FM6 user preset keeps its own voice (the builder's UP_FM6) and `UP_GET` / `UP_PUT` carry it (17, 18). A client reads both and merges them; one that knows only 66 skips 67 by its length |
 
 `BUILD` (no args): the build's name string (16), its config hash (5 x 7 bit), the item bytes count and bytes (bit n = registry item n
 built, 7 a byte). The backup file records it.
@@ -636,6 +654,30 @@ own history, as a step key's (writes to one track within 800 ms are one level), 
 note longer than its step goes on through TIE steps (every note sounding at that step's start goes on) or a carry step naming it
 (`SF_CARRY`, hi bit 2: one note of a chord alone), its end inside a step that step's own end (`seq.c` `note_span`); a client
 writes them as the recorder does (`ios/OptimistMirror/Sources/Clip/Clip.swift`).
+
+## USB audio routing (113 UAMX; INFO tag 67 `opti_uamx_1`)
+
+`ed_uamx.c` (`USB_AUDIO_PC`). A program on the computer sets which of the FM-1's sources go to which of the 4 capture channels, for as long as it
+keeps asking: a lease. Nothing is stored; when the lease ends or is released, SYSTEM > USB AUDIO's own setting is back (its lines show PC meanwhile).
+Allowed while playing; a change is not crossfaded.
+
+| op | Request args | Reply |
+| --- | --- | --- |
+| 0 GET | | `0, 0, version (1), channels (4), bits (24), flags, lease left, pad, channels x clips (3 x 7 bits, low first), n, n x (kind, mask 0..6, mask 7)` |
+| 1 SET | lease, n, n x (mask 0..6, mask 7) | `1, rc, flags` |
+| 2 KEEP | lease | `2, rc, flags` |
+| 3 RELEASE | | `3, rc, flags` |
+
+- `lease`: x 100 ms, 1..127 (KEEP every 2 s with 50 is enough). `rc`: 0 done, 1 the computer does not hold the routing (KEEP or RELEASE after its lease ended: SET again).
+- `flags`: bit 0 the sequencer plays, bit 1 the computer is recording, bit 2 the computer holds the routing.
+- The sources, in this order (later ones come at the end): MASTER, T1, T2, T3, DRUMS, DRUM BUS, DR1..DR10, RET A, RET B, RET C. `kind`: 1 stereo (MASTER, DRUM BUS, RET A B C), 0 mono.
+  A SET carries the whole routing; sources it leaves out go nowhere.
+- A `mask`: bit 0 = channel 1. A stereo source on both channels of a pair (1+2, 3+4) is left and right, on one of them (L + R) / 2; a mono source is the same on each.
+  Sources on one channel add up and can clip: while the computer holds the routing every channel is `pad` dB lower (12: exactly a quarter, two of the 24 bits, nothing lost; 0: an older build,
+  nothing is lowered): add it back. `clips`: a channel's clipped samples while the computer held the routing, wrapping: take differences.
+- While the routing is held, a clock on USB MIDI is followed before any other source, whatever SYNC says (chosen while stopped, or by its START, also when the FM-1 already plays: it starts from the top, the first hit about 11 ms late; its STOP always stops); without one the FM-1 follows
+  what SYNC says. SYNC is not changed.
+- A bad op, lease, `n` or mask (a channel above 4) gets no reply.
 
 ## Wi-Fi (112 WIFI; INFO tag 67 `opti_wifi_1`)
 

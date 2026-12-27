@@ -82,5 +82,30 @@ static void uasel_tests(void)
     check(ua_dst[UAS_T1] == UAD_1 && ua_dst[UAS_MAIN] == UAD_NONE && ua_ident, "SYSTEM USB AUDIO: the factory value: the default routing");
     ua_route_default();
     reset_ui();
+#if FELUCCA_USB_AUDIO_PC                                     /* (command 113: the computer holds the routing) */
+    {
+        uint8_t m[UAS_N] = {0};
+        uint32_t t1;
+        cell_t c;
+        reset_ui();
+        ua_route_default();
+        t1 = line_named(SCR_SYSTEM, "T1");
+        turn(LINE_KNOB(t1), 1);
+        check(ua_dst[UAS_T1] == UAD_2, "SYSTEM USB AUDIO: T1 on 2 before the computer takes the routing");
+        m[UAS_T1] = 1;
+        check(ua_host_set(m, 5000u, fm1_ms), "SYSTEM USB AUDIO: the computer takes the routing");
+        SCR->cell(t1, gl_kn(SCR_SYSTEM, t1), &c);
+        check(!strcmp(c.val, "PC"), "SYSTEM USB AUDIO: .. and the line says so");
+        turn(LINE_KNOB(t1), -1);
+        tap(B_SAVE);
+        turn(LINE_KNOB(t1), OP_RESET);
+        check(ua_dst[UAS_T1] == UAD_2, "SYSTEM USB AUDIO: .. the knob, YES and the factory reset leave the setting alone");
+        (void)ua_host_set(0, 0, fm1_ms);
+        SCR->cell(t1, gl_kn(SCR_SYSTEM, t1), &c);
+        check(!strcmp(c.val, "2"), "SYSTEM USB AUDIO: let go, the setting is back");
+        ua_route_default();
+        reset_ui();
+    }
+#endif
 #endif
 }

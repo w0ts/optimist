@@ -435,9 +435,9 @@ static uint32_t bk_fx_commit(const uint8_t *b, uint32_t n, uint32_t lo, uint32_t
  * the project last asked are kept (BK_READ asks each chunk). Restore: the index p's from BK_BEGIN to BK_COMMIT, each
  * record written once whole (checked as a load checks it; one the firmware would not load is skipped, the rest goes on) */
 static struct { uint8_t p, ok; uint32_t len, crc; } bk_pj;      /* (the cache: project p's stream length and CRC) */
-static struct { uint8_t hn, h[3], live; uint32_t got, len; } bk_ps;   /* a restore's stream: the header so far, the record's bytes
+static struct { uint8_t hn, h[3], live, opj; uint32_t got, len; } bk_ps;   /* a restore's stream: the header so far, the record's bytes
                                                                     * so far; live: PL01.. (the live patterns) */
-static int bk_scope(uint32_t p) { p &= 15u; return slg.proj == p ? 0 : slg_open_proj(p); }   /* the index: project p's (0 ok; 16 + p:
+static int bk_scope(uint32_t p) { p = p < 32u ? p & 15u : p; return slg.proj == p ? 0 : slg_open_proj(p); }   /* the index: project p's (0 ok; 16 + p:
                                                                     * its live patterns' stream, PL01..) */
 static void bk_scope_back(void) { (void)bk_scope(open_proj); }
 /* the stream of the project the index holds: its length; with buf, its bytes from off (up to n: those copied); with crc, its CRC */
@@ -499,7 +499,7 @@ static const uint8_t *bk_pj_chunk(uint32_t p, uint32_t off, uint32_t n)   /* n b
 }
 /* a record of a restore's stream (id, n bytes in BK_BUF) into the project the index holds: 0 written, 2 not one the firmware
  * would load (skipped), 7 not written (MEM FULL, flash) */
-static uint32_t bk_pj_record(uint32_t id, uint32_t n)
+static uint32_t bk_pj_put(uint32_t id, uint32_t n)
 {
     int ok = 0;
     if (n > SEC_REC_MAX || SLG_GLOBAL(id))
@@ -542,6 +542,12 @@ static uint32_t bk_pj_record(uint32_t id, uint32_t n)
         return 2;
     return slg_put(id, BK_BUF, n, 1) ? 7u : 0u;
 }
+#if FELUCCA_PROJ_PC
+static uint32_t opj_record(uint32_t id, uint32_t n);   /* ed_openprj.c */
+#define bk_pj_record(id, n) (bk_ps.opj ? opj_record(id, n) : bk_pj_put(id, n))
+#else
+#define bk_pj_record(id, n) bk_pj_put(id, n)
+#endif
 /* a chunk (b, n bytes) of a restore's stream: the records written as they complete; 0 ok, 2 not a stream, 7 not written */
 static uint32_t bk_pj_feed(const uint8_t *b, uint32_t n)
 {

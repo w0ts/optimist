@@ -147,7 +147,7 @@ static int op_global_go(uint32_t id)
         }
         op_project_new();
         ui_message(project_clear(project_cur()) ? "NOT ALL CLEARED" : "NEW PROJECT");
-        prj_cur = (int8_t)project_cur();                /* (the open project, blank now) */
+        prj_cur = project_cur() < 16u ? (int8_t)project_cur() : -1;   /* (the open project, blank now) */
 #else
         op_project_new();
         prj_cur = -1;                                   /* (a new project: no slot yet) */

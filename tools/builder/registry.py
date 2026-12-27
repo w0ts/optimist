@@ -922,6 +922,12 @@ _add("PATTERNS", "FELUCCA_PATTERNS", "per-project patterns and scenes", Q, 250, 
           "LFO held: the PATTERN layer (launch at the end, the next bar or now; store, copy, clear); the web editor shows "
           "the slots in the mixer. Off: a project is a plain section with its steps in it, in the old log.",
      symbols=("pat_scene_put", "project_open"))
+_add("PROJECT_PC", "FELUCCA_PROJ_PC", "project kept and put back by the computer", Q, 463, parent="PATTERNS", default=0,
+     experimental=True, tested="host tests only",
+     desc="A program on the computer can read the open project as it is now, edits not saved included, and put it back "
+          "later (the file OPENPRJ of the editor's protocol). Putting one back replaces the open work without asking on "
+          "the FM-1 and changes no project slot: PROJECT > SAVE keeps it in one. Needs BACKUP, not live editing.",
+     symbols=("ed_cp_file",))
 _add("UNDO_HISTORY", "FELUCCA_UNDO_HISTORY", "undo / redo history (many levels)", Q, 69,
      desc="Undo and redo of pattern edits (EDIT + OCT- / OCT+) over many levels; the history lives in the pool and "
           "RAM this build leaves free (at least 1 KiB). About 2.2 KB of flash; off: a single undo level.")
@@ -1009,6 +1015,11 @@ _add("USB_AUDIO", "", "USB audio (4 stems in, stereo out)", M, 361, default=0,
           "takes the serial port's endpoints: the console then runs over USB MIDI only.",
      provenance=MELODEE_USB,
      notice="USB audio capture resampler ported from X0X by Charles Vestal (GPL-3.0), 80b7d40.")
+_add("USB_AUDIO_PC", "FELUCCA_USB_AUDIO_PC", "USB audio: channels set by the computer", M, 462, parent="USB_AUDIO",
+     default=0, experimental=True, tested="host tests; on one FM-1 (2026-12-26): 100 s played and recorded with a routing held, the lease, the setting back",
+     desc="A program on the computer can set which of the tracks, the drum lanes, the drum bus and the FX returns go to "
+          "which of the 4 channels (editor command 113). It never changes SYSTEM > USB AUDIO's own setting, which is back "
+          "when the program closes; its lines show PC meanwhile. Needs BACKUP or live editing.")
 _add("UART", "FELUCCA_UART", "TRS MIDI IN", M, 48,
      desc="MIDI input on the TRS jack (notes and clock from a keyboard or sequencer). About 0.6 KB of flash; off: "
           "the jack hears nothing, and SYNC TRS has no clock.")

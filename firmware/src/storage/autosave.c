@@ -113,7 +113,7 @@ static void autosave_tick(void)                /* main loop */
     if (!flash_ok || AUTOSAVE_WAITS_PLAY() || rec_wait || ft_on || ui.menu || now - autosave_checked < 1000u)
         return;
 #if FELUCCA_PATTERNS
-    if (slg.proj != open_proj)
+    if (slg.proj != open_proj || proj_rx)
         return;                                         /* (the log's index lent to another project: a backup, ed_backup.c) */
 #endif
     if (fm1_in.notes || fm1_in.buttons || now - ui_input_ms < AUTOSAVE_HANDS_MS)

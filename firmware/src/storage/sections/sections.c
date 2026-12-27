@@ -171,6 +171,9 @@ static int sx_sec_read(uint32_t s, const project_t *p, uint32_t key)
 #include "../../fx/fx_rec_log.c"        /* the FX slots' record: a record of its own beside each section's */
 #include "dlfo_rec_log.c"                /* the drum lanes' LFO record: one more beside each section's */
 static uint32_t sec_last_n = 500;                     /* (the MEM gauge: the last stored size, sec_mem) */
+#if FELUCCA_PATTERNS
+static uint8_t proj_rx;                                /* a recall coming in (ed_openprj.c): the autosave waits */
+#endif
 #include "pat.c"               /* per-track patterns and scenes: a scene flattened as it is read (every build) */
 /* section s -> p and its drum record d; 0 empty or unreadable. A scene: its patterns put in (pat.c) */
 static int sec_read(uint32_t s, project_t *p, dlrec_t *d)
@@ -884,7 +887,8 @@ static void sec_boot(void)                             /* persist_boot */
  * project is open is the settings record's (project.c persist_t open_proj), never the log's: opening one needs no room */
 #define SEC_ID_STATE 19u
 _Static_assert(SEC_ID_STATE > SEC_ID_SONG && SEC_ID_STATE < SEC_ID_NAMES && SEC_ID_STATE != SEC_ID_PSTATE, "the state: a song id of the log");
-static uint8_t open_proj;                              /* the open project, 0..15 */
+static uint8_t open_proj;                              /* the open project, 0..15 (PROJ_HID: a recall, in no slot) */
+#define PROJ_OK(p) ((p) < PROJ_SLOTS || (FELUCCA_PROJ_PC && (p) == PROJ_HID))
 static void persist_flush_now(void);                   /* project.c */
 /* what the open project keeps beside its scenes and patterns, read for the scope just opened (the stage and the live
  * section forgotten: they were another project's) */
@@ -912,7 +916,7 @@ static void proj_scope_read(void)
 static int proj_quiet(uint32_t p)
 {
     uint32_t i, lv = 0, any = 0;
-    if (p >= PROJ_SLOTS || !flash_ok)
+    if (!PROJ_OK(p) || !flash_ok)
         return -1;
     persist_flush_now();
     for (i = 0; i < SEC_PEND_N; i++)
@@ -1023,8 +1027,10 @@ static int proj_tomb(uint32_t p)                       /* project p opened, ever
     if (slg_unk_clear(p))                              /* (a later firmware's ids: MIDI tracks' phase 0) */
         rc = -1;
 #endif
-    if (!rc)
-        slg.pused &= (uint16_t)~(1u << p);
+    if (!rc && p == PROJ_HID)
+        slg_hid = 0;
+    else if (!rc)
+        slg.pused &= (uint16_t)~(1u << (p & 15u));
     return rc;
 }
 /* PROJECT page DELETE (any project) and NEW (the open one): every record of project p gone (its state, scenes, patterns,
@@ -1040,7 +1046,7 @@ static int project_clear(uint32_t p)
         return -1;
     if (p == was)
         proj_scope_read();
-    if (!rc && sec_name_set(p, ""))                    /* its name too (2026-10-24: a cleared project kept its name) */
+    if (!rc && p < 16u && sec_name_set(p, ""))                    /* its name too (2026-10-24: a cleared project kept its name) */
         rc = -1;
     return rc;
 }
@@ -1120,6 +1126,18 @@ static int project_save_as(uint32_t t)
 /* project p holds something (a live record of its: a state, a scene, a pattern, a chain): the PROJECT page's strip */
 static int project_slot_used(uint32_t p) { return p < PROJ_SLOTS && ((slg.pused >> p) & 1u); }
 static uint32_t project_cur(void) { return open_proj; }   /* the open project (the UI) */
+#if FELUCCA_PROJ_PC
+/* stopped, a project of a slot open: the recall it replaced (loaded over, or saved into this slot) gives its room back. The
+ * settings first: a power cut never starts on a project emptied here */
+static void proj_hid_drop(void)
+{
+    if (open_proj == PROJ_HID || !slg_hid || !flash_ok || !slg.up)
+        return;
+    settings_save();
+    (void)proj_tomb(PROJ_HID);                         /* (not all: the next one tries again) */
+    (void)slg_open_proj(open_proj);
+}
+#endif
 #endif
 static void proj_slots_drop(void)                      /* a restore done: nothing in RAM goes back to flash */
 {

@@ -808,6 +808,8 @@ typedef struct {
 #define DRUM_LMASK ((1u << DRUM_LANES) - 1u)   /* every lane's bit */
 #if FELUCCA_USB_AUDIO
 #include "../io/usb/ua_tap.h"     /* the capture channels' sources and their taps (SYSTEM > USB AUDIO) */
+#else
+#define UA_HOST_ON 0              /* (no routing for the computer to hold: ua_tap.h) */
 #endif
 /* the drum track's last step lane (lane DRUM_LANES), the ACCENT lane (FELUCCA_DRUM_ACCENT, drums.c dacc_vel): a lane as the others
  * (steps, level, ratchet, length, the edits, the tools, patterns, sections, snapshots), no sound of its own; its

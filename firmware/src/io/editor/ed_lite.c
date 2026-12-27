@@ -59,9 +59,10 @@
 #else
 #define ED_CLIP_FN
 #endif
+#include "ed_uamx.c"           /* cmd 113: the USB audio routing, held by the computer */
 typedef int (*ed_cmd_lite_t)(uint32_t cmd, const uint8_t *a, uint32_t na);
 #define ED_TAG_LITE 0x64u                               /* INFO's tag: this build answers backup and restore only */
-static const ed_cmd_lite_t ED_CMDS[] = {ED_USER_FN ED_DRUMS_FN ED_PAT_FN ED_BACKUP_FN ED_SNAP_FN ED_PROJ_FN ED_CLIP_FN ED_WIFI_FN 0};
+static const ed_cmd_lite_t ED_CMDS[] = {ED_USER_FN ED_DRUMS_FN ED_PAT_FN ED_BACKUP_FN ED_SNAP_FN ED_PROJ_FN ED_CLIP_FN ED_WIFI_FN ED_UAMX_FN 0};
 #define ED_LITE_LIB (FELUCCA_LIBRARIAN ? 2u : 0u)        /* (tag 0x64's bit 1: the librarian's commands answer) */
 static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0 and F7 */
 {
@@ -159,6 +160,10 @@ static void ed_service(void)
 {
     const uint8_t *p;
     uint32_t n;
+#if FELUCCA_PROJ_PC && FELUCCA_ED_COMPANION
+    opj_poll();                                            /* a recall the computer left half sent (ed_openprj.c) */
+#endif
+    ED_UAMX_POLL();                                        /* the computer's USB audio routing: its lease (ed_uamx.c) */
     mir_poll();                                            /* the screen mirrored: a Bluetooth request, a catch-up (ed_mirror.c) */
     if (!ota_frame_get(&p, &n) || n < 4u || p[0] != ED_HDR0 || p[1] != ED_HDR1 || p[2] != ED_HDR2)
         return;

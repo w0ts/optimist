@@ -80,6 +80,16 @@ static int ed_wifi(uint32_t cmd, const uint8_t *a, uint32_t na);
 #define ED_OPTI_WIFI ""
 #define ED_WIFI_FN
 #endif
+#if FELUCCA_USB_AUDIO && FELUCCA_USB_AUDIO_PC
+#define ED_OPTI_UAMX "opti_uamx_1 "   /* (tag 0x67, the second: 113 the USB audio routing, ed_uamx.c) */
+#else
+#define ED_OPTI_UAMX ""
+#endif
+#if FELUCCA_PROJ_PC && FELUCCA_ED_COMPANION
+#define ED_OPTI_OPJ "opti_openprj_1 "   /* (tag 0x67, the second: the file OPENPRJ, ed_openprj.c) */
+#else
+#define ED_OPTI_OPJ ""
+#endif
 #if defined(UPF_ON) && UPF_ON && ED_LIB
 #define ED_OPTI_UPF "opti_upfm6_1 "   /* (tag 0x67: UP_GET / UP_PUT carry an FM6 slot's own voice, ed_user.c; issue #133) */
 #else
@@ -142,7 +152,7 @@ static void ed_opti_info(void)
         ed_b((uint8_t)S[i]);
     ed_opti_list(0x67, M, sizeof M);   /* (tag 0x67: more names, the same form; a client that knows none skips it) */
     {
-        static const char A[] = ED_OPTI_AIMD ED_OPTI_SUM ED_OPTI_MAA;
+        static const char A[] = ED_OPTI_AIMD ED_OPTI_SUM ED_OPTI_MAA ED_OPTI_UAMX ED_OPTI_OPJ;
         ed_opti_list(0x67, A, sizeof A);   /* (0x67 again: the clients merge every 0x66 / 0x67 they read) */
     }
     ed_boot_info();                    /* (tag 0x68: the bootloader, a client that knows none skips it) */

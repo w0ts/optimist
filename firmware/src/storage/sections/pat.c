@@ -899,6 +899,10 @@ static int pat_leave_all(void)
 {
     uint32_t k;
     int rc = 0;
+#if FELUCCA_PROJ_PC
+    if (proj_rx)                                       /* (a LOAD, a SAVE while a recall comes in: it ends the recall) */
+        proj_rx = 0, proj_tmp_lent = 0;
+#endif
     if (proj_tmp_busy())
         return 0;
     (void)sec_capture();

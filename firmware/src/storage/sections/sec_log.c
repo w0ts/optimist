@@ -97,6 +97,14 @@ _Static_assert(SLG_ID_MPAT0 == 142u && SLG_ID_MSCN0 == 206u && SLG_ID_MWORK0 == 
 #if SLG_V2
 #define SLG_LIVE 0x10u
 #define SLG_LV_N 64u
+/* the hidden project (FELUCCA_PROJ_PC, io/editor/ed_openprj.c): a recall from the computer, open and in no slot; its tag 32, its
+ * live patterns' SLG_LIVE | 32. A firmware without it keeps its records as a scope it does not know (slg_noix), none open */
+#define PROJ_HID 32u
+#if FELUCCA_PROJ_PC
+#define SLG_HID(pr) (((pr) | SLG_LIVE) == (SLG_LIVE | PROJ_HID))
+#else
+#define SLG_HID(pr) 0
+#endif
 #define SLG_LV0 (SLG_IDS + 1u)
 #define SLG_IX (SLG_LV0 + SLG_LV_N)                    /* the index's entries */
 #define SLG_LV_ID(id) ((id) >= SEC_ID_PAT0 && (id) < SEC_ID_PAT0 + SLG_LV_N)   /* an id with a live scope */
@@ -223,7 +231,7 @@ static uint32_t slg_ix(uint32_t pr, uint32_t id)
 #if SLG_V2
     if (SLG_MINE(pr, id))
         return id;
-    if (slg.proj < 16u && pr == (SLG_LIVE | slg.proj) && SLG_LV_ID(id))
+    if ((slg.proj < 16u || SLG_HID(slg.proj)) && pr == (SLG_LIVE | slg.proj) && SLG_LV_ID(id))
         return SLG_LV0 + id - SEC_ID_PAT0;
     return SLG_IDS;
 #else
@@ -236,8 +244,11 @@ static uint32_t slg_ix(uint32_t pr, uint32_t id)
  * superseded only by a newer record of its key, found by walking (slg_copy_foreign) */
 static int slg_noix(uint32_t pr, uint32_t id)
 {
+    if (SLG_HID(pr))
+        return SLG_UNK(id) || (pr != PROJ_HID && !SLG_LV_ID(id));
     return SLG_UNK(id) || (pr >= 16u && pr < SLG_PROJ_NONE && !(pr < (SLG_LIVE + 16u) && SLG_LV_ID(id)));
 }
+static uint8_t slg_hid;                                /* the hidden project holds something (as pused) */
 #define SLG_PUSED(pr) ((pr) < (SLG_LIVE + 16u))       /* a tag that counts its project used (its saved or live records) */
 /* the record at off: superseded (its dead byte to 0x00; a failure is left alone: a compaction finds the newer one) */
 static void slg_mark_dead(uint32_t off)
@@ -293,6 +304,8 @@ static uint32_t slg_walk(uint32_t s, int ix)
                 slg.seq = h.seq + 1u;              /* (an id past SLG_IDS too: its number stays used) */
             uint32_t x = slg_ix(h.proj, h.id);
 #if SLG_V2
+            if (h.len && h.dead == 0xFFu && SLG_HID(h.proj))
+                slg_hid = 1;
             if (h.len && h.dead == 0xFFu && SLG_PUSED(h.proj))
                 slg.pused |= (uint16_t)(1u << (h.proj & 15u));
             if (x == SLG_IDS) {                   /* another project's, or a later firmware's id: counted where it is */
@@ -432,6 +445,8 @@ static int slg_append_rawp(uint32_t id, uint32_t proj, uint32_t seq, const uint8
     slg.fill += SEC_ALIGN(SEC_HEAD + len);
     ix = slg_ix(proj, id);
 #if SLG_V2
+    if (len && SLG_HID(proj))
+        slg_hid = 1;
     if (len && SLG_PUSED(proj))
         slg.pused |= (uint16_t)(1u << (proj & 15u));
     if (ix == SLG_IDS) {                               /* (a compaction's copy of another project's record, or of a later
@@ -921,7 +936,7 @@ static void slg_live_sweep(const uint8_t *skip)
 static int slg_open_proj(uint32_t p)
 {
     uint32_t s;
-    if (p >= 16u)
+    if (p >= 16u && !(p == PROJ_HID && SLG_HID(p)))
         return -1;
     if (slg.up && slg.proj != SLG_PROJ_NONE && slg_tombs_write())
         return -1;

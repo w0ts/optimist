@@ -810,7 +810,7 @@ static void sys_it_cell(uint32_t it, cell_t *c)     /* the cell of setting it */
 #if FELUCCA_USB_AUDIO
     if (si_ua(it)) {                                    /* a source's channels: text only, no bar (the list walks it) */
         c->label = ua_src_name(it - SI_UAS0);
-        cell_val(c, ua_dst_name(ua_dst[it - SI_UAS0]));
+        cell_val(c, UA_HOST_ON ? "PC" : ua_dst_name(ua_dst[it - SI_UAS0]));   /* (PC: the computer holds the routing) */
         return;
     }
 #endif
@@ -1706,7 +1706,8 @@ static void sys_set(uint32_t it, int32_t s)
     default:
 #if FELUCCA_USB_AUDIO
         if (si_ua(it)) {                                /* (kept in the settings record: persist_rec.c ua_dst) */
-            ua_dst_step(it - SI_UAS0, s);
+            if (!UA_HOST_ON)                            /* (shown as PC: not the user's now) */
+                ua_dst_step(it - SI_UAS0, s);
             break;
         }
 #endif
@@ -1760,6 +1761,8 @@ static int sys_factory(uint32_t it)
 #if FELUCCA_USB_AUDIO
         if (si_ua(it)) {                                /* (as before the setting: T1 T2 T3 DRUMS on 1 2 3 4, the rest NONE) */
             uint32_t s = it - SI_UAS0;
+            if (UA_HOST_ON)
+                break;                                  /* (shown as PC: not the user's now) */
             ua_dst[s] = (uint8_t)(s == UAS_T1 ? UAD_1 : s == UAS_T2 ? UAD_2 : s == UAS_T3 ? UAD_3 : s == UAS_DRUMS ? UAD_4 : UAD_NONE);
             ua_route_apply();
             break;

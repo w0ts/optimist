@@ -235,8 +235,16 @@ static int fu_all(uint32_t from, uint32_t pr, int want)
     return 1;
 }
 
+#ifdef OPENPRJ
+#include "openprj_test.h"
+#endif
 int main(void)
 {
+#ifdef OPENPRJ
+    t_openprj();
+    printf("openprj test %s\n", bad ? "FAILED" : "passed");
+    return bad != 0;
+#endif
     uint32_t i, k, ok;
     int rc;
 #if FELUCCA_AUTO

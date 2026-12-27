@@ -593,6 +593,12 @@ static uint32_t eng_slot_built(uint32_t uid) { return ENG_DENSE ? uid : eng_slot
 #if FELUCCA_PATTERNS && !SEC_LOGGED
 #error "FELUCCA_PATTERNS needs FELUCCA_SECTIONS 8 or 16 (the log, the stage)"
 #endif
+#ifndef FELUCCA_PROJ_PC
+#define FELUCCA_PROJ_PC 0                  /* the project as it is now read and put back by a computer (ed_openprj.c) */
+#endif
+#if FELUCCA_PROJ_PC && !FELUCCA_PATTERNS
+#error "FELUCCA_PROJ_PC needs FELUCCA_PATTERNS (the projects in the log)"
+#endif
 #ifndef FELUCCA_SNAPSHOTS
 #define FELUCCA_SNAPSHOTS 4                /* whole-state snapshot slots (the work, every section, the song): 0, 2, 4 or
                                             * 8, plus BEFORE LOAD (snapshots.c, docs/SNAPSHOTS.md) */

@@ -214,11 +214,14 @@ static int sy_present(uint32_t s, uint32_t now)
     return sy_pr[s].cnt >= SY_STEADY && now - sy_pr[s].last < SY_LOST;
 }
 
+/* the computer holds USB audio's routing (USB_AUDIO_PC, io/usb/ua_tap.h): its clock may be followed whatever SYNC says, before
+ * any other (the User, 2026-12-27). SYNC itself is not written; a program that sends no clock changes nothing */
+#define SY_HOST(s) (UA_HOST_ON && (s) == MSRC_USB)
 /* the sources SYNC allows */
 static uint32_t sy_allowed(uint32_t s)
 {
     uint32_t m = (uint32_t)song.g[G_SYNC];
-    return m == SYNC_AUTO || (m == SYNC_USB && SY_USB(s)) || (m == SYNC_TRS && s == MSRC_TRS) ||
+    return SY_HOST(s) || m == SYNC_AUTO || (m == SYNC_USB && SY_USB(s)) || (m == SYNC_TRS && s == MSRC_TRS) ||
 #if FELUCCA_LINK
            (m == SYNC_LINK && s == MSRC_LINK) ||
 #endif
@@ -230,6 +233,7 @@ static uint32_t sy_allowed(uint32_t s)
  * USB 3, BLE 1 (the most jitter last), none 0 */
 static uint32_t sy_rank(uint32_t s)
 {
+    if (SY_HOST(s)) return 6u;
     if (s == MSRC_LINK) return 5u;
     if (s == MSRC_TRS) return 4u;
     if (SY_USB(s)) return 3u;
@@ -238,7 +242,7 @@ static uint32_t sy_rank(uint32_t s)
 }
 #else
 /* AUTO's preference: TRS 3, USB 2, BLE 1 (the most jitter last), none 0 */
-static uint32_t sy_rank(uint32_t s) { return s == MSRC_BLE ? 1u : SY_USB(s) ? (uint32_t)MSRC_USB : s; }
+static uint32_t sy_rank(uint32_t s) { return SY_HOST(s) ? 6u : s == MSRC_BLE ? 1u : SY_USB(s) ? (uint32_t)MSRC_USB : s; }
 #endif
 
 static void sy_follow_src(uint32_t s)                     /* a new source: its clock from scratch */
@@ -383,6 +387,14 @@ static void sync_msg(uint32_t st, uint32_t d1, uint32_t d2, uint32_t t, uint32_t
         sy.last = t;                                       /* (its clock is here: not "gone" before its first F8) */
     } else
 #endif
+    if (SY_HOST(s) && s != sy.src && song.playing) {       /* held, playing on another clock or none: the computer's START takes */
+        if (st == 0xFCu)                                   /*  over, its STOP stops; its clock alone changes nothing */
+            transport_req = 2;
+        if (st != 0xFAu && st != 0xFBu)
+            return;
+        sy_follow_src(s);
+        sy.last = t;                                       /* (as Link's hop) */
+    } else
     if (s != sy.src) {                                     /* START / CONTINUE stopped: from a source to prefer */
         if ((st != 0xFAu && st != 0xFBu) || song.playing || sy.arm || !FAST_CALL(seqev, sy_allowed)(s) ||
             (sy.src && FAST_CALL(seqev, sy_rank)(sy.src) > FAST_CALL(seqev, sy_rank)(s) && FAST_CALL(seqev, sy_present)(sy.src, t)))

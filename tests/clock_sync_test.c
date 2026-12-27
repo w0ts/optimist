@@ -12,6 +12,12 @@
  *   tempo   the estimate (sy.bpm) - the true tempo, once a half, while playing after the first beat
  *   source  SYNC AUTO: TRS before USB before the internal tempo, never switched while playing
  * Exit status: the number of failed checks. */
+#ifdef CLOCK_HOST                                  /* (USB_AUDIO_PC in: t_host alone) */
+#undef FELUCCA_USB_AUDIO
+#define FELUCCA_USB_AUDIO 1
+#undef FELUCCA_USB_AUDIO_PC
+#define FELUCCA_USB_AUDIO_PC 1
+#endif
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -491,8 +497,81 @@ static void t_auto(void)
     check(sy.src == MSRC_USB && song.g[G_BPM] == 100, "USB: follows USB, not the TRS clock");
 }
 
+#ifdef CLOCK_HOST
+/* the computer holds USB audio's routing: its USB clock first whatever SYNC says, SYNC itself not written; without that
+ * clock, and after the release, as SYNC says */
+static void t_host(void)
+{
+    static const uint8_t M[UAS_N] = {[UAS_T1] = 1};
+    uint32_t ok, held;
+    for (held = 0; held < 2u; held++) {
+        reset(SYNC_INT);
+        if (held)
+            (void)ua_host_set(M, 60000, 0);
+        clock_run(MSRC_USB, 2e6, 400, 100);
+        push(2e6 + 47.5 * 60.0 / (24 * 100.0) * 24e6, 0xFA0Fu, MSRC_USB);
+        run_to(2e6 + 1500 * MS);
+        check(held ? song.playing && sy.src == MSRC_USB && song.g[G_BPM] == 100 : !song.playing && !sy.src,
+              held ? "held, SYNC INT: the USB clock followed, its START plays" : "not held, SYNC INT: neither");
+        check(song.g[G_SYNC] == SYNC_INT, "SYNC is not written");
+        (void)ua_host_set(0, 0, 0);
+    }
+    reset(SYNC_TRS);
+    (void)ua_host_set(M, 60000, 0);
+    clock_run(MSRC_TRS, 2e6, 1200, 90);
+    run_to(2e6 + 400 * MS);
+    check(sy.src == MSRC_TRS, "held, no USB clock: SYNC's own source (TRS)");
+    clock_run(MSRC_USB, 2e6 + 500 * MS, 200, 120);       /* (to 4.7 s) */
+    push(2e6 + 500 * MS + 47.5 * 60.0 / (24 * 120.0) * 24e6, 0xFA0Fu, MSRC_USB);
+    run_to(2e6 + 2500 * MS);
+    ok = song.playing && sy.src == MSRC_USB && song.g[G_BPM] == 120;
+    check(ok, "held, TRS there too: the USB clock and its START");
+    (void)ua_host_set(0, 0, 0);
+    run_to(2e6 + 3500 * MS);
+    check(song.playing && sy.src == MSRC_USB, "let go while playing: it plays on");
+    push(2e6 + 3600 * MS, 0xFC0Fu, MSRC_USB);
+    run_to(2e6 + 4200 * MS);
+    check(!song.playing && sy.src == MSRC_TRS && song.g[G_SYNC] == SYNC_TRS, "stopped: SYNC's own source again");
+    /* playing by hand on its own tempo when the computer comes */
+    for (held = 0; held < 2u; held++) {
+        double t0 = 4e6 + 48 * 60.0 / (24 * 150.0) * 24e6;
+        reset(SYNC_INT);
+        if (held)
+            (void)ua_host_set(M, 60000, 0);
+        transport_req = 1;
+        run_to(2e6);
+        check(song.playing && !sy.src, "PLAY by hand: its own tempo");
+        clock_run(MSRC_USB, 4e6, 400, 150);
+        run_to(t0 - 50 * MS);
+        check(song.playing && !sy.src && song.g[G_BPM] != 150, "... the USB clock alone changes nothing");
+        push(t0 - 5 * MS, 0xFA0Fu, MSRC_USB);
+        run_to(t0 + 600 * MS);
+        ok = song.playing && (held ? sy.src == MSRC_USB && song.g[G_BPM] == 150 : !sy.src);
+        check(ok, held ? "... held: its START takes over" : "... not held: its START does nothing");
+        if (held)
+            printf("sync:   the beat after the START %+.2f ms from its F8\n", (on_t[non - 1] - t0) / MS);
+        push(t0 + 700 * MS, 0xFC0Fu, MSRC_USB);
+        run_to(t0 + 800 * MS);
+        check(held ? !song.playing : song.playing, held ? "... its STOP stops" : "... nor its STOP");
+        (void)ua_host_set(0, 0, 0);
+    }
+    reset(SYNC_INT);
+    (void)ua_host_set(M, 60000, 0);
+    transport_req = 1;
+    run_to(2e6);
+    push(2e6 + 10 * MS, 0xFC0Fu, MSRC_USB);
+    run_to(2e6 + 60 * MS);
+    check(!song.playing, "held, playing by hand, no clock: the computer's STOP stops");
+    (void)ua_host_set(0, 0, 0);
+}
+#endif
 int main(int argc, char **argv)
 {
+#ifdef CLOCK_HOST
+    (void)argc, (void)argv;
+    t_host();
+    return (int)fails;
+#endif
     static const scen_t S[] = {
         {"USB 120 BPM steady", MSRC_USB, 120, 120, 0, 0, 64, 20.8, 0, 0, 0, 0.1, 0.2, 0.2},
         {"TRS 120 BPM steady", MSRC_TRS, 120, 120, 0, 0, 64, 20.8, 0, 0, 0, 0.1, 0.2, 0.2},

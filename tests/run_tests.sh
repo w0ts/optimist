@@ -942,7 +942,7 @@ job; ( jobin
     run "Optimist UI with GRIDS alone (GEN_GRIDS without NOTEGEN or SEQTOOLS): GEN and GEN OUT with GRIDS the one TYPE, the kit's GRIDS on DR; the editor's TOOLS: ops 6..9, GRIDS only" "$OUT/ui_optimist_grids_only_test" "$OUT/optimist"
 ) >"$U.out" 2>&1 & jobbg
 job; ( jobin
-    $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DFELUCCA_SECTIONS=16 -DFELUCCA_PATTERNS=1 -DFELUCCA_MICRO=1 -DFELUCCA_FILLS=1 -DFELUCCA_PLOCK=1 -DFELUCCA_REC_MODES=1 -o "$OUT/ui_optimist_song_test" tests/ui_optimist_test.c -lm
+    $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DFELUCCA_SECTIONS=16 -DFELUCCA_PATTERNS=1 -DFELUCCA_PROJ_PC=1 -DFELUCCA_MICRO=1 -DFELUCCA_FILLS=1 -DFELUCCA_PLOCK=1 -DFELUCCA_REC_MODES=1 -o "$OUT/ui_optimist_song_test" tests/ui_optimist_test.c -lm
     run "Optimist UI with the section log and the patterns (SONG, the scenes, the session grid, the layers on the real log)" "$OUT/ui_optimist_song_test" "$OUT/optimist"
 ) >"$U.out" 2>&1 & jobbg
 job; ( jobin
@@ -1005,7 +1005,7 @@ job; ( jobin
 # the builder's default SYS_DEBUG=0 (tests/ui_optimist_sysdbg.h): no INTERNALS / USB STATS, INFO is CPU LOAD, UNDERRUNS, BATTERY
 job; ( jobin
     mkdir -p "$OUT/optimist-nodbg" "$OUT/optimist-nodbg-dual"
-    $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DFELUCCA_PARAM_HELP=1 -DFELUCCA_USB_AUDIO=1 -DFELUCCA_SYS_DEBUG=0 $SEC4 -o "$OUT/ui_optimist_nodbg_test" tests/ui_optimist_test.c -lm
+    $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DFELUCCA_PARAM_HELP=1 -DFELUCCA_USB_AUDIO=1 -DFELUCCA_USB_AUDIO_PC=1 -DFELUCCA_SYS_DEBUG=0 $SEC4 -o "$OUT/ui_optimist_nodbg_test" tests/ui_optimist_test.c -lm
     run "Optimist UI without the SYSTEM debug pages (SYS_DEBUG=0): no INTERNALS / USB STATS, INFO = CPU LOAD, UNDERRUNS (drops in), BATTERY, large values" "$OUT/ui_optimist_nodbg_test" "$OUT/optimist-nodbg"
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DFELUCCA_PARAM_HELP=1 -DFELUCCA_USB_AUDIO=1 -DFELUCCA_SYS_DEBUG=0 -DDUAL_LOAD=1 $SEC4 -o "$OUT/ui_optimist_nodbg_dual_test" tests/ui_optimist_test.c -lm
     run "Optimist UI without the SYSTEM debug pages, DUAL (SYS_DEBUG=0, DUAL_LOAD): INFO = CPU0, CPU1, UNDERRUNS, BATTERY; KNOB 1 the measure of both" "$OUT/ui_optimist_nodbg_dual_test" "$OUT/optimist-nodbg-dual"
@@ -1123,6 +1123,12 @@ job; ( jobin
 job; ( jobin
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -o "$OUT/usb_audio_tracks_test" tests/usb_audio_tracks_test.c -lm
     run "USB audio: four isolated track stems through the real mixer" "$OUT/usb_audio_tracks_test"
+) >"$U.out" 2>&1 & jobbg
+job; ( jobin
+    $CC -O2 -w -I"$HGEN" -Ifirmware/src -o "$OUT/usb_audio_pc_test" tests/usb_audio_pc_test.c -lm
+    run "USB audio's routing held by the computer (USB_AUDIO_PC, command 113): its masks, its lease, the setting back after" "$OUT/usb_audio_pc_test"
+    $CC -O2 -w -I"$HGEN" -Ifirmware/src -DCLOCK_HOST -o "$OUT/clock_host_test" tests/clock_sync_test.c -lm
+    run "the USB clock followed first while the computer holds USB audio's routing, SYNC's own source after" "$OUT/clock_host_test"
 ) >"$U.out" 2>&1 & jobbg
 job; ( jobin
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -o "$OUT/usb_audio_route_test" tests/usb_audio_route_test.c -lm &&
@@ -1277,6 +1283,10 @@ job; ( jobin   # the flash layouts (docs/SD-MODE-DESIGN.md): the numbers agree; 
     run "MEMORY 0 slots / 2 projects (L1) keeps two projects: a third refused, one project may fill the log, MEM FULL" "$OUT/project_scope_test_l1"
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -DFELUCCA_SL24_XSTEP=1 $L1 -DPROJ_SLOTS=1u -o "$OUT/project_scope_test_sd" tests/project_scope_test.c -lm
     run "SD card mode keeps one project in flash (PROJ_SLOTS 1): another refused, the log the one project's, MEM FULL" "$OUT/project_scope_test_sd"
+    for OL in "" "$L1"; do   # (the 16-project log, the 7-sector one)
+        $CC -O1 -g -fsanitize=address,undefined -w -I"$HGEN" -Ifirmware/src -DFELUCCA_SL24_XSTEP=1 $OL -DOPENPRJ -DFELUCCA_PROJ_PC=1 -o "$OUT/openprj_test${OL:+_l1}" tests/project_scope_test.c -lm
+        run "the project kept and put back by the computer (PROJECT_PC, OPENPRJ)${OL:+, the 7-sector log}: round trip, power cuts, MEM FULL, the slots whole" "$OUT/openprj_test${OL:+_l1}"
+    done
     S0="-DFELUCCA_LAYOUT=3 -DFELUCCA_ENG_SAMPLE=0 -DFELUCCA_DRUM_USR=0 -DFELUCCA_SNAPSHOTS=0 -DFELUCCA_PATTERNS=1"   # (S0, no user samples: its 32-sector log at 0xB8000, fm1_steps.h)
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -DFELUCCA_SL24_XSTEP=1 $S0 -o "$OUT/patterns_test_s0" tests/patterns_test.c -lm
     run "patterns and scenes in the no-user-samples step's log (S0: 32 sectors at 0xB8000): store, MEM FULL" "$OUT/patterns_test_s0"

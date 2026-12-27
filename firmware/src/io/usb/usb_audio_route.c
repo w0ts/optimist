@@ -63,7 +63,7 @@ static void ua_route_ch(uint32_t c, int32_t *o, uint32_t os, uint32_t n)
                 break;                                  /* (no return taken this block) */
             s = UAS_RA;
         }
-        if (!(m = UAD_MASK[ua_dst[s] % UAD_N]) || !(m & bit))
+        if (!((m = UA_MASK(s)) & bit))
             continue;
         if (s == UAS_MAIN || s == UAS_DBUS || s >= UAS_RA) {   /* stereo: L / R on a pair, else the sum */
             j = s >= UAS_RA ? ua_ret_ln[(s - UAS_RA) % 3u] : 0u;
@@ -72,7 +72,7 @@ static void ua_route_ch(uint32_t c, int32_t *o, uint32_t os, uint32_t n)
             a = s == UAS_MAIN ? ua_mst : s == UAS_DBUS ? ua_dbus[0] : ua_ret[j][0];
             b = s == UAS_MAIN ? ua_mst + 1 : s == UAS_DBUS ? ua_dbus[1] : ua_ret[j][1];
             sa = sb = s == UAS_MAIN ? 2u : 1u;
-            if (m == 3u || m == 12u) {
+            if ((m >> (c & 2u) & 3u) == 3u) {               /* (both of this channel's pair) */
                 if (bit & 10u)                          /* (the pair's second channel: the right side) */
                     a = b;
             } else {
@@ -99,12 +99,30 @@ static __attribute__((noinline)) const int32_t *ua_route(const int32_t *out, uin
 {
     uint32_t c;
     (void)out;
-    if (ua_ident)
+    if (ua_ident && !UA_HOST_ON)                        /* (the computer's: always through here, its clips counted) */
         return track_capture;
     for (c = 0; c < UA_CAP_CHANNELS; c++)
         ua_route_ch(c, ua_routed + c, UA_CAP_CHANNELS, n);
+#if FELUCCA_USB_AUDIO_PC
+    if (ua_host_on)
+        for (c = 0; c < UA_CAP_CHANNELS * n; c++)
+            ua_clips[c % UA_CAP_CHANNELS] += (uint32_t)(ua_routed[c] + UA_CAP_FULL) > 2u * UA_CAP_FULL - 1u;
+#endif
     return ua_routed;
 }
+
+#ifdef UA_CAP_24
+/* a sample of ua_route's frames as the 24 bits the computer gets. While the computer holds the routing, UA_PAD_DB lower (the
+ * User, 2026-12-27: sources added up on a channel clipped): the 16-bit value two places down in the 24, no bit of it lost */
+AINL int32_t ua_cap24(int32_t v)
+{
+#if FELUCCA_USB_AUDIO_PC
+    if (ua_host_on)
+        return clamp(v, -(int32_t)UA_CAP_FULL, (int32_t)UA_CAP_FULL - 1) * 64;
+#endif
+    return clamp(v, -32768, 32767) * 256;
+}
+#endif
 
 /* the setting: source s's channels stepped st (> 0 right; 0: YES, round), then applied */
 static void ua_dst_step(uint32_t s, int32_t st)

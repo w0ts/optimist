@@ -11438,7 +11438,7 @@ async function cpRefreshFiles() { dev.cpFiles = await dev.comp.files(); renderCo
 async function cpBackupZip() {                      /* every readable file that holds something, into one zip */
   await op(async () => {
     const d = dev, entries = [];
-    for (const f of d.cpFiles.filter((x) => x.flags & CP.F_READ && x.size)) { setStatusKey("bkReading", f.name); entries.push({ name: f.name, data: await d.comp.read(f) }); }
+    for (const f of d.cpFiles.filter((x) => x.flags & CP.F_READ && x.size && x.name !== "OPENPRJ")) { setStatusKey("bkReading", f.name); entries.push({ name: f.name, data: await d.comp.read(f) }); }
     const zip = zipStore(entries), slug = fileSlug(d.hello.name);
     saveBlob(`${slug}-${today()}.zip`, new Blob([zip], { type: "application/zip" }));
     setStatusKey("cpSaved", `${entries.length} / ${kib(zip.length)} KiB`);

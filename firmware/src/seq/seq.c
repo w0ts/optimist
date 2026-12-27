@@ -3590,7 +3590,7 @@ static FAST(seqev) void events_block(uint32_t n)
         uint32_t pkt = midi_in_q[mi_r % MQ], st = (pkt >> 8) & 0xF0u, ch = (pkt >> 8) & 0x0Fu;
         uint32_t d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
         if (st == 0xF0u) {                            /* clock, transport, song position (clock_sync.c) */
-            if (FELUCCA_MIDI_CLOCK && song.g[G_SYNC] != SYNC_INT)   /* (registry.h) */
+            if (FELUCCA_MIDI_CLOCK && (UA_HOST_ON || song.g[G_SYNC] != SYNC_INT))   /* (registry.h; sy_allowed) */
                 sync_msg((pkt >> 8) & 0xFFu, d1, d2, midi_in_t[mi_r % MQ], midi_in_src[mi_r % MQ]);
             mi_r++;
             continue;
