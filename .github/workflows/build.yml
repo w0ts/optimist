@@ -89,6 +89,8 @@ jobs:
           key: llvm-${{ hashFiles('tools/toolchain.py') }}
       - name: Setup
         run: python tools/optimist.py setup --yes --no-emu
+      - name: fm1-base's pinned Zig and Node (its browser emulator and .rfm1 tests, which fail in CI without them)
+        run: fm1base/tools/setup_toolchain.sh --only zig,node
       - name: Host tests (a package of the reference profile and a measurement build of the defaults first)
         run: python tools/optimist.py test
       - name: Every builder item has a measured cost (python tools/optimist.py costs, then commit costs.json, if it fails)
