@@ -28,7 +28,7 @@
     "ramtext": -5652
    },
    "2": {
-    "flash": 1788,
+    "flash": 1784,
     "ram": 4,
     "pool": 0,
     "ramtext": -5572
@@ -90,7 +90,7 @@
   },
   "DIG_TONE": {
    "1": {
-    "flash": 2120,
+    "flash": 2124,
     "ram": -40,
     "pool": -4,
     "ramtext": 52
@@ -98,13 +98,13 @@
   },
   "ENG_PHASE": {
    "0": {
-    "flash": -1792,
+    "flash": -1788,
     "ram": -284,
     "pool": -4,
     "ramtext": -2160
    },
    "2": {
-    "flash": 576,
+    "flash": 580,
     "ram": -16,
     "pool": 0,
     "ramtext": -2160
@@ -112,7 +112,7 @@
   },
   "PHASE_FOLD": {
    "0": {
-    "flash": -784,
+    "flash": -788,
     "ram": -276,
     "pool": 0,
     "ramtext": -1068
@@ -126,7 +126,7 @@
     "ramtext": -928
    },
    "2": {
-    "flash": 176,
+    "flash": 180,
     "ram": -32,
     "pool": 0,
     "ramtext": -928
@@ -140,7 +140,7 @@
     "ramtext": -988
    },
    "2": {
-    "flash": 196,
+    "flash": 192,
     "ram": -48,
     "pool": 0,
     "ramtext": -976
@@ -162,7 +162,7 @@
   },
   "ENG_TRIO": {
    "0": {
-    "flash": -2556,
+    "flash": -2552,
     "ram": -68,
     "pool": 0,
     "ramtext": -2636
@@ -182,7 +182,7 @@
     "ramtext": -1364
    },
    "2": {
-    "flash": 256,
+    "flash": 252,
     "ram": -44,
     "pool": 0,
     "ramtext": -1364
@@ -220,7 +220,7 @@
   },
   "FM6_SYSEX": {
    "0": {
-    "flash": -2052,
+    "flash": -2060,
     "ram": -60,
     "pool": -4264,
     "ramtext": 0
@@ -228,7 +228,7 @@
   },
   "FM6_PK_KEYS": {
    "1": {
-    "flash": 2364,
+    "flash": 2360,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -236,7 +236,7 @@
   },
   "FM6_PK_BASS": {
    "1": {
-    "flash": 1920,
+    "flash": 1912,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -244,7 +244,7 @@
   },
   "FM6_PK_BELLS": {
    "1": {
-    "flash": 2152,
+    "flash": 2144,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -252,7 +252,7 @@
   },
   "FM6_PK_PADS": {
    "1": {
-    "flash": 2136,
+    "flash": 2132,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -260,7 +260,7 @@
   },
   "FM6_PK_80S": {
    "1": {
-    "flash": 2280,
+    "flash": 2276,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -268,7 +268,7 @@
   },
   "NATIVE_BANKS": {
    "1": {
-    "flash": 8,
+    "flash": 4,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -276,7 +276,7 @@
   },
   "ENG_SLICE": {
    "1": {
-    "flash": 26568,
+    "flash": 26572,
     "ram": 2952,
     "pool": -4,
     "ramtext": 4
@@ -292,7 +292,7 @@
   },
   "ENG_PLAITS": {
    "2": {
-    "flash": 10672,
+    "flash": 10676,
     "ram": 28,
     "pool": -4,
     "ramtext": 0
@@ -306,7 +306,7 @@
   },
   "ENG_STRINGS": {
    "2": {
-    "flash": 2752,
+    "flash": 2748,
     "ram": 16,
     "pool": 0,
     "ramtext": 0
@@ -344,7 +344,7 @@
   },
   "ENG_VECTOR": {
    "1": {
-    "flash": 24608,
+    "flash": 24604,
     "ram": 16,
     "pool": 0,
     "ramtext": 0
@@ -374,7 +374,7 @@
     "ramtext": 0
    },
    "3": {
-    "flash": 7432,
+    "flash": 7436,
     "ram": 6680,
     "pool": -4,
     "ramtext": 3132
@@ -406,7 +406,7 @@
   },
   "DRUMS": {
    "0": {
-    "flash": -146576,
+    "flash": -146580,
     "ram": -9308,
     "pool": 1224,
     "ramtext": -9664
@@ -422,7 +422,7 @@
   },
   "DS_KAWA": {
    "0": {
-    "flash": -1236,
+    "flash": -1232,
     "ram": -192,
     "pool": 0,
     "ramtext": -768
@@ -430,7 +430,7 @@
   },
   "DS_PLAITS": {
    "0": {
-    "flash": -4144,
+    "flash": -4140,
     "ram": -1176,
     "pool": 0,
     "ramtext": -2344
@@ -438,7 +438,7 @@
   },
   "DRUM_X0X909": {
    "1": {
-    "flash": 139956,
+    "flash": 139960,
     "ram": 2600,
     "pool": 5328,
     "ramtext": 192
@@ -452,7 +452,7 @@
     "ramtext": 0
    },
    "0": {
-    "flash": -93172,
+    "flash": -93176,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -476,7 +476,7 @@
   },
   "DRUM_X0X808": {
    "1": {
-    "flash": 26364,
+    "flash": 26356,
     "ram": 2852,
     "pool": 3372,
     "ramtext": 192
@@ -484,7 +484,7 @@
   },
   "DRUM_SAMPLED": {
    "0": {
-    "flash": -99548,
+    "flash": -99552,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -492,7 +492,7 @@
   },
   "KIT_ACOUSTIC": {
    "0": {
-    "flash": 24,
+    "flash": 20,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -500,7 +500,7 @@
   },
   "KIT_DEEP": {
    "0": {
-    "flash": 20,
+    "flash": 16,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -508,7 +508,7 @@
   },
   "KIT_TIGHT": {
    "0": {
-    "flash": 24,
+    "flash": 20,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -524,7 +524,7 @@
   },
   "KIT_DUST": {
    "0": {
-    "flash": 20,
+    "flash": 16,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -532,7 +532,7 @@
   },
   "DRUM_EDIT": {
    "0": {
-    "flash": -3416,
+    "flash": -3420,
     "ram": -308,
     "pool": -4,
     "ramtext": -272
@@ -548,7 +548,7 @@
   },
   "DRUM_USR": {
    "0": {
-    "flash": -864,
+    "flash": -872,
     "ram": -128,
     "pool": 0,
     "ramtext": 0
@@ -564,7 +564,7 @@
   },
   "SET_PIANO": {
    "0": {
-    "flash": -44144,
+    "flash": -44148,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -572,7 +572,7 @@
   },
   "SET_BASS": {
    "0": {
-    "flash": -39128,
+    "flash": -39132,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -580,7 +580,7 @@
   },
   "SET_VIBES": {
    "0": {
-    "flash": -33016,
+    "flash": -33020,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -588,7 +588,7 @@
   },
   "SET_HORNS": {
    "0": {
-    "flash": -26416,
+    "flash": -26420,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -612,7 +612,7 @@
   },
   "SET_SCRCH": {
    "0": {
-    "flash": -22788,
+    "flash": -22792,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -620,7 +620,7 @@
   },
   "FX_DIST": {
    "0": {
-    "flash": -948,
+    "flash": -952,
     "ram": -648,
     "pool": -4,
     "ramtext": -260
@@ -628,7 +628,7 @@
   },
   "FX_CHORUS": {
    "0": {
-    "flash": -1320,
+    "flash": -1324,
     "ram": -124,
     "pool": -4480,
     "ramtext": -88
@@ -636,7 +636,7 @@
   },
   "FX_DELAY": {
    "0": {
-    "flash": -3268,
+    "flash": -3264,
     "ram": -236,
     "pool": -131068,
     "ramtext": -224
@@ -658,7 +658,7 @@
   },
   "FX_REVERB": {
    "0": {
-    "flash": -2668,
+    "flash": -2672,
     "ram": -2618,
     "pool": -1992,
     "ramtext": 1304
@@ -666,7 +666,7 @@
   },
   "REV_PLATE": {
    "1": {
-    "flash": 2064,
+    "flash": 2060,
     "ram": 2192,
     "pool": -4,
     "ramtext": 116
@@ -674,7 +674,7 @@
   },
   "REV_FDN8": {
    "1": {
-    "flash": 3508,
+    "flash": 3504,
     "ram": 3628,
     "pool": -4,
     "ramtext": 152
@@ -690,7 +690,7 @@
   },
   "REV_AIRWIN": {
    "1": {
-    "flash": 3308,
+    "flash": 3300,
     "ram": 3336,
     "pool": -4,
     "ramtext": 140
@@ -706,7 +706,7 @@
   },
   "TFLT_FINE": {
    "1": {
-    "flash": 36,
+    "flash": 32,
     "ram": -44,
     "pool": 0,
     "ramtext": 44
@@ -714,7 +714,7 @@
   },
   "FX_SLICER": {
    "0": {
-    "flash": -824,
+    "flash": -832,
     "ram": -172,
     "pool": -32768,
     "ramtext": -916
@@ -722,7 +722,7 @@
   },
   "SL_LEN": {
    "2048": {
-    "flash": 4,
+    "flash": 0,
     "ram": 0,
     "pool": -16384,
     "ramtext": 0
@@ -730,7 +730,7 @@
   },
   "FX_PUNCH": {
    "0": {
-    "flash": -1696,
+    "flash": -1700,
     "ram": -44,
     "pool": -65536,
     "ramtext": -2196
@@ -746,7 +746,7 @@
   },
   "FX_DJF": {
    "0": {
-    "flash": -1372,
+    "flash": -1376,
     "ram": -1380,
     "pool": -24,
     "ramtext": -556
@@ -754,7 +754,7 @@
   },
   "FX_DUST": {
    "0": {
-    "flash": -1040,
+    "flash": -1044,
     "ram": -1080,
     "pool": -12,
     "ramtext": -20
@@ -770,7 +770,7 @@
   },
   "MASTER_COMP": {
    "0": {
-    "flash": -5748,
+    "flash": -5752,
     "ram": -6128,
     "pool": -48,
     "ramtext": -8
@@ -786,7 +786,7 @@
   },
   "TFLT_RESO": {
    "0": {
-    "flash": -72,
+    "flash": -76,
     "ram": -116,
     "pool": -4,
     "ramtext": -16
@@ -826,7 +826,7 @@
   },
   "INS_WIDTH": {
    "1": {
-    "flash": 700,
+    "flash": 704,
     "ram": 1372,
     "pool": 0,
     "ramtext": 44
@@ -834,7 +834,7 @@
   },
   "INS_SFOLD": {
    "1": {
-    "flash": 560,
+    "flash": 564,
     "ram": 968,
     "pool": 0,
     "ramtext": 0
@@ -858,7 +858,7 @@
   },
   "INS_RING": {
    "1": {
-    "flash": 612,
+    "flash": 616,
     "ram": 968,
     "pool": 0,
     "ramtext": 0
@@ -874,7 +874,7 @@
   },
   "INS_SLEW": {
    "1": {
-    "flash": 528,
+    "flash": 524,
     "ram": 840,
     "pool": 0,
     "ramtext": 0
@@ -890,7 +890,7 @@
   },
   "INS_SPIT": {
    "1": {
-    "flash": 1280,
+    "flash": 1276,
     "ram": 2184,
     "pool": 0,
     "ramtext": 0
@@ -898,7 +898,7 @@
   },
   "EX_GAIN": {
    "1": {
-    "flash": 396,
+    "flash": 392,
     "ram": 168,
     "pool": 8,
     "ramtext": 0
@@ -906,7 +906,7 @@
   },
   "INS_DELAY": {
    "1": {
-    "flash": 660,
+    "flash": 664,
     "ram": 520,
     "pool": 0,
     "ramtext": 0
@@ -914,7 +914,7 @@
   },
   "INS_JCHORUS": {
    "1": {
-    "flash": 2632,
+    "flash": 2628,
     "ram": 540,
     "pool": 16,
     "ramtext": 44
@@ -922,7 +922,7 @@
   },
   "RET_FB": {
    "0": {
-    "flash": -652,
+    "flash": -656,
     "ram": -728,
     "pool": -388,
     "ramtext": -4
@@ -930,7 +930,7 @@
   },
   "INS_FLANGER": {
    "1": {
-    "flash": 784,
+    "flash": 776,
     "ram": 712,
     "pool": 0,
     "ramtext": 0
@@ -938,7 +938,7 @@
   },
   "INS_XDLY": {
    "1": {
-    "flash": 2144,
+    "flash": 2140,
     "ram": 1380,
     "pool": 0,
     "ramtext": 36
@@ -946,7 +946,7 @@
   },
   "XDLY_LEN": {
    "8192": {
-    "flash": 20,
+    "flash": 24,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -954,7 +954,7 @@
   },
   "INS_GATER": {
    "1": {
-    "flash": 1780,
+    "flash": 1784,
     "ram": 652,
     "pool": -4,
     "ramtext": 0
@@ -976,7 +976,7 @@
     "ramtext": 0
    },
    "4": {
-    "flash": -10084,
+    "flash": -10092,
     "ram": -48,
     "pool": -6760,
     "ramtext": 0
@@ -984,19 +984,19 @@
   },
   "SNAPSHOTS": {
    "2": {
-    "flash": 24,
+    "flash": 16,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
    },
    "8": {
-    "flash": 4,
+    "flash": 0,
     "ram": 4,
     "pool": -4,
     "ramtext": 0
    },
    "0": {
-    "flash": -8792,
+    "flash": -8796,
     "ram": -408,
     "pool": 0,
     "ramtext": 0
@@ -1004,7 +1004,7 @@
   },
   "PATTERNS": {
    "1": {
-    "flash": 22060,
+    "flash": 22116,
     "ram": 256,
     "pool": 656,
     "ramtext": 24
@@ -1012,7 +1012,7 @@
   },
   "UNDO_HISTORY": {
    "0": {
-    "flash": -1540,
+    "flash": -1548,
     "ram": -44,
     "pool": -4,
     "ramtext": 0
@@ -1020,7 +1020,7 @@
   },
   "MACROS": {
    "1": {
-    "flash": 2560,
+    "flash": 2556,
     "ram": 368,
     "pool": 0,
     "ramtext": 168
@@ -1044,7 +1044,7 @@
   },
   "NOTEGEN": {
    "1": {
-    "flash": 5408,
+    "flash": 5400,
     "ram": 1012,
     "pool": 300,
     "ramtext": 4
@@ -1052,7 +1052,7 @@
   },
   "EX_NOTEGEN": {
    "1": {
-    "flash": 804,
+    "flash": 816,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1068,7 +1068,7 @@
   },
   "USB_CONSOLE": {
    "1": {
-    "flash": 11868,
+    "flash": 11872,
     "ram": 3148,
     "pool": -4,
     "ramtext": -8
@@ -1076,7 +1076,7 @@
   },
   "DEBUG_STATS": {
    "0": {
-    "flash": 8,
+    "flash": 4,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1092,15 +1092,15 @@
   },
   "USB_AUDIO": {
    "1": {
-    "flash": 10276,
-    "ram": 5500,
+    "flash": 10332,
+    "ram": 5436,
     "pool": 14124,
     "ramtext": 1040
    }
   },
   "UART": {
    "0": {
-    "flash": -572,
+    "flash": -576,
     "ram": -192,
     "pool": 0,
     "ramtext": 0
@@ -1116,7 +1116,7 @@
   },
   "MIDI_EXPR": {
    "0": {
-    "flash": -412,
+    "flash": -416,
     "ram": -32,
     "pool": 0,
     "ramtext": -160
@@ -1132,7 +1132,7 @@
   },
   "MISSING_WARN": {
    "0": {
-    "flash": -1336,
+    "flash": -1340,
     "ram": -92,
     "pool": -4,
     "ramtext": 0
@@ -1148,7 +1148,7 @@
   },
   "PARAM_HELP": {
    "1": {
-    "flash": 13736,
+    "flash": 13732,
     "ram": 24,
     "pool": 0,
     "ramtext": 0
@@ -1164,7 +1164,7 @@
   },
   "SYS_TOP": {
    "1": {
-    "flash": 3100,
+    "flash": 3096,
     "ram": 512,
     "pool": -4,
     "ramtext": 652
@@ -1172,7 +1172,7 @@
   },
   "KNOB_ACCEL": {
    "0": {
-    "flash": -112,
+    "flash": -116,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1180,13 +1180,13 @@
   },
   "LCD_BAUD": {
    "1": {
-    "flash": 8,
+    "flash": 4,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
    },
    "4": {
-    "flash": 8,
+    "flash": 4,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1208,7 +1208,7 @@
   },
   "EDITOR": {
    "0": {
-    "flash": -27332,
+    "flash": -27356,
     "ram": -576,
     "pool": -2272,
     "ramtext": 0
@@ -1224,7 +1224,7 @@
   },
   "LIBRARIAN": {
    "0": {
-    "flash": -1532,
+    "flash": -1536,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1232,7 +1232,7 @@
   },
   "ED_LIVE": {
    "0": {
-    "flash": -16432,
+    "flash": -16452,
     "ram": -304,
     "pool": -2272,
     "ramtext": 0
@@ -1264,7 +1264,7 @@
   },
   "ED_MIRROR": {
    "1": {
-    "flash": 8496,
+    "flash": 8492,
     "ram": 268,
     "pool": -4,
     "ramtext": 0
@@ -1272,13 +1272,13 @@
   },
   "TAB_CODED_ALL": {
    "1": {
-    "flash": -3852,
+    "flash": -3856,
     "ram": -40,
     "pool": 6136,
     "ramtext": 104
    },
    "2": {
-    "flash": -5228,
+    "flash": -5232,
     "ram": -40,
     "pool": 9096,
     "ramtext": 104
@@ -1286,7 +1286,7 @@
   },
   "LIVE_SAVE": {
    "1": {
-    "flash": 292,
+    "flash": 288,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1370,7 +1370,7 @@
   },
   "SDCARD": {
    "1": {
-    "flash": 4120,
+    "flash": 4116,
     "ram": 32,
     "pool": 556,
     "ramtext": 0
@@ -1394,19 +1394,19 @@
   },
   "CACHE_RAM": {
    "2": {
-    "flash": 336,
+    "flash": 340,
     "ram": -40,
     "pool": -4,
     "ramtext": 116
    },
    "4": {
-    "flash": 336,
+    "flash": 340,
     "ram": -40,
     "pool": -4,
     "ramtext": 116
    },
    "7": {
-    "flash": 336,
+    "flash": 340,
     "ram": -40,
     "pool": -4,
     "ramtext": 116
@@ -1422,13 +1422,13 @@
   },
   "SEQ_RAM": {
    "1": {
-    "flash": 1996,
+    "flash": 1992,
     "ram": -52,
     "pool": 0,
     "ramtext": 12972
    },
    "2": {
-    "flash": 1464,
+    "flash": 1456,
     "ram": -32,
     "pool": -4,
     "ramtext": 20220
@@ -1436,7 +1436,7 @@
   },
   "INS_RAM": {
    "0": {
-    "flash": 308,
+    "flash": 312,
     "ram": -1372,
     "pool": 0,
     "ramtext": 28
@@ -1444,13 +1444,13 @@
   },
   "CANVAS_STRIP": {
    "0": {
-    "flash": -56,
+    "flash": -60,
     "ram": 0,
     "pool": 44640,
     "ramtext": 0
    },
    "1": {
-    "flash": -40,
+    "flash": -48,
     "ram": 0,
     "pool": 14880,
     "ramtext": 0
@@ -1472,7 +1472,7 @@
   },
   "BLE": {
    "1": {
-    "flash": 28700,
+    "flash": 28704,
     "ram": 6332,
     "pool": -4,
     "ramtext": 56
@@ -1480,7 +1480,7 @@
   },
   "BLE_BOND": {
    "1": {
-    "flash": 3760,
+    "flash": 3752,
     "ram": 456,
     "pool": 0,
     "ramtext": 0
@@ -1488,13 +1488,13 @@
   },
   "BLE_CENTRAL": {
    "1": {
-    "flash": 19692,
+    "flash": 19688,
     "ram": 2252,
     "pool": 4,
     "ramtext": 0
    },
    "3": {
-    "flash": 12072,
+    "flash": 12060,
     "ram": 1500,
     "pool": 4,
     "ramtext": 0
@@ -1502,7 +1502,7 @@
   },
   "BT_AUDIO": {
    "1": {
-    "flash": 44032,
+    "flash": 44040,
     "ram": 6396,
     "pool": 32080,
     "ramtext": 100
@@ -1513,7 +1513,7 @@
   "LAUNCHPAD_DN2": {},
   "CHANCE": {
    "1": {
-    "flash": 12116,
+    "flash": 12120,
     "ram": -337,
     "pool": 388,
     "ramtext": 4
@@ -1521,7 +1521,7 @@
   },
   "QNT_SEQ": {
    "1": {
-    "flash": 392,
+    "flash": 396,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1537,7 +1537,7 @@
   },
   "MOTION": {
    "1": {
-    "flash": 16472,
+    "flash": 16476,
     "ram": 471,
     "pool": 1624,
     "ramtext": 0
@@ -1573,7 +1573,7 @@
   },
   "ENG_NOISE": {
    "1": {
-    "flash": 2876,
+    "flash": 2880,
     "ram": 12,
     "pool": -4,
     "ramtext": 0
@@ -1587,7 +1587,7 @@
     "ramtext": 0
    },
    "3": {
-    "flash": 5648,
+    "flash": 5644,
     "ram": -4,
     "pool": -4,
     "ramtext": 3736
@@ -1595,7 +1595,7 @@
   },
   "ENG_JUNO": {
    "2": {
-    "flash": 6320,
+    "flash": 6316,
     "ram": 20,
     "pool": -4,
     "ramtext": 0
@@ -1609,7 +1609,7 @@
   },
   "REC_MODES": {
    "1": {
-    "flash": 568,
+    "flash": 564,
     "ram": -4,
     "pool": 0,
     "ramtext": 4
@@ -1617,7 +1617,7 @@
   },
   "DIV_ORDER": {
    "1": {
-    "flash": 8,
+    "flash": 4,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -1633,7 +1633,7 @@
   },
   "UP_FM6": {
    "1": {
-    "flash": 1004,
+    "flash": 996,
     "ram": -16,
     "pool": 0,
     "ramtext": 16
@@ -1641,7 +1641,7 @@
   },
   "SL24_SAFE": {
    "0": {
-    "flash": -1748,
+    "flash": -1752,
     "ram": -64,
     "pool": 0,
     "ramtext": 0
@@ -1649,7 +1649,7 @@
   },
   "SL24_XSTEP": {
    "1": {
-    "flash": 11132,
+    "flash": 11136,
     "ram": -333,
     "pool": 388,
     "ramtext": 0
@@ -1673,7 +1673,7 @@
   },
   "COND": {
    "1": {
-    "flash": 11844,
+    "flash": 11848,
     "ram": -333,
     "pool": 388,
     "ramtext": 0
@@ -1697,7 +1697,7 @@
   },
   "GRIDS_EUCLID": {
    "1": {
-    "flash": 1064,
+    "flash": 1060,
     "ram": 64,
     "pool": 0,
     "ramtext": 0
@@ -1705,7 +1705,7 @@
   },
   "GRIDS_LFO": {
    "1": {
-    "flash": 1072,
+    "flash": 1068,
     "ram": 64,
     "pool": 80,
     "ramtext": 0
@@ -1721,10 +1721,18 @@
   },
   "REV_ROOM": {
    "0": {
-    "flash": -1652,
+    "flash": -1648,
     "ram": -1248,
     "pool": -1992,
     "ramtext": -220
+   }
+  },
+  "PROJECT_PC": {
+   "1": {
+    "flash": 220,
+    "ram": 0,
+    "pool": 0,
+    "ramtext": 0
    }
   },
   "LANE_FX": {
@@ -1735,21 +1743,30 @@
     "ramtext": 4
    }
   },
+  "USB_AUDIO_8": {},
+  "USB_AUDIO_PC": {
+   "1": {
+    "flash": 1104,
+    "ram": 100,
+    "pool": 4,
+    "ramtext": 8
+   }
+  },
   "LAYOUT": {
    "2": {
-    "flash": -20,
+    "flash": -24,
     "ram": 0,
     "pool": 96,
     "ramtext": 0
    },
    "6": {
-    "flash": 124,
+    "flash": 120,
     "ram": 0,
     "pool": -72,
     "ramtext": 0
    },
    "7": {
-    "flash": 128,
+    "flash": 120,
     "ram": 0,
     "pool": -104,
     "ramtext": 0
@@ -1761,25 +1778,25 @@
     "ramtext": 0
    },
    "4": {
-    "flash": 60,
+    "flash": 52,
     "ram": 0,
     "pool": -72,
     "ramtext": 0
    },
    "5": {
-    "flash": 60,
+    "flash": 56,
     "ram": 0,
     "pool": -104,
     "ramtext": 0
    },
    "8": {
-    "flash": -876,
+    "flash": -880,
     "ram": 136,
     "pool": -72,
     "ramtext": 0
    },
    "1": {
-    "flash": -868,
+    "flash": -872,
     "ram": 136,
     "pool": -104,
     "ramtext": 0
@@ -1795,7 +1812,7 @@
   },
   "WIFI_AP": {
    "1": {
-    "flash": 6036,
+    "flash": 6052,
     "ram": -308,
     "pool": 1796,
     "ramtext": 24
@@ -1803,7 +1820,7 @@
   },
   "WIFI_REMOTE": {
    "1": {
-    "flash": -2568,
+    "flash": -2556,
     "ram": -312,
     "pool": -8,
     "ramtext": 24
@@ -1812,7 +1829,7 @@
   "USB_NET": {},
   "MICRO": {
    "1": {
-    "flash": 900,
+    "flash": 896,
     "ram": 256,
     "pool": 0,
     "ramtext": 0
@@ -1820,7 +1837,7 @@
   },
   "FILLS": {
    "1": {
-    "flash": 2796,
+    "flash": 2800,
     "ram": -4,
     "pool": 0,
     "ramtext": 4
@@ -1836,25 +1853,25 @@
   },
   "SD_RING": {
    "4": {
-    "flash": 65416,
+    "flash": 65424,
     "ram": 10236,
     "pool": 50532,
     "ramtext": 2212
    },
    "8": {
-    "flash": 65416,
+    "flash": 65420,
     "ram": 10236,
     "pool": 50532,
     "ramtext": 2212
    },
    "12": {
-    "flash": 65416,
+    "flash": 65424,
     "ram": 10236,
     "pool": 50532,
     "ramtext": 2212
    },
    "16": {
-    "flash": 65412,
+    "flash": 65420,
     "ram": 10236,
     "pool": 50532,
     "ramtext": 2212
@@ -1862,43 +1879,26 @@
   },
   "SD_REC": {
    "16": {
-    "flash": 2408,
+    "flash": 2416,
     "ram": 696,
     "pool": 17328,
     "ramtext": 104
    },
    "32": {
-    "flash": 2408,
+    "flash": 2416,
     "ram": 696,
     "pool": 33712,
     "ramtext": 104
    },
    "64": {
-    "flash": 2404,
+    "flash": 2412,
     "ram": 696,
     "pool": 66480,
     "ramtext": 104
    }
-  },
-  "PROJECT_PC": {
-   "1": {
-    "flash": 276,
-    "ram": 0,
-    "pool": 0,
-    "ramtext": 0
-   }
-  },
-  "USB_AUDIO_8": {},
-  "USB_AUDIO_PC": {
-   "1": {
-    "flash": 1160,
-    "ram": 36,
-    "pool": 4,
-    "ramtext": 8
-   }
   }
  },
- "measured": "2026-12-27 09:38",
+ "measured": "2026-12-27 09:46",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
@@ -2022,7 +2022,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 12832,
+      "flash": 12836,
       "ram": 72,
       "pool": 556,
       "ramtext": 0
@@ -2220,7 +2220,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4128,
+      "flash": 4124,
       "ram": 48,
       "pool": 556,
       "ramtext": 0
@@ -3894,7 +3894,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -47244,
+      "flash": -47248,
       "ram": -5424,
       "pool": -20044,
       "ramtext": 0
@@ -4000,7 +4000,7 @@
    },
    "built_hash": "659936d9",
    "sizes": {
-    "flash": 611056,
+    "flash": 611060,
     "ram": 96656,
     "pool": 276792,
     "ramtext": 32180
@@ -4010,7 +4010,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4116,
+      "flash": 4112,
       "ram": 64,
       "pool": 556,
       "ramtext": 0
@@ -4330,7 +4330,7 @@
    },
    "built_hash": "425908ce",
    "sizes": {
-    "flash": 547680,
+    "flash": 547676,
     "ram": 91324,
     "pool": 254504,
     "ramtext": 29132
@@ -4340,7 +4340,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4108,
+      "flash": 4112,
       "ram": 64,
       "pool": 556,
       "ramtext": 0
@@ -4590,13 +4590,13 @@
    "ramtext": 0
   },
   "ED_MIX=0,ED_SEQ=0,ED_SCREENS=0": {
-   "flash": -8,
+   "flash": -12,
    "ram": 64,
    "pool": 0,
    "ramtext": 0
   },
   "ED_LIVE=0,LIBRARIAN=0": {
-   "flash": -492,
+   "flash": -488,
    "ram": 0,
    "pool": 0,
    "ramtext": 0
@@ -4614,31 +4614,31 @@
    "ramtext": 0
   },
   "REV_PLATE=1,REV_FDN8=1,SPRING=0": {
-   "flash": -792,
+   "flash": -788,
    "ram": -528,
    "pool": 4,
    "ramtext": -116
   },
   "REV_PLATE=1,REV_FDN8=1,SPRING=1": {
-   "flash": -1372,
+   "flash": -1368,
    "ram": -924,
    "pool": 4,
    "ramtext": -104
   },
   "REV_ROOM=0,REV_PLATE=0,REV_FDN8=1": {
-   "flash": -36,
+   "flash": -40,
    "ram": -256,
    "pool": 0,
    "ramtext": 0
   },
   "ENG_CZ=2,NATIVE_BANKS=1": {
-   "flash": 828,
+   "flash": 840,
    "ram": 0,
    "pool": 0,
    "ramtext": 0
   },
   "KIT_ACOUSTIC=0,KIT_DEEP=0,KIT_TIGHT=0,KIT_BRIGHT=0,KIT_DUST=0": {
-   "flash": -99556,
+   "flash": -99560,
    "ram": 0,
    "pool": 0,
    "ramtext": 0
@@ -4650,19 +4650,19 @@
    "ramtext": -192
   },
   "DRUM_SYNTH=0,DS_KAWA=0,DS_PLAITS=0": {
-   "flash": -6988,
+   "flash": -7000,
    "ram": -24,
    "pool": 0,
    "ramtext": 24
   },
   "SET_PIANO=0,SET_BASS=0,SET_VIBES=0,SET_HORNS=0,SET_STRGS=0,SET_FLUTE=0,SET_SCRCH=0": {
-   "flash": -1248,
+   "flash": -1232,
    "ram": 0,
    "pool": 0,
    "ramtext": 0
   },
   "DRUM_SAMPLED=0,SET_PIANO=0,SET_BASS=0,SET_VIBES=0,SET_HORNS=0,SET_STRGS=0,SET_FLUTE=0,SET_SCRCH=0": {
-   "flash": -1592,
+   "flash": -1588,
    "ram": -60,
    "pool": 0,
    "ramtext": -260
@@ -4680,19 +4680,19 @@
    "ramtext": 0
   },
   "FILLS=1,PLOCK=1": {
-   "flash": 0,
+   "flash": -8,
    "ram": -12,
    "pool": -4,
    "ramtext": 0
   },
   "MICRO=1,FILLS=1,PLOCK=1": {
-   "flash": -12,
+   "flash": -4,
    "ram": 0,
    "pool": 0,
    "ramtext": 0
   },
   "BLE=1,USB_CONSOLE=1": {
-   "flash": 2572,
+   "flash": 2560,
    "ram": 312,
    "pool": 8,
    "ramtext": -24
@@ -4704,7 +4704,7 @@
    "ramtext": 0
   },
   "CPU_GUARD=1,ENG_ACID=2": {
-   "flash": 1168,
+   "flash": 1164,
    "ram": 0,
    "pool": 0,
    "ramtext": 0
@@ -4716,7 +4716,7 @@
    "ramtext": 12
   },
   "CPU_GUARD=1,DRUM_X0X808=1": {
-   "flash": 164,
+   "flash": 168,
    "ram": 52,
    "pool": 8,
    "ramtext": 12
@@ -4734,61 +4734,61 @@
    "ramtext": 0
   },
   "BLE=1,BLE_BOND=1,BLE_CENTRAL=1": {
-   "flash": -3768,
+   "flash": -3764,
    "ram": -456,
    "pool": 0,
    "ramtext": 0
   },
   "BLE=1,BLE_BOND=1,BLE_CENTRAL=1,USB_CONSOLE=1": {
-   "flash": -72,
+   "flash": -56,
    "ram": -64,
    "pool": -8,
    "ramtext": 0
   },
   "BLE=1,BLE_BOND=1,BLE_CENTRAL=3": {
-   "flash": -228,
+   "flash": -216,
    "ram": 0,
    "pool": 0,
    "ramtext": 0
   },
   "BLE=1,BT_AUDIO=1": {
-   "flash": -10308,
+   "flash": -10328,
    "ram": -928,
    "pool": 0,
    "ramtext": -32
   },
   "BLE=1,BLE_CENTRAL=1,BT_AUDIO=1": {
-   "flash": -1468,
+   "flash": -1456,
    "ram": -72,
    "pool": 0,
    "ramtext": 0
   },
   "BLE=1,BLE_BOND=1,BLE_CENTRAL=1,BT_AUDIO=1": {
-   "flash": 8,
+   "flash": 12,
    "ram": 0,
    "pool": 0,
    "ramtext": 0
   },
   "BLE=1,BLE_CENTRAL=3,BT_AUDIO=1": {
-   "flash": -1484,
+   "flash": -1460,
    "ram": 12,
    "pool": -4,
    "ramtext": 0
   },
   "ARENA=1,BT_AUDIO=1": {
-   "flash": 256,
+   "flash": 244,
    "ram": 48,
    "pool": 0,
    "ramtext": 16
   },
   "BT_AUDIO=1,USB_CONSOLE=1": {
-   "flash": 356,
+   "flash": 348,
    "ram": 40,
    "pool": 0,
    "ramtext": 0
   },
   "MOTION=1,PLOCK=1": {
-   "flash": -2717,
+   "flash": -2720,
    "ram": -352,
    "pool": -1240,
    "ramtext": 0
@@ -4800,7 +4800,7 @@
    "ramtext": -4
   },
   "FX_DJF=0,TRK_FILT=1": {
-   "flash": 1388,
+   "flash": 1392,
    "ram": 1380,
    "pool": 24,
    "ramtext": 556
@@ -4812,25 +4812,25 @@
    "ramtext": 0
   },
   "NOTEGEN=1,ED_SEQ=0": {
-   "flash": -940,
+   "flash": -936,
    "ram": 8,
    "pool": 0,
    "ramtext": 0
   },
   "SEQTOOLS=1,NOTEGEN=1": {
-   "flash": -216,
+   "flash": -212,
    "ram": 8,
    "pool": 0,
    "ramtext": 0
   },
   "NOTEGEN=1,GEN_GRIDS=1": {
-   "flash": -4740,
+   "flash": -4732,
    "ram": -1012,
    "pool": -300,
    "ramtext": -4
   },
   "SEQTOOLS=1,GEN_GRIDS=1": {
-   "flash": -212,
+   "flash": -220,
    "ram": 8,
    "pool": 0,
    "ramtext": 0
@@ -4854,7 +4854,7 @@
    "ramtext": 0
   },
   "SEQTOOLS=1,GEN_GRIDS=1,ED_SEQ=0": {
-   "flash": 92,
+   "flash": 96,
    "ram": -8,
    "pool": 0,
    "ramtext": 0
@@ -4866,13 +4866,13 @@
    "ramtext": 0
   },
   "SEQTOOLS=1,NOTEGEN=1,GEN_GRIDS=1,ED_SEQ=0": {
-   "flash": -96,
+   "flash": -108,
    "ram": 8,
    "pool": 0,
    "ramtext": 0
   },
   "SDCARD=1,LAYOUT=1,ENG_SAMPLE=0,DRUM_USR=0,SNAPSHOTS=0,PATTERNS=1": {
-   "flash": 41272,
+   "flash": 41276,
    "ram": 5368,
    "pool": 19052,
    "ramtext": 0
@@ -4884,13 +4884,13 @@
    "ramtext": 0
   },
   "ENG_GRAIN=0,SD_RING=4": {
-   "flash": -2508,
+   "flash": -2504,
    "ram": -1984,
    "pool": 4,
    "ramtext": 28
   },
   "ENG_GRAIN=0,SD_RING=8": {
-   "flash": -2508,
+   "flash": -2504,
    "ram": -1984,
    "pool": 4,
    "ramtext": 28
@@ -4908,19 +4908,19 @@
    "ramtext": 28
   },
   "BLE=1,ED_MIRROR=1": {
-   "flash": 5304,
+   "flash": 5292,
    "ram": 2500,
    "pool": 16728,
    "ramtext": 0
   },
   "TAB_CODED_ALL=1,ENG_PLAITS=2": {
-   "flash": -1896,
+   "flash": -1892,
    "ram": 0,
    "pool": 2572,
    "ramtext": 0
   },
   "TAB_CODED_ALL=1,ENG_JUNO=2": {
-   "flash": -1728,
+   "flash": -1720,
    "ram": 0,
    "pool": 2564,
    "ramtext": 0
@@ -4932,7 +4932,7 @@
    "ramtext": 0
   },
   "TAB_CODED_ALL=2,ENG_JUNO=2": {
-   "flash": -1768,
+   "flash": -1764,
    "ram": 0,
    "pool": 2564,
    "ramtext": 0
@@ -4987,7 +4987,7 @@
     "COND"
    ],
    "shared": {
-    "flash": 11171,
+    "flash": 11176,
     "ram": -333,
     "pool": 388,
     "ramtext": 0
@@ -5001,7 +5001,7 @@
     "INS_XDLY"
    ],
    "shared": {
-    "flash": 228,
+    "flash": 223,
     "ram": 20,
     "pool": 1,
     "ramtext": 0
@@ -5016,7 +5016,7 @@
     "FM6_PK_80S"
    ],
    "shared": {
-    "flash": 909,
+    "flash": 902,
     "ram": 0,
     "pool": 0,
     "ramtext": 0
@@ -5031,7 +5031,7 @@
     "A2_WIDTH"
    ],
    "shared": {
-    "flash": 937,
+    "flash": 936,
     "ram": -4,
     "pool": 0,
     "ramtext": 388
