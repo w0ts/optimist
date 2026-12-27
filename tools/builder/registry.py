@@ -1015,10 +1015,16 @@ _add("USB_AUDIO", "", "USB audio (4 stems in, stereo out)", M, 361, default=0,
           "takes the serial port's endpoints: the console then runs over USB MIDI only.",
      provenance=MELODEE_USB,
      notice="USB audio capture resampler ported from X0X by Charles Vestal (GPL-3.0), 80b7d40.")
+_add("USB_AUDIO_8", "FELUCCA_USB_AUDIO_8", "USB audio: 8 channels", M, 464, parent="USB_AUDIO", default=0, target_only=True,
+     experimental=True, tested="host tests; on one FM-1 (2026-12-27): 60 s recorded with chords on three tracks, no gap, CPU 72 %; "
+                                "on another, with the SD card, USB MIDI went silent until a power-off, cause not found yet",
+     desc="The FM-1 records on the computer as 8 channels (4 stereo pairs, 16 bits) instead of 4 (24 bits): by default T1, "
+          "T2, T3 and the drum bus, each in stereo, after its pan. They run on the FM-1's own clock (the 4 channels are "
+          "resampled to the computer's): the program that records follows it. The release only.")
 _add("USB_AUDIO_PC", "FELUCCA_USB_AUDIO_PC", "USB audio: channels set by the computer", M, 462, parent="USB_AUDIO",
      default=0, experimental=True, tested="host tests; on one FM-1 (2026-12-26): 100 s played and recorded with a routing held, the lease, the setting back",
      desc="A program on the computer can set which of the tracks, the drum lanes, the drum bus and the FX returns go to "
-          "which of the 4 channels (editor command 113). It never changes SYSTEM > USB AUDIO's own setting, which is back "
+          "which of the channels (editor command 113). It never changes SYSTEM > USB AUDIO's own setting, which is back "
           "when the program closes; its lines show PC meanwhile. Needs BACKUP or live editing.")
 _add("UART", "FELUCCA_UART", "TRS MIDI IN", M, 48,
      desc="MIDI input on the TRS jack (notes and clock from a keyboard or sequencer). About 0.6 KB of flash; off: "

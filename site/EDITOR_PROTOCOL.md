@@ -657,27 +657,29 @@ writes them as the recorder does (`ios/OptimistMirror/Sources/Clip/Clip.swift`).
 
 ## USB audio routing (113 UAMX; INFO tag 67 `opti_uamx_1`)
 
-`ed_uamx.c` (`USB_AUDIO_PC`). A program on the computer sets which of the FM-1's sources go to which of the 4 capture channels, for as long as it
+`ed_uamx.c` (`USB_AUDIO_PC`). A program on the computer sets which of the FM-1's sources go to which of the capture channels (4; 8 with `USB_AUDIO_8`), for as long as it
 keeps asking: a lease. Nothing is stored; when the lease ends or is released, SYSTEM > USB AUDIO's own setting is back (its lines show PC meanwhile).
-Allowed while playing; a change is not crossfaded.
+Allowed while playing; a change crossfades over 256 samples with 8 channels, not with 4.
 
 | op | Request args | Reply |
 | --- | --- | --- |
-| 0 GET | | `0, 0, version (1), channels (4), bits (24), flags, lease left, pad, channels x clips (3 x 7 bits, low first), n, n x (kind, mask 0..6, mask 7)` |
+| 0 GET | | `0, 0, version (1), channels (4 or 8), bits (24 or 16), flags, lease left, pad, channels x clips (3 x 7 bits, low first), n, n x (kind, mask 0..6, mask 7)` |
 | 1 SET | lease, n, n x (mask 0..6, mask 7) | `1, rc, flags` |
 | 2 KEEP | lease | `2, rc, flags` |
 | 3 RELEASE | | `3, rc, flags` |
 
 - `lease`: x 100 ms, 1..127 (KEEP every 2 s with 50 is enough). `rc`: 0 done, 1 the computer does not hold the routing (KEEP or RELEASE after its lease ended: SET again).
 - `flags`: bit 0 the sequencer plays, bit 1 the computer is recording, bit 2 the computer holds the routing.
-- The sources, in this order (later ones come at the end): MASTER, T1, T2, T3, DRUMS, DRUM BUS, DR1..DR10, RET A, RET B, RET C. `kind`: 1 stereo (MASTER, DRUM BUS, RET A B C), 0 mono.
+- The sources, in this order (later ones come at the end): MASTER, T1, T2, T3, DRUMS, DRUM BUS, DR1..DR10, RET A, RET B, RET C. `kind`: 1 stereo (MASTER, DRUM BUS, RET A B C; with 8 channels all but DRUMS), 0 mono.
   A SET carries the whole routing; sources it leaves out go nowhere.
-- A `mask`: bit 0 = channel 1. A stereo source on both channels of a pair (1+2, 3+4) is left and right, on one of them (L + R) / 2; a mono source is the same on each.
-  Sources on one channel add up and can clip: while the computer holds the routing every channel is `pad` dB lower (12: exactly a quarter, two of the 24 bits, nothing lost; 0: an older build,
+- A `mask`: bit 0 = channel 1. A stereo source on both channels of a pair (1+2, 3+4, 5+6, 7+8) is left and right, on one of them (L + R) / 2; a mono source is the same on each.
+  With 8 channels a track and a lane are stereo on a pair, after their pan, and their mono signal before it on one channel. The 8 channels
+  run on the FM-1's own clock (about 44,118 Hz, an asynchronous endpoint), not resampled: the program follows their rate.
+  Sources on one channel add up and can clip: while the computer holds the routing every channel is `pad` dB lower (12: exactly a quarter; two of the 24 bits, nothing lost, or of the 16 with 8 channels; 0: an older build,
   nothing is lowered): add it back. `clips`: a channel's clipped samples while the computer held the routing, wrapping: take differences.
 - While the routing is held, a clock on USB MIDI is followed before any other source, whatever SYNC says (chosen while stopped, or by its START, also when the FM-1 already plays: it starts from the top, the first hit about 11 ms late; its STOP always stops); without one the FM-1 follows
   what SYNC says. SYNC is not changed.
-- A bad op, lease, `n` or mask (a channel above 4) gets no reply.
+- A bad op, lease, `n` or mask (a channel there is not) gets no reply.
 
 ## Wi-Fi (112 WIFI; INFO tag 67 `opti_wifi_1`)
 

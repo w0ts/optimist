@@ -6,7 +6,38 @@
  * (ua_ident, the lane taps, the returns'); the lines over USB AUDIO's pages, one section. Screen opt-usbaudio.ppm. */
 static void uasel_tests(void)
 {
-#if FELUCCA_USB_AUDIO
+#if FELUCCA_USB_AUDIO && FELUCCA_USB_AUDIO_8                /* (USB_AUDIO_8: the pairs, and the lines while the computer holds the routing) */
+    uint32_t t1, k;
+#if FELUCCA_USB_AUDIO_PC
+    uint8_t m[UAS_N] = {0};
+#endif
+    cell_t c;
+    reset_ui();
+    ua_route_default();
+    t1 = line_named(SCR_SYSTEM, "T1");
+    SCR->cell(t1, gl_kn(SCR_SYSTEM, t1), &c);
+    check(!strcmp(c.val, "1+2"), "SYSTEM USB AUDIO, 8 channels: T1 on 1+2 by default");
+    for (k = 0; k < 40u; k++)
+        turn(LINE_KNOB(t1), 1);
+    SCR->cell(t1, gl_kn(SCR_SYSTEM, t1), &c);
+    check(ua_dst[UAS_T1] == UAD_78 && !strcmp(c.val, "7+8"), "SYSTEM USB AUDIO, 8 channels: the knob stops at 7+8");
+#if FELUCCA_USB_AUDIO_PC
+    m[UAS_T1] = 1;
+    check(ua_host_set(m, 5000u, fm1_ms), "SYSTEM USB AUDIO, 8 channels: the computer takes the routing");
+    SCR->cell(t1, gl_kn(SCR_SYSTEM, t1), &c);
+    check(!strcmp(c.val, "PC"), "SYSTEM USB AUDIO, 8 channels: .. and the line says so");
+    turn(LINE_KNOB(t1), -1);
+    tap(B_SAVE);
+    check(ua_dst[UAS_T1] == UAD_78, "SYSTEM USB AUDIO, 8 channels: .. the knob and YES leave the setting alone meanwhile");
+    (void)ua_host_set(0, 0, fm1_ms);
+    SCR->cell(t1, gl_kn(SCR_SYSTEM, t1), &c);
+    check(!strcmp(c.val, "7+8"), "SYSTEM USB AUDIO, 8 channels: let go, the setting is back");
+#endif
+    turn(LINE_KNOB(t1), OP_RESET);
+    check(ua_dst[UAS_T1] == UAD_12, "SYSTEM USB AUDIO, 8 channels: the factory value");
+    ua_route_default();
+    reset_ui();
+#elif FELUCCA_USB_AUDIO
     static const char *const SRC[6] = {"MASTER", "T1", "T2", "T3", "DRUMS", "DRUM BUS"};
     static const char *const DEF[6] = {"NONE", "1", "2", "3", "4", "NONE"};
     uint32_t w[6], k, ok = 1;

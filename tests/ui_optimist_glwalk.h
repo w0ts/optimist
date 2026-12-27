@@ -151,7 +151,12 @@ static int glw_walk_line(uint32_t scr, uint32_t i)
 static const struct { const char *label, *val; } GLW_FACTORY[] = {
     {"MODE", "FREE"}, {"NUDGE", "0"}, {"LENGTH", "1"}, {"START", "NOTE"}, {"CLK OUT", "OFF"}, {"LINK", "ON+S/S"},
     {"KNOB COLORS", "ON"}, {"HPHN BASS", "OFF"}, {"DEBUG STATS", "OFF"}, {"METERS", "CPUS"}, {"HOLD", "350"},
-    {"MASTER", "NONE"}, {"T1", "1"}, {"T2", "2"}, {"T3", "3"}, {"DRUMS", "4"}, {"DRUM BUS", "NONE"}, {"DR1", "NONE"},
+#if FELUCCA_USB_AUDIO && FELUCCA_USB_AUDIO_8
+    {"T1", "1+2"}, {"T2", "3+4"}, {"T3", "5+6"}, {"DRUMS", "NONE"}, {"DRUM BUS", "7+8"},   /* (USB_AUDIO_8: stereo pairs) */
+#else
+    {"T1", "1"}, {"T2", "2"}, {"T3", "3"}, {"DRUMS", "4"}, {"DRUM BUS", "NONE"},
+#endif
+    {"MASTER", "NONE"}, {"DR1", "NONE"},
     {"DR2", "NONE"}, {"DR3", "NONE"}, {"DR4", "NONE"}, {"DR5", "NONE"}, {"DR6", "NONE"}, {"DR7", "NONE"}, {"DR8", "NONE"},
     {"DR9", "NONE"}, {"DR10", "NONE"}, {"RET A", "NONE"}, {"RET B", "NONE"},
     {"RET C", "NONE"}, {"USB ETH", "OFF"}};             /* (SYSTEM > USB AUDIO: the routing before the setting; USB ETH: off) */

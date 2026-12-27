@@ -4,8 +4,10 @@
  * USB poll or its interrupt. The default routing (T1 T2 T3 DRUMS on 1 2 3 4) is no work at all: the stems go out as they
  * always did (the emulator's USB audio test taps them at ua_audio's entry). Included by usb.c after usb_audio_stream.c.
  * tests/usb_audio_route_test.c. */
-_Static_assert(UA_ROUTE_N == UA_CAP_CHANNELS, "a capture channel a bit of a destination");
+_Static_assert(FELUCCA_USB_AUDIO_8 || UA_ROUTE_N == UA_CAP_CHANNELS, "a capture channel a bit of a destination");
+#if !FELUCCA_USB_AUDIO_8
 static int32_t ua_routed[CTL * UA_CAP_CHANNELS];
+#endif
 
 /* the names (SYSTEM > USB AUDIO's lines: the source the name, its channels the value; at most 13 characters) */
 _Static_assert(DRUM_LANES <= 16, "a name for each drum lane");
@@ -19,7 +21,11 @@ static const char *ua_src_name(uint32_t v)             /* (flash only: no RAM a 
 }
 static const char *ua_dst_name(uint32_t d)
 {
+#if FELUCCA_USB_AUDIO_8
+    static const char *const N[UAD_N] = {"NONE", "1", "2", "1+2", "3", "4", "3+4", "5", "6", "5+6", "7", "8", "7+8"};
+#else
     static const char *const N[UAD_N] = {"NONE", "1", "2", "1+2", "3", "4", "3+4"};
+#endif
     return N[d % UAD_N];
 }
 
@@ -27,6 +33,51 @@ static const char *ua_dst_name(uint32_t d)
  * sides give a Q15 sum: it never clips */
 AINL int32_t ua_sum(int32_t l, int32_t r) { return (l + r) >> 1; }
 
+/* .. while the computer holds the routing: each channel's samples over full scale counted */
+AINL void ua_count_clips(uint32_t n)
+{
+#if FELUCCA_USB_AUDIO_PC
+    uint32_t c;
+    if (ua_host_on)
+        for (c = 0; c < UA_ROUTE_N * n; c++)
+            ua_clips[c % UA_ROUTE_N] += (uint32_t)(ua_routed[c] + UA_CAP_FULL) > 2u * UA_CAP_FULL - 1u;
+#else
+    (void)n;
+#endif
+}
+
+#if FELUCCA_USB_AUDIO_8
+/* the eight channels' frames of this mix block (ua_mx.h): the lanes are in ua_routed (they added while they rendered),
+ * every other source on a channel after the mix. Q17, not clipped. In the audio interrupt, after mix_block */
+static __attribute__((noinline)) const int32_t *ua_route(const int32_t *out, uint32_t n)
+{
+    uint32_t s, k;
+    (void)out;
+    for (s = 0; s < UAS_N; s++) {
+        ua_src_t x = {0, 0, 0, 1u, NTRK};
+        if (!(ua_mx_new[s] | ua_mx_old[s]) || (s >= UAS_DR1 && s < UAS_RA))
+            continue;
+        if (s == UAS_MAIN) {
+            x.l = ua_mst, x.r = ua_mst + 1, x.ss = 2u;
+        } else if (s == UAS_DBUS) {
+            x.l = ua_dbus[0], x.r = ua_dbus[1];
+        } else if (s == UAS_DRUMS) {
+            x.l = track_capture + TRK_DRUM, x.ss = NTRK;
+        } else if (s >= UAS_RA) {
+            k = ua_ret_ln[s - UAS_RA];
+            if (k > 2u)
+                continue;                               /* (an empty return: silence) */
+            x.l = ua_ret[k][0], x.r = ua_ret[k][1];
+        } else {
+            k = s - UAS_T1;
+            x.l = ua_trk[k][0], x.r = ua_trk[k][1], x.m = track_capture + k;
+        }
+        ua_mx_src(s, &x, 0u, n);
+    }
+    ua_count_clips(n);
+    return ua_routed;
+}
+#else
 /* n samples added into o (stride os): a, b a source's sides with their strides; how: 1 a, 2 the sum (L + R) / 2 */
 static void ua_add(int32_t *o, uint32_t os, const int32_t *a, uint32_t sa, const int32_t *b, uint32_t sb, uint32_t how,
                    uint32_t n)
@@ -103,20 +154,19 @@ static __attribute__((noinline)) const int32_t *ua_route(const int32_t *out, uin
         return track_capture;
     for (c = 0; c < UA_CAP_CHANNELS; c++)
         ua_route_ch(c, ua_routed + c, UA_CAP_CHANNELS, n);
-#if FELUCCA_USB_AUDIO_PC
-    if (ua_host_on)
-        for (c = 0; c < UA_CAP_CHANNELS * n; c++)
-            ua_clips[c % UA_CAP_CHANNELS] += (uint32_t)(ua_routed[c] + UA_CAP_FULL) > 2u * UA_CAP_FULL - 1u;
-#endif
+    ua_count_clips(n);
     return ua_routed;
 }
+#endif
 
 #ifdef UA_CAP_24
 /* a sample of ua_route's frames as the 24 bits the computer gets. While the computer holds the routing, UA_PAD_DB lower (the
  * User, 2026-12-27: sources added up on a channel clipped): the 16-bit value two places down in the 24, no bit of it lost */
 AINL int32_t ua_cap24(int32_t v)
 {
-#if FELUCCA_USB_AUDIO_PC
+#if FELUCCA_USB_AUDIO_8                                 /* (ua_mx.h: full scale is 131072 always, the pad in it) */
+    return clamp(v, -131072, 131071) * 64;
+#elif FELUCCA_USB_AUDIO_PC
     if (ua_host_on)
         return clamp(v, -(int32_t)UA_CAP_FULL, (int32_t)UA_CAP_FULL - 1) * 64;
 #endif

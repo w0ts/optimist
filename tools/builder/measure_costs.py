@@ -160,6 +160,7 @@ WITH = {("REV_ROOM", 0): {"REV_PLATE": 1},
 WITH[("WIFI_LINK", 1)] = {"BLE": 1, "USB_CONSOLE": 1}
 WITH[("WIFI_AP", 1)] = {"BLE": 1, "USB_CONSOLE": 1}   # (and its parent WIFI_LINK, whose delta is taken off too)
 WITH[("USB_NET", 1)] = {"BLE": 1, "USB_CONSOLE": 1}   # (the USB network: under WIFI_LINK too; the classic refuses it itself)
+WITH[("USB_AUDIO_8", 1)] = {"USB_AUDIO": 1}
 WITH[("USB_AUDIO_PC", 1)] = {"USB_AUDIO": 1}
 WITH[("PROJECT_PC", 1)] = {"PATTERNS": 1}
 WITH[("WIFI_REMOTE", 1)] = {"BLE": 1, "USB_CONSOLE": 1}   # (the editor's SysEx over the Wi-Fi: under WIFI_LINK, so beside BLE and the console as it is)

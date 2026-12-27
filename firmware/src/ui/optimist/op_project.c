@@ -1759,11 +1759,11 @@ static int sys_factory(uint32_t it)
 #endif
     default:
 #if FELUCCA_USB_AUDIO
-        if (si_ua(it)) {                                /* (as before the setting: T1 T2 T3 DRUMS on 1 2 3 4, the rest NONE) */
+        if (si_ua(it)) {                                /* (ua_tap.h: T1 T2 T3 DRUMS on 1 2 3 4, the rest NONE; or the pairs) */
             uint32_t s = it - SI_UAS0;
             if (UA_HOST_ON)
                 break;                                  /* (shown as PC: not the user's now) */
-            ua_dst[s] = (uint8_t)(s == UAS_T1 ? UAD_1 : s == UAS_T2 ? UAD_2 : s == UAS_T3 ? UAD_3 : s == UAS_DRUMS ? UAD_4 : UAD_NONE);
+            ua_dst[s] = ua_dst_def(s);
             ua_route_apply();
             break;
         }

@@ -223,7 +223,35 @@ static void t_record(void)
 #endif
 }
 
-#if FELUCCA_USB_AUDIO
+#if FELUCCA_USB_AUDIO && FELUCCA_USB_AUDIO_8
+/* eight channels (USB_AUDIO_8): a four-channel build's record: its untouched routing is this build's default, a chosen
+ * one stays as it was; saved under its own mark, so a four-channel build reads its default */
+static void t_ua(void)
+{
+    persist_t c;
+    memset(&c, 0, sizeof c);
+    c.ua_mark3 = PERSIST_UA_MARK3;
+    c.ua_dst[UAS_T1] = UAD_1, c.ua_dst[UAS_T2] = UAD_2, c.ua_dst[UAS_T3] = UAD_3, c.ua_dst[UAS_DRUMS] = UAD_4;
+    persist_ua_load(&c);
+    check("USB AUDIO 8: four channels' default routing read: this build's (T1 1+2, T2 3+4, T3 5+6, DRUM BUS 7+8)",
+          ua_dst[UAS_T1] == UAD_12 && ua_dst[UAS_T2] == UAD_34 && ua_dst[UAS_T3] == UAD_56 && ua_dst[UAS_DBUS] == UAD_78 && !ua_dst[UAS_DRUMS]);
+    c.ua_mark3 = 0, c.ua_mark = PERSIST_UA_MARK;                 /* (.. and one of before 2026-10-17: T1 T2 T3 DRUMS) */
+    c.ua_src[0] = 4, c.ua_src[1] = 5, c.ua_src[2] = 6, c.ua_src[3] = 7;
+    persist_ua_load(&c);
+    check("USB AUDIO 8: an older record's default routing: this build's too", ua_dst[UAS_T1] == UAD_12 && ua_dst[UAS_DBUS] == UAD_78 && !ua_dst[UAS_DRUMS]);
+    c.ua_mark = 0, c.ua_mark3 = PERSIST_UA_MARK3;
+    c.ua_dst[UAS_T2] = UAD_NONE;
+    persist_ua_load(&c);
+    check("USB AUDIO 8: a chosen four-channel routing stays", ua_dst[UAS_T1] == UAD_1 && !ua_dst[UAS_T2] && ua_dst[UAS_DRUMS] == UAD_4 && !ua_dst[UAS_DBUS]);
+    ua_dst[UAS_RA] = UAD_78, ua_dst[UAS_T1] = UAD_6;
+    persist_ua_save(&c);
+    ua_route_default();
+    persist_ua_load(&c);
+    check("USB AUDIO 8: saved under its own mark (no four-channel build's) and read back", c.ua_mark3 == PERSIST_UA_MARK8 &&
+          c.ua_mark3 != PERSIST_UA_MARK3 && !c.ua_mark && ua_dst[UAS_RA] == UAD_78 && ua_dst[UAS_T1] == UAD_6);
+    ua_route_default();
+}
+#elif FELUCCA_USB_AUDIO
 /* the USB routing (SYSTEM > USB AUDIO), appended last: an older record reads whole with the defaults, a UAR1 record's
  * -3 / -6 dB sums load as L+R (the user, 2026-10-15: one sum, (L + R) / 2) */
 static void t_ua(void)

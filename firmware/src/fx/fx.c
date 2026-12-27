@@ -2794,6 +2794,9 @@ static HOT void mix_part(track_t *t, uint32_t n MIXACC_PARAM)
         xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);   /* sends: loud chords at a high LEVEL */
 #if FELUCCA_USB_AUDIO
         int32_t *cap = track_capture + (t - trk);       /* this part's USB stem */
+#if FELUCCA_USB_AUDIO_8
+        ua_trk_tap(ik, MX(mix_l), MX(mix_r), n, 0u);    /* .. and in stereo: the sums before it adds (ua_mx.h) */
+#endif
 #endif
         for (i = 0; i < n; i++) {
             /* pre-shift: 8 loud voices; the input saturates where LEVEL would overflow (FM6 keeps Dexed's
@@ -2842,6 +2845,9 @@ static HOT void mix_part(track_t *t, uint32_t n MIXACC_PARAM)
             a2w_st[(uint32_t)(t - trk) % NPART].sd = 0;
             FAST_CALL(insx, ifx_side_mix)(a2w_st[(uint32_t)(t - trk) % NPART].side, lvl0, dl, ga, gb, MX(mix_l), MX(mix_r), n);
         }
+#endif
+#if FELUCCA_USB_AUDIO && FELUCCA_USB_AUDIO_8
+        ua_trk_tap(ik, MX(mix_l), MX(mix_r), n, 1u);    /* what it added: its pan, its sides */
 #endif
     }
 }

@@ -854,6 +854,10 @@ job; ( jobin
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal $SEC4 -o "$OUT/ui_optimist_test" tests/ui_optimist_test.c -lm
     run "Optimist UI: every screen's rows, SELECT / ALGORITHM / PRESETS / knobs, YES / NO, the confirm, undo chords, fuzz" "$OUT/ui_optimist_test" "$OUT/optimist"
 ) >"$U.out" 2>&1 & jobbg
+job; ( jobin
+    $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DFELUCCA_USB_AUDIO=1 -DFELUCCA_USB_AUDIO_8=1 -DFELUCCA_USB_AUDIO_PC=1 $SEC4 -o "$OUT/ui_optimist_ua8_test" tests/ui_optimist_test.c -lm
+    run "Optimist UI with USB_AUDIO_8: SYSTEM > USB AUDIO's pairs up to 7+8, PC while the computer holds the routing" "$OUT/ui_optimist_ua8_test"
+) >"$U.out" 2>&1 & jobbg
 # the same at the whole canvas (CANVAS_STRIP 0: 240 x 124, 120-row panels; the default is 31 rows) and at 62 and 16 rows
 job; ( jobin
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -Ifirmware/hal -DFELUCCA_CANVAS_STRIP=0 $SEC4 -o "$OUT/ui_optimist_c124_test" tests/ui_optimist_test.c -lm
@@ -1131,6 +1135,12 @@ job; ( jobin
     run "the USB clock followed first while the computer holds USB audio's routing, SYNC's own source after" "$OUT/clock_host_test"
 ) >"$U.out" 2>&1 & jobbg
 job; ( jobin
+    $CC -O2 -w -I"$HGEN" -Ifirmware/src -o "$OUT/usb_audio_matrix_test" tests/usb_audio_matrix_test.c -lm
+    run "USB audio, 8 channels (USB_AUDIO_8): the stereo pairs, the routing the computer holds (command 113), its crossfade, pad, clips and lease" "$OUT/usb_audio_matrix_test"
+    $CC -O2 -w -I"$HGEN" -Ifirmware/src $X0X_ON -DFELUCCA_USB_AUDIO=1 -DFELUCCA_USB_AUDIO_8=1 -o "$OUT/usb_audio_matrix_x0x" tests/usb_audio_matrix_test.c -lm
+    run "... with the X0X kits (a lane rendered apart from their shared sum)" "$OUT/usb_audio_matrix_x0x"
+) >"$U.out" 2>&1 & jobbg
+job; ( jobin
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -o "$OUT/usb_audio_route_test" tests/usb_audio_route_test.c -lm &&
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -DFELUCCA_DRUM_X909=1 -DFELUCCA_DRUM_X808=1 -o "$OUT/usb_audio_route_x0x" tests/usb_audio_route_test.c -lm
     run "USB AUDIO (SYSTEM): each capture channel's source (MAIN, sums, stems, drum bus, lane taps, RET A B C, OFF), the mix untouched" "$OUT/usb_audio_route_test"
@@ -1165,6 +1175,9 @@ job; ( jobin
 ) >"$U.out" 2>&1 & jobbg
 job; ( jobin
     run "skips with USB audio (the stems)" skip_same -DFELUCCA_USB_AUDIO=1
+) >"$U.out" 2>&1 & jobbg
+job; ( jobin
+    run "skips with USB audio's 8 channels" skip_same -DFELUCCA_USB_AUDIO=1 -DFELUCCA_USB_AUDIO_8=1
 ) >"$U.out" 2>&1 & jobbg
 job; ( jobin
     run "skips with the glides (GLIDE)" skip_same -DFELUCCA_GLIDE=1
@@ -1727,6 +1740,8 @@ job; ( jobin
     run "settings record extension (2026-10-29): CLK OUT USB / BLE / BOTH, LINK OFF / ON / ON+S/S, CLK IN LINK and LINK OFS read back; an older record reads BOTH, ON+S/S, CLK OFS" "$OUT/favorites_syncext_test"
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -DFELUCCA_USB_AUDIO=1 -o "$OUT/favorites_ua_test" tests/favorites_test.c -lm
     run "favorites with USB audio: the record's USB AUDIO routing last (older records: the default; UAR1's -3 / -6 dB as L+R)" "$OUT/favorites_ua_test"
+    $CC -O2 -w -I"$HGEN" -Ifirmware/src -DFELUCCA_USB_AUDIO=1 -DFELUCCA_USB_AUDIO_8=1 -o "$OUT/favorites_ua8_test" tests/favorites_test.c -lm
+    run "the settings record with USB_AUDIO_8: a four-channel routing read, its own mark" "$OUT/favorites_ua8_test"
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -DFELUCCA_BLE=1 -o "$OUT/favorites_ble_test" tests/favorites_test.c -lm
     run "favorites in a BLE build: a record from before the favorites keeps the BLE address, trims, bond and device store; older BLE lengths" "$OUT/favorites_ble_test"
 ) >"$U.out" 2>&1 & jobbg

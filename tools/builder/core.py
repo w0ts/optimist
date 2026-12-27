@@ -483,6 +483,9 @@ def validate(cfg):
     if built(cfg, "USB_NET") and CLASSIC_HOOK():
         err.append(Issue("the USB network is the release's (fm1-base's): Optimist's own firmware has none (USB_NET off, "
                          "or build the release)", ["USB_NET"]))
+    if built(cfg, "USB_AUDIO_8") and CLASSIC_HOOK():
+        err.append(Issue("USB audio's 8 channels are the release's (fm1-base's): Optimist's own firmware has 4 (USB_AUDIO_8 "
+                         "off, or build the release)", ["USB_AUDIO_8"]))
     if cfg["USB_AUDIO"]:
         warn.append(Issue("USB audio: EXPERIMENTAL, its audio quality on the FM-1 not checked yet (+12 KB pool)",
                           ["USB_AUDIO"]))

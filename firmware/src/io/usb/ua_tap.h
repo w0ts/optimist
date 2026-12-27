@@ -36,15 +36,30 @@
 enum { UAS_MAIN, UAS_T1, UAS_T2, UAS_T3, UAS_DRUMS, UAS_DBUS, UAS_DR1, UAS_RA = UAS_DR1 + DRUM_LANES, UAS_N = UAS_RA + 3 };
 /* (stored in this order: settings record "UAR3", a byte a source, the record's unused bytes 0 = NONE: RET A B C came
  * after the lanes 2026-10-29, so a record of before reads them NONE; SYSTEM > USB AUDIO shows them so, their own row) */
+#ifndef FELUCCA_USB_AUDIO_8
+#define FELUCCA_USB_AUDIO_8 0                   /* 1: eight capture channels (the builder's USB_AUDIO_8; ua_mx.h) */
+#endif
+#if FELUCCA_USB_AUDIO_8
+enum { UAD_NONE, UAD_1, UAD_2, UAD_12, UAD_3, UAD_4, UAD_34, UAD_5, UAD_6, UAD_56, UAD_7, UAD_8, UAD_78, UAD_N };   /* (the
+                                                 * first seven as with four channels: a stored setting reads the same) */
+#define UA_ROUTE_N 8u
+static const uint8_t UAD_MASK[UAD_N] = {0u, 1u, 2u, 3u, 4u, 8u, 12u, 16u, 32u, 48u, 64u, 128u, 192u};
+static uint8_t ua_dst[UAS_N] = {[UAS_T1] = UAD_12, [UAS_T2] = UAD_34, [UAS_T3] = UAD_56, [UAS_DBUS] = UAD_78};   /* the setting */
+#else
 enum { UAD_NONE, UAD_1, UAD_2, UAD_12, UAD_3, UAD_4, UAD_34, UAD_N };   /* a source's channels */
 #define UA_ROUTE_N 4u                           /* the capture channels (usb_audio_stream.c UA_CAP_CHANNELS) */
 static const uint8_t UAD_MASK[UAD_N] = {0u, 1u, 2u, 3u, 4u, 8u, 12u};   /* each destination's channels, a bit each */
 static uint8_t ua_dst[UAS_N] = {[UAS_T1] = UAD_1, [UAS_T2] = UAD_2, [UAS_T3] = UAD_3, [UAS_DRUMS] = UAD_4};   /* the setting */
 static uint8_t ua_ident = 1;                    /* ua_dst is the default: the stems go out as they are (no routing) */
+#endif
 static uint8_t ua_dbus_on;                      /* the drum bus is routed */
+#if !FELUCCA_USB_AUDIO_8
 static uint8_t ua_lane_ch;                      /* the channels some lane goes to */
+#endif
 static uint16_t dlt_mask;                       /* the lanes routed (main loop: ua_route_apply) */
+#if !FELUCCA_USB_AUDIO_8
 static uint8_t dlt_chm[DRUM_LANES];             /* each lane's channels, a bit each (UAD_MASK) */
+#endif
 #ifndef FELUCCA_USB_AUDIO_PC
 #define FELUCCA_USB_AUDIO_PC 0                  /* (the builder's USB_AUDIO_PC) */
 #endif
@@ -58,8 +73,8 @@ static uint32_t ua_clips[UA_ROUTE_N];           /* .. each channel's clipped sam
 #define UA_HOST_ON ua_host_on
 /* every channel's level while the computer holds the routing: UA_PAD_DB lower where the capture is 24 bits (fm1-base's
  * opt_core.c: UA_CAP_24, usb_audio_route.c ua_cap24), told by GET so that the program can add it back; UA_CAP_FULL: the
- * value that clips then */
-#ifdef UA_CAP_24
+ * value that clips then. Eight channels: 16 bits each, the lowered value's two lowest bits are lost there */
+#if defined(UA_CAP_24) || FELUCCA_USB_AUDIO_8
 #define UA_PAD_DB 12u                           /* (two bits: 12.04 dB) */
 #define UA_CAP_FULL 131072u
 #else
@@ -74,7 +89,9 @@ static uint32_t ua_clips[UA_ROUTE_N];           /* .. each channel's clipped sam
 /* this block's (fx.c capture_clear, at the block's start): the taps above while the host takes the capture, else 0 */
 static uint16_t dlt_live;
 static uint8_t ua_dbus_live;
+#if !FELUCCA_USB_AUDIO_8
 static int32_t dlt_buf[UA_ROUTE_N][CTL];        /* the routed lanes, summed per channel, this block */
+#endif
 static int32_t ua_dbus[2][CTL];                 /* the drum bus, this block (dbus_run) */
 static uint8_t ua_ret_on;                       /* the returns routed: bit k = RET A B C (main loop: ua_route_apply) */
 static uint8_t ua_ret_live;                     /* this block: the send lines tapped, bit j = line j (CHO DLY REV) */
@@ -107,6 +124,7 @@ AINL void ua_ret_block(uint32_t on, const uint8_t *ln, uint32_t lnl, uint32_t n)
     ua_ret_live = (uint8_t)live;
 }
 
+#if !FELUCCA_USB_AUDIO_8
 /* lane ln's samples i0..i1 of b (its voice's, drum_sends.c dsend_buf) added to its channels, when it is routed */
 AINL void dlt_add(uint32_t ln, const int32_t *b, uint32_t i0, uint32_t i1)
 {
@@ -132,6 +150,7 @@ AINL void dlt_block(uint32_t on, uint32_t n)
             for (i = 0; i < n; i++)
                 dlt_buf[s][i] = 0;
 }
+#endif
 /* the drum bus after its inserts (fx.c dbus_run's end; the drums alone on mix_l / mix_r then) */
 AINL void ua_dbus_tap(const int32_t *l, const int32_t *r, uint32_t n)
 {
@@ -143,15 +162,26 @@ AINL void ua_dbus_tap(const int32_t *l, const int32_t *r, uint32_t n)
         ua_dbus[1][i] = r[i];
     }
 }
+/* the factory setting of source s: the tracks and the drums on a channel each; with eight, in stereo on a pair each */
+static uint8_t ua_dst_def(uint32_t s)
+{
+#if FELUCCA_USB_AUDIO_8
+    return s == UAS_T1 ? UAD_12 : s == UAS_T2 ? UAD_34 : s == UAS_T3 ? UAD_56 : s == UAS_DBUS ? UAD_78 : UAD_NONE;
+#else
+    return s == UAS_T1 ? UAD_1 : s == UAS_T2 ? UAD_2 : s == UAS_T3 ? UAD_3 : s == UAS_DRUMS ? UAD_4 : UAD_NONE;
+#endif
+}
+#if FELUCCA_USB_AUDIO_8
+#include "ua_mx.h"                              /* (its own taps, ua_route_apply) */
+#else
 /* ua_dst set (the setting changed, or loaded): the taps it needs (main loop; the audio interrupt reads them) */
 static void ua_route_apply(void)
 {
-    static const uint8_t DEF[UAS_N] = {[UAS_T1] = UAD_1, [UAS_T2] = UAD_2, [UAS_T3] = UAD_3, [UAS_DRUMS] = UAD_4};
     uint32_t s, m = 0, ch = 0, id = 1;
     for (s = 0; s < UAS_N; s++) {
         if (ua_dst[s] >= UAD_N)
-            ua_dst[s] = DEF[s];
-        id &= UA_MASK(s) == UAD_MASK[DEF[s]];
+            ua_dst[s] = ua_dst_def(s);
+        id &= UA_MASK(s) == UAD_MASK[ua_dst_def(s)];
         if (s >= UAS_DR1 && s < UAS_RA) {
             uint32_t l = s - UAS_DR1;
             dlt_chm[l] = UA_MASK(s);
@@ -166,12 +196,12 @@ static void ua_route_apply(void)
     dlt_mask = (uint16_t)m;
     ua_ident = (uint8_t)id;
 }
+#endif
 static void ua_route_default(void)
 {
     uint32_t s;
     for (s = 0; s < UAS_N; s++)
-        ua_dst[s] = UAD_NONE;
-    ua_dst[UAS_T1] = UAD_1, ua_dst[UAS_T2] = UAD_2, ua_dst[UAS_T3] = UAD_3, ua_dst[UAS_DRUMS] = UAD_4;
+        ua_dst[s] = ua_dst_def(s);
     ua_route_apply();
 }
 #if FELUCCA_USB_AUDIO_PC

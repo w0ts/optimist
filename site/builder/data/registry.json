@@ -4372,6 +4372,7 @@
      "url": "https://github.com/keremimo/melodee"
     },
     "children": [
+     "USB_AUDIO_8",
      "USB_AUDIO_PC"
     ],
     "hidden": false,
@@ -4381,6 +4382,35 @@
     "provenance_line": "Melodee (keremimo/melodee) by Kerem Kilic (GPL-3.0-only)"
    },
    {
+    "key": "USB_AUDIO_8",
+    "flag": "FELUCCA_USB_AUDIO_8",
+    "label": "USB audio: 8 channels",
+    "group": "Connectivity",
+    "bit": 464,
+    "default": 0,
+    "parent": "USB_AUDIO",
+    "desc": "The FM-1 records on the computer as 8 channels (4 stereo pairs, 16 bits) instead of 4 (24 bits): by default T1, T2, T3 and the drum bus, each in stereo, after its pan. They run on the FM-1's own clock (the 4 channels are resampled to the computer's): the program that records follows it. The release only.",
+    "experimental": true,
+    "notice": "",
+    "off_warning": "",
+    "env": "",
+    "target_only": true,
+    "symbols": [],
+    "no_image": false,
+    "fixed": false,
+    "head": false,
+    "choices": [],
+    "dim_choice": {},
+    "not_built": {},
+    "provenance": null,
+    "children": [],
+    "hidden": false,
+    "shown_under": null,
+    "dim_when": null,
+    "tested": "host tests; on one FM-1 (2026-12-27): 60 s recorded with chords on three tracks, no gap, CPU 72 %; on another, with the SD card, USB MIDI went silent until a power-off, cause not found yet",
+    "provenance_line": ""
+   },
+   {
     "key": "USB_AUDIO_PC",
     "flag": "FELUCCA_USB_AUDIO_PC",
     "label": "USB audio: channels set by the computer",
@@ -4388,7 +4418,7 @@
     "bit": 462,
     "default": 0,
     "parent": "USB_AUDIO",
-    "desc": "A program on the computer can set which of the tracks, the drum lanes, the drum bus and the FX returns go to which of the 4 channels (editor command 113). It never changes SYSTEM > USB AUDIO's own setting, which is back when the program closes; its lines show PC meanwhile. Needs BACKUP or live editing.",
+    "desc": "A program on the computer can set which of the tracks, the drum lanes, the drum bus and the FX returns go to which of the channels (editor command 113). It never changes SYSTEM > USB AUDIO's own setting, which is back when the program closes; its lines show PC meanwhile. Needs BACKUP or live editing.",
     "experimental": true,
     "notice": "",
     "off_warning": "",

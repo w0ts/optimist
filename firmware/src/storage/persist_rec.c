@@ -39,7 +39,7 @@ typedef struct {
                                                     * before it reads whole, with none (persist_upgrade) */
 #endif
 #if FELUCCA_USB_AUDIO
-    uint8_t ua_src[UA_ROUTE_N];                    /* appended (io/usb/ua_tap.h): the USB capture channels' sources, until
+    uint8_t ua_src[4];                             /* appended (io/usb/ua_tap.h): the USB capture channels' sources, until
                                                     * 2026-10-17 (UAR2, UAR1: read, converted; written 0) */
     uint32_t ua_mark;                              /* PERSIST_UA_MARK: they are set (else, or another build's layout: the
                                                     * defaults, T1 T2 T3 DRUMS) */
@@ -61,6 +61,8 @@ typedef struct {
 } persist_v3_t;                                    /* ("PER3": the layout of before 2026-10-20, its fields by the build's
                                                     * switches; read once and turned into persist_t, below) */
 #define PERSIST_UA_MARK3 0x33524155u               /* "UAR3": each source's channels (ua_tap.h ua_dst) */
+#define PERSIST_UA_MARK8 0x38524155u               /* "UAR8": the same with eight channels (FELUCCA_USB_AUDIO_8: a build with
+                                                    * four reads none of it: its defaults) */
 #define PERSIST_UA_MARK 0x32524155u                /* "UAR2": each channel's source, the list without -3 / -6 dB */
 #define PERSIST_UA_MARK1 0x31524155u               /* "UAR1": the list with them (feat/usb-out-routing 1074f2ee) */
 #define PERSIST_NO_VIEW ((int)__builtin_offsetof(persist_v3_t, view))   /* the record's length before view */
@@ -220,7 +222,7 @@ _Static_assert(BLE_RF_COPY_SIZE == PERSIST4_BLE_RF && BLE_BOND_SIZE == PERSIST4_
 _Static_assert(sizeof(fav_t) == PERSIST4_FAV, "the record's favorites: their size");
 #endif
 #if FELUCCA_USB_AUDIO
-_Static_assert(UA_ROUTE_N == PERSIST4_UA_ROUTE, "the record's USB capture sources: their count");
+_Static_assert(UA_ROUTE_N >= PERSIST4_UA_ROUTE, "the record's USB capture sources: their count");
 #endif
 
 /* a "PER3" record read (persist_upgrade's, accepted) -> ours: the fields this build had then, at their new places */
@@ -298,7 +300,7 @@ static void persist_ua_old(const persist_t *p)
                                    UAS_DBUS, UAS_DBUS, UAS_DBUS};
     uint8_t m[UAS_N] = {0};
     uint32_t c, s, d, nv = p->ua_mark == PERSIST_UA_MARK1 ? 13u : 11u;
-    for (c = 0; c < UA_ROUTE_N; c++) {
+    for (c = 0; c < PERSIST4_UA_ROUTE; c++) {
         uint32_t v = p->ua_src[c];
         s = v < nv ? (nv == 13u ? V1[v] : V2[v]) : v - nv < DRUM_LANES ? UAS_DR1 + (v - nv) : 0xFFu;
         if (s < UAS_N)
@@ -316,6 +318,14 @@ static void persist_ua_load(const persist_t *p)
 {
     uint32_t s;
     ua_route_default();
+#if FELUCCA_USB_AUDIO_8
+    if (p->ua_mark3 == PERSIST_UA_MARK8) {
+        for (s = 0; s < UAS_N; s++)
+            ua_dst[s] = p->ua_dst[s];
+        ua_route_apply();
+        return;
+    }
+#endif
     if (p->ua_mark3 == PERSIST_UA_MARK3) {
         for (s = 0; s < UAS_N; s++)
             ua_dst[s] = p->ua_dst[s];                   /* (out of range: ua_route_apply gives the default) */
@@ -324,6 +334,14 @@ static void persist_ua_load(const persist_t *p)
     } else {
         return;
     }
+#if FELUCCA_USB_AUDIO_8                                 /* (a four-channel build's untouched routing: this one's default) */
+    for (s = 0; s < UAS_N && ua_dst[s] == (s == UAS_T1 ? UAD_1 : s == UAS_T2 ? UAD_2 : s == UAS_T3 ? UAD_3 : s == UAS_DRUMS ? UAD_4 : UAD_NONE); s++)
+        ;
+    if (s == UAS_N) {
+        ua_route_default();
+        return;
+    }
+#endif
     ua_route_apply();
 }
 static void persist_ua_save(persist_t *p)
@@ -332,6 +350,6 @@ static void persist_ua_save(persist_t *p)
     p->ua_mark = 0;                                     /* (an older build reads none: its defaults) */
     memset(p->ua_dst, 0, sizeof p->ua_dst);
     memcpy(p->ua_dst, ua_dst, sizeof ua_dst);
-    p->ua_mark3 = PERSIST_UA_MARK3;
+    p->ua_mark3 = FELUCCA_USB_AUDIO_8 ? PERSIST_UA_MARK8 : PERSIST_UA_MARK3;
 }
 #endif

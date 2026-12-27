@@ -32,13 +32,13 @@ static int ed_uamx(uint32_t cmd, const uint8_t *a, uint32_t na)
         if (ua_host_on)
             left = (ua_host_ms - (fm1_ms - ua_host_t0) + 99u) / 100u;
         ed_b4(0, 0, ED_UAMX_VERSION, UA_ROUTE_N);
-        ed_b4(24, ed_uamx_flags(), left, UA_PAD_DB);
+        ed_b4(UA_ROUTE_N == 8u ? 16 : 24, ed_uamx_flags(), left, UA_PAD_DB);
         for (s = 0; s < UA_ROUTE_N; s++)
             ed_b32(ua_clips[s] & 0x1FFFFFu, 3);
         ed_b(UAS_N);
         for (s = 0; s < UAS_N; s++) {
             uint32_t k = UA_MASK(s);
-            ed_b3(s == UAS_MAIN || s == UAS_DBUS || s >= UAS_RA, k & 127u, k >> 7);
+            ed_b3(UA_ROUTE_N == 8u ? s != UAS_DRUMS : s == UAS_MAIN || s == UAS_DBUS || s >= UAS_RA, k & 127u, k >> 7);
         }
         return 1;
     }
@@ -46,9 +46,10 @@ static int ed_uamx(uint32_t cmd, const uint8_t *a, uint32_t na)
         if (na < 3u || a[2] > UAS_N || na < 3u + 2u * a[2])
             return 0;
         for (s = 0; s < a[2]; s++) {
-            if (a[4u + 2u * s] || a[3u + 2u * s] >> UA_ROUTE_N)
+            uint32_t k = a[3u + 2u * s] | (uint32_t)a[4u + 2u * s] << 7;
+            if (k >> UA_ROUTE_N)
                 return 0;                                 /* (a channel there is not) */
-            m[s] = a[3u + 2u * s];
+            m[s] = (uint8_t)k;
         }
         (void)ua_host_set(m, a[1] * 100u, fm1_ms);
     } else {

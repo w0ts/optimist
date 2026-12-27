@@ -584,6 +584,14 @@ static HOT int drums_pre(int32_t mono)
     if (!FAR(dgl_block)(dblk.lvl, gl, gr))
         return 0;
     dblk.gl = dgl.pl, dblk.gr = dgl.pr;
+#if FELUCCA_USB_AUDIO && FELUCCA_USB_AUDIO_8
+    for (uint32_t l = 0; l < DRUM_LANES; l++)       /* (each lane's pan, for its stereo USB tap: ua_mx.h) */
+        if (dlt_live >> l & 1u) {
+            int32_t z0 = 0, z1 = 0;
+            ua_lane_g[l][0] = dblk.gl, ua_lane_g[l][1] = dblk.gr;
+            dlm_gains(l, &ua_lane_g[l][0], &z0, &ua_lane_g[l][1], &z1);
+        }
+#endif
     dblk.ga = mulq15(dgl.lv0, 32767 - drums.a0), dblk.gb = mulq15(dgl.lv, 32767 - drums.a1);   /* level x mute, over the block */
     return 1;
 }
