@@ -1209,8 +1209,8 @@ _add("LIVE_SAVE", "FELUCCA_LIVE_SAVE", "save while playing (flash writes in shor
           "ms. If the flash part ever holds an erase in one window (no suspend: the audio silenced in it), saves wait "
           "for the stop again until the next start. The working project's autosave also goes on while playing or while "
           "a voice sounds (not while recording, not in a song), once the work has settled 10 s, at most once a minute. "
-          "Snapshots, backup restores, sample uploads and the web editor's writes still wait for the stop. About 270 B "
-          "of flash, 1 byte of RAM.",
+          "Snapshots, backup restores, sample uploads and the web editor's writes still wait for the stop. About 2.3 KB "
+          "of flash, 2 KB of RAM.",
      off_warning="saves refused (STOP BEFORE SAVE) or held until the transport stops, as before")
 # ---- Memory management (the user, 2026-10-28; three choices 2026-10-31): the first group. The real items are LAYOUT
 # (the flash step, FELUCCA_LAYOUT) and SDCARD, both hidden; the menu and the web builder show three fronts instead (the
