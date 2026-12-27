@@ -20,7 +20,13 @@
 #define OPJ_LIVE 0xFFu
 #define OPJ_VER 1u
 enum { OPJ_NG = 7 };                                  /* the work's records */
-static const uint8_t OPJ_G[OPJ_NG] = {SEC_ID_STATE, SEC_ID_PSTATE, SX_ID_STATE, FXR_ID_STATE, DLR_ID_STATE, SEC_ID_SONG, SEC_ID_SBARS};
+/* the extras' ids (stepx_log.c, built with the automation store only): without it a record another build left in the log
+ * is not in the stream (nothing here would load it: bk_pj_put) */
+enum { OPJ_SX_AUTO = 104, OPJ_SX_STATE = 139 };
+#if FELUCCA_AUTO
+_Static_assert(OPJ_SX_AUTO == SX_ID_AUTO && OPJ_SX_STATE == SX_ID_STATE, "the extras' log ids");
+#endif
+static const uint8_t OPJ_G[OPJ_NG] = {SEC_ID_STATE, SEC_ID_PSTATE, OPJ_SX_STATE, FXR_ID_STATE, DLR_ID_STATE, SEC_ID_SONG, SEC_ID_SBARS};
 static uint16_t opj_gl[OPJ_NG];                       /* their lengths, as encoded last (opj_len) */
 
 /* the log's records that go as they are: id's bytes in the stream, 0 none; live: its live pattern */
@@ -29,7 +35,7 @@ static uint32_t opj_rec(uint32_t id, int live)
     uint32_t i;
     if (live)
         return SLG_LV_ID(id) && slg_live_ok(id) && slg.alen[SLG_LVX(id)] > 4u ? slg.alen[SLG_LVX(id)] - 4u : 0u;
-    if (SLG_DEV(id) || id == SX_ID_AUTO || id == FXR_ID_AUTO || id == DLR_ID_AUTO || !slg_has(id))
+    if (SLG_DEV(id) || id == OPJ_SX_AUTO || id == FXR_ID_AUTO || id == DLR_ID_AUTO || !slg_has(id))
         return 0;
     for (i = 0; i < OPJ_NG; i++)
         if (OPJ_G[i] == id)

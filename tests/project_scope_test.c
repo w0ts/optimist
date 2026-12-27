@@ -162,7 +162,8 @@ static void snapshot_to(psnap_t *s)
         s->l[i] = n > 0 ? (uint32_t)n : 0u;
     }
 }
-static int is_state_id(uint32_t i) { return i == SEC_ID_STATE || i == SEC_ID_PSTATE || i >= SX_ID_STATE; }
+/* (139 on: the state's extras, FX and drum LFO records; 139 is SX_ID_STATE, built with the automation store only) */
+static int is_state_id(uint32_t i) { return i == SEC_ID_STATE || i == SEC_ID_PSTATE || i >= 139u; }
 /* the open project's records as s's (the device-wide ones aside; nostate: its state's and sources' too) */
 static int as_snap(const psnap_t *s, int nostate)
 {

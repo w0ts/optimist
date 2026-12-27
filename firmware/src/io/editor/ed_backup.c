@@ -542,7 +542,7 @@ static uint32_t bk_pj_put(uint32_t id, uint32_t n)
         return 2;
     return slg_put(id, BK_BUF, n, 1) ? 7u : 0u;
 }
-#if FELUCCA_PROJ_PC
+#if FELUCCA_PROJ_PC && FELUCCA_ED_COMPANION
 static uint32_t opj_record(uint32_t id, uint32_t n);   /* ed_openprj.c */
 #define bk_pj_record(id, n) (bk_ps.opj ? opj_record(id, n) : bk_pj_put(id, n))
 #else

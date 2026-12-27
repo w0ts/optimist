@@ -1300,6 +1300,8 @@ job; ( jobin   # the flash layouts (docs/SD-MODE-DESIGN.md): the numbers agree; 
         $CC -O1 -g -fsanitize=address,undefined -w -I"$HGEN" -Ifirmware/src -DFELUCCA_SL24_XSTEP=1 $OL -DOPENPRJ -DFELUCCA_PROJ_PC=1 -o "$OUT/openprj_test${OL:+_l1}" tests/project_scope_test.c -lm
         run "the project kept and put back by the computer (PROJECT_PC, OPENPRJ)${OL:+, the 7-sector log}: round trip, power cuts, MEM FULL, the slots whole" "$OUT/openprj_test${OL:+_l1}"
     done
+    $CC -O1 -g -fsanitize=address,undefined -w -I"$HGEN" -Ifirmware/src -DFELUCCA_SL24_XSTEP=0 -DFELUCCA_MOTION=0 -DFELUCCA_CHANCE=0 -DFELUCCA_COND=0 -DOPENPRJ -DFELUCCA_PROJ_PC=1 -o "$OUT/openprj_test_noauto" tests/project_scope_test.c -lm
+    run "the project kept and put back by the computer without the automation store (it did not compile, 2026-12-27)" "$OUT/openprj_test_noauto"
     S0="-DFELUCCA_LAYOUT=3 -DFELUCCA_ENG_SAMPLE=0 -DFELUCCA_DRUM_USR=0 -DFELUCCA_SNAPSHOTS=0 -DFELUCCA_PATTERNS=1"   # (S0, no user samples: its 32-sector log at 0xB8000, fm1_steps.h)
     $CC -O2 -w -I"$HGEN" -Ifirmware/src -DFELUCCA_SL24_XSTEP=1 $S0 -o "$OUT/patterns_test_s0" tests/patterns_test.c -lm
     run "patterns and scenes in the no-user-samples step's log (S0: 32 sectors at 0xB8000): store, MEM FULL" "$OUT/patterns_test_s0"
