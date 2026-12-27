@@ -1,6 +1,6 @@
 {
  "base": {
-  "flash": 749964,
+  "flash": 749956,
   "ram": 99724,
   "pool": 358848,
   "ramtext": 58684
@@ -1907,9 +1907,33 @@
     "pool": 66480,
     "ramtext": 260
    }
+  },
+  "PROJECT_PC": {
+   "1": {
+    "flash": 2420,
+    "ram": 32,
+    "pool": 0,
+    "ramtext": 0
+   }
+  },
+  "USB_AUDIO_8": {
+   "1": {
+    "flash": -2496,
+    "ram": 3704,
+    "pool": 768,
+    "ramtext": -16
+   }
+  },
+  "USB_AUDIO_PC": {
+   "1": {
+    "flash": 1140,
+    "ram": 44,
+    "pool": 0,
+    "ramtext": 0
+   }
   }
  },
- "measured": "2026-12-26 16:46",
+ "measured": "2026-12-27 09:11",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
