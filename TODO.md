@@ -4,12 +4,16 @@ Open work, most pressing first in each part. Done: delete the line (git keeps it
 
 ## Wi-Fi and JANK
 
-- [ ] **JANK with the Wi-Fi list open: test on an FM-1.** Open the Wi-Fi list, then switch JANK on: it should sync within
-      seconds. Then stay on the JANK page: no scan there. (On `main`, host-tested only.)
-- [ ] **JANK beside a joined router**, a tempo change on the jank, and JANK while playing: not tested with that fix.
+- [ ] **Wi-Fi went deaf after a frame longer than 1,024 B** (JANK did not sync with the Wi-Fi list open). Fixed on `main`:
+      on the FM-1 that failed 8 of 8, 1 of 6 before. After the test below, a PR: fm1-base `topic/wifi-large-frames`
+      (upstream `main` has the same fault).
+- [ ] **A scan left the wrong receive filter in** for JANK. Fixed on `main`; fm1-base `topic/wifi-scan-filter`.
+- [ ] **Test the Wi-Fi and JANK fixes in detail**, on both FM-1s with the same build (so far: short tries, no router
+      joined): Wi-Fi list open, then JANK on, many tries; beside a joined router; a tempo change on the jank and on the
+      other FM-1; while playing, with the SD card and USB audio in use; an hour or more; a busy place (work); joining a
+      network and the Wi-Fi remote still work; the 3 KB of RAM.
 - [ ] **High traffic: drop other networks' frames.** On a busy channel the neighbours' broadcasts fill the radio's queue.
-      The fix is ready but not on `main`: fm1-base `topic/wifi-busy-network`. It needs a 1-minute A/B test at work,
-      then a PR to fm1-base.
+      Fixed on `main`; fm1-base `topic/wifi-busy-network`. It still needs a 1-minute A/B test at work, then a PR.
 - [ ] **No address for minutes at a Freebox** (its DHCP answer comes just after the 2 s we wait). Fixed on `main`
       (9 of 9 joins against 3 of 10). More testing, then a PR: fm1-base `topic/dhcp-late-ack`.
 - [ ] **Wi-Fi remote refused some presses.** Fixed on `main`; PR fm1-base#147 waits for its merge.
