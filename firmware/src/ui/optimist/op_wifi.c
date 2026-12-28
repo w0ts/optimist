@@ -711,7 +711,7 @@ static void wf_jk_state_cell(cell_t *c)                 /* OFF, its reason, STAR
         int n = plat_wifi_jank();
         v = "STARTING";
         if (plat_wifi_jank_why() == 1) {
-            v = "WAITING: WI-FI";                       /* (WI-FI is ON and not joined: the group follows the router's channel, never scans) */
+            v = "WAITING: WI-FI";                       /* (WI-FI is joining a router; with none the group is on its own channel) */
             col = C_WARN;
         } else if (n == -2) {
             v = "NO CAL";
@@ -1002,7 +1002,7 @@ static void wf_poll(void)
     wf_link_count();
     static const char *const WHY[7] = {"JOIN FAILED", "NO RADIO CAL", "NO ACCESS POINT", "AUTH FAILED", "ASSOC FAILED",
                                        "HANDSHAKE FAILED", "WRONG PASSWORD"};   /* (wifi_conn.c WCF_*) */
-    int shown = wf_page() && !pws.on, want = shown && wf_pg_on(), up = wc.st == WC_UP;
+    int shown = wf_page() && !pws.on, want = (int)wf_pg_shown(), up = wc.st == WC_UP;
     if (want && !wfs.page)
         wfs.cur = wfs.first = wfs.key_ok = 0;           /* (the page opens at the top, as bt_pg_sync) */
     wfs.page = (uint8_t)want;
