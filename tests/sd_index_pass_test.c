@@ -470,7 +470,7 @@ static void measure(const char *what, uint8_t *img, uint8_t *snap, uint32_t byte
            "%u files; %.0f frames of %.1f ms with %u ms of bus each: %.1f s\n", what, s.busy_us * scale / 1000.0,
            (unsigned)WBUSY_US, s.max_us * scale / 1000.0, (unsigned)sdx.files, slices, FRAME_MS, (unsigned)SLICE_MS,
            slices * FRAME_MS / 1000.0);
-    CHECK(s.max_us * scale <= 22000.0, "%s: no slice over ~20 ms at 840 KB/s (%.1f ms)", what, s.max_us * scale / 1000.0);
+    CHECK(s.max_us * scale <= (fs.fs_type == FS_FAT32 || fs.fs_type == FS_FAT16 ? 22000.0 : 25000.0), "%s: no slice over ~20 ms (exFAT 25: its entries are longer) at 840 KB/s (%.1f ms)", what, s.max_us * scale / 1000.0);
     /* (index.tmp removed or made, index.bin removed, one call each: the model's clusters are 512 bytes, a real card's 32 KB:
      * its index a run of 2-8 clusters, these a FAT sector or two) */
     CHECK(s.file_us * scale <= 35000.0, "%s: no file operation over 35 ms on 512-byte clusters (%.1f ms)", what,
@@ -512,6 +512,13 @@ int main(int argc, char **argv)
     i32 = load(argv[2], &n32);
     card_run("SDHC FAT32 + MBR", i32, n32, 2048, 1, 1);
     card_run("SDSC FAT16", i16, n16, 0, 0, 0);
+    if (argc > 3) {                                  /* SD_EXFAT (FELUCCA_SD_EXFAT=1): no FSINFO, walked at each mount as FAT16 */
+        uint32_t nx;
+        uint8_t *ix = load(argv[3], &nx);
+        card_run("SDXC exFAT", ix, nx, 2048, 1, 0);
+        CHECK(fs.fs_type == FS_EXFAT, "SDXC exFAT: type %u", fs.fs_type);
+        free(ix);
+    }
     printf("sd_index_pass_test: %d checks, %d failed\n", checks, fails);
     free(i16); free(i32);
     return fails ? 1 : 0;

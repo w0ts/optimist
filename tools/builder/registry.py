@@ -1360,6 +1360,15 @@ _add("SD_REC", "FELUCCA_SD_REC_KB", "record the master output to the SD card: th
           "does nothing else: samples from the card wait, the card's lists and saves say the card is busy. "
           "Needs LAYOUT (full FatFs) and SDCARD. The buffer is RAM of the pool for as long as the build has it.",
      off_warning="no recording to the card")
+# bit 465 (2026-12-28): the next free one after USB_AUDIO_8's 464; FatFs' exFAT (storage/sd/fatfs/ffconf.h, fm1-base's sd_exfat)
+_add("SD_EXFAT", "FELUCCA_SD_EXFAT", "exFAT cards (64 GB and up as sold)", MEM, 465, default=0, parent="SDCARD",
+     shown_under="SD_MODE", experimental=True, target_only=True,
+     tested="host tests only (tests/sd_exfat_test.c, sd_fs_test.c, sd_layout_test.c, sd_index_pass_test.c: a card model, "
+     "an image from macOS's formatter, the power cut at every write)",
+     desc="Reads and writes exFAT cards as well as FAT16 and FAT32 ones: cards of 64 GB and up as they are sold, with no "
+          "reformatting. The samples are looked through at every start (as on a FAT16 card), only new ones are read. "
+          "M-Bootloader reads FAT32 only: it starts no firmware from an exFAT card. Needs SD card mode. About 4 KB of flash and 1.3 KB of RAM.",
+     off_warning="no exFAT cards (64 GB and up: format them FAT32)")
 # (bit 454, HEADS_FLASH, retired 2026-11-07 with PLUGINS: RETIRED; never reuse it)
 # (bit 412, OVERLAY, retired 2026-10-30: RETIRED; never reuse it)
 _add("CPU_GUARD", "FELUCCA_CPU_GUARD", "predictive CPU guard (ease back before shedding)", Y, 61, default=0,

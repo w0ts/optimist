@@ -3,7 +3,7 @@
  * the disk layer sd_diskio.c) on the byte-level card model (tests/sd_card_model.h), FAT16 and FAT32 images from a real
  * formatter (tests/fixtures/sd/make_images.sh): the start-ups, long names, files created, grown, renamed, deleted,
  * directories made, a contiguous run (f_expand) and the fast-seek map's runs, the DMA, the card gone in the middle.
- *   sd_fs_test FAT16.img FAT32.img */
+ *   sd_fs_test FAT16.img FAT32.img [EXFAT.img]      (the last with FELUCCA_SD_EXFAT=1) */
 #define FELUCCA_SD_FATFS 1
 #include "sd_card_model.h"
 #include "storage/sd/sd_mmc.c"
@@ -137,7 +137,7 @@ static void files(const char *what, BYTE fat)
         seen_alias |= !strncmp(fi.altname, "LONGFI", 6);
     }
     f_closedir(&d);
-    CHECK(seen_hello && seen_long && seen_alias, "%s: the root by long names (hello %d long %d alias %d)", what,
+    CHECK(seen_hello && seen_long && seen_alias == (fat != FS_EXFAT), "%s: the root by long names (hello %d long %d alias %d)", what,
           seen_hello, seen_long, seen_alias);
 
     CHECK(f_open(&f, "NOPE.TXT", FA_READ) == FR_NO_FILE, "%s: a missing file", what);
@@ -376,6 +376,23 @@ int main(int argc, char **argv)
     memset(copy, 0, (size_t)n16 * 512u);
     card(copy, n16, 0, 1, 1, 0);
     CHECK(mount() == FR_NO_FILESYSTEM, "blank card: no filesystem");
+
+    if (argc > 3) {                                  /* SD_EXFAT: SDXC, in a partition and on the whole card */
+        uint32_t nx, base;
+        uint8_t *ix = load(argv[3], &nx), *cx = malloc((size_t)nx * 512u);
+        for (base = 2048;; base = 0) {
+            memcpy(cx, ix, (size_t)nx * 512u);
+            card(cx, nx, base, 1, 1, 0);
+            files(base ? "SDXC exFAT + MBR" : "SDXC exFAT", FS_EXFAT);
+            writes("SDXC exFAT");
+            fragments("SDXC exFAT");
+            dma("SDXC exFAT");
+            gone("SDXC exFAT");
+            if (!base)
+                break;
+        }
+        free(ix); free(cx);
+    }
 
     printf("sd_fs_test: %d checks, %d failed\n", checks, fails);
     free(copy); free(i16); free(i32);

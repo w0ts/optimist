@@ -181,6 +181,7 @@ for _k, (_slots, _, _) in R.LAYOUT_STEPS.items():   # (every MEMORY step past no
         WITH[("LAYOUT", _k)] = dict(_LAYOUT) if not _slots else {"PATTERNS": 1}
 for _v in (16, 32, 64):
     WITH[("SD_REC", _v)] = dict(_LAYOUT, LAYOUT=1)
+WITH[("SD_EXFAT", 1)] = dict(_LAYOUT, LAYOUT=1)
 for _v in (4, 8, 12, 16):
     WITH[("SD_RING", _v)] = dict(_LAYOUT, LAYOUT=1, ENG_SAMPLE=R.eng_place("ENG_SAMPLE"), ARENA=1)   # (ARENA is on/off since 2026-10-29, ENG_SAMPLE's 1 is no value of it: the context was refused, the rings unmeasured)
 

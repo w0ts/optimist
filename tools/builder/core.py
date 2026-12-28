@@ -106,7 +106,7 @@ def defaults():
 # SDCARD and PATTERNS, never stored in a .config (docs/SD-MODE-DESIGN.md 9.7)
 FRONTS = ("MEMORY", "SD_MODE", "SMP_SLOTS", "PROJECTS")
 MEMORY_KEYS = FRONTS + ("LAYOUT", "SDCARD")          # (a change of one may move the flash layout: change_notice)
-STREAMS_OFF = {"SDCARD": 0, "SD_RING": 0, "SD_REC": 0}
+STREAMS_OFF = {"SDCARD": 0, "SD_RING": 0, "SD_REC": 0, "SD_EXFAT": 0}
 
 
 def _grid():
@@ -406,6 +406,9 @@ def validate(cfg):
     if cfg.get("SD_REC") and not (cfg.get("SDCARD") and cfg.get("LAYOUT") == 1):
         err.append(Issue("recording to the card (SD_REC) needs the card under full FatFs (SDCARD, LAYOUT 1)",
                          ["SD_REC", "SDCARD", "LAYOUT"]))
+    if cfg.get("SD_EXFAT") and not (cfg.get("SDCARD") and cfg.get("LAYOUT") == 1):
+        err.append(Issue("exFAT cards (SD_EXFAT) need the card under full FatFs (SDCARD, LAYOUT 1)",
+                         ["SD_EXFAT", "SDCARD", "LAYOUT"]))
     if cfg.get("SDCARD") and cfg.get("LCD_BAUD", 1) == 0:   # (an error until 2026-12-16: it depends on the board)
         warn.append(Issue("the SD card board shares the screen's lines: at 60 MHz the panel stayed black with R5/R6 245 "
                           "Ohm, R1 89 (measured 2026-11-06 on an FM-1), fine at 30: if the screen stays black, "

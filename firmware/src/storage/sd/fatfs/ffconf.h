@@ -2,7 +2,7 @@
 /  Optimist (2026-10-26): the SD card's full FatFs (builder item SDCARD with LAYOUT 1; docs/SD-CARD-DESIGN.md 5):
 /  long names in UTF-8 (FF_USE_LFN 1: one static buffer, the main loop only; FF_LFN_UNICODE 2), code page 437 for the
 /  8.3 aliases, fast seek (a file's cluster-link map) and f_expand (a file as one contiguous run), FF_FS_TINY (the files
-/  share the volume's sector buffer: 512 B less a file), exFAT off (cards over 32 GB reformatted FAT32), the timestamps
+/  share the volume's sector buffer: 512 B less a file), exFAT the builder's SD_EXFAT (off: cards over 32 GB reformatted FAT32), the timestamps
 /  from get_fattime (storage/sd/sd_diskio.c: no RTC, a placeholder date). ff.c: one fix (f_expand's search across
 /  the volume's end, tests/sd_fs_test.c expand_wrap), one function added (f_unlink_entry: a rename a power cut left
 /  half done, tests/sd_layout_test.c save_cuts) and <string.h> taken from ff_string.h on the FM-1 (freestanding:
@@ -251,7 +251,10 @@
 /  buffer in the filesystem object (FATFS) is used for the file data transfer. */
 
 
-#define FF_FS_EXFAT		0
+#ifndef FELUCCA_SD_EXFAT	/* Optimist: the builder's SD_EXFAT (tools/build.py passes it to every unit that reads this) */
+#define FELUCCA_SD_EXFAT	0
+#endif
+#define FF_FS_EXFAT	FELUCCA_SD_EXFAT
 /* This option switches support for exFAT filesystem. (0:Disable or 1:Enable)
 /  To enable exFAT, also LFN needs to be enabled. (FF_USE_LFN >= 1)
 /  Note that enabling exFAT discards ANSI C (C89) compatibility. */

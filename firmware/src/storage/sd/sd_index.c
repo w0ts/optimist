@@ -36,7 +36,7 @@
  * free clusters and next-free hint as a pass left them. Whatever a computer adds, removes or rewrites by a new chain moves
  * one of them, so a mount that finds them equal skips the walk altogether. The FM-1's own later writes move them too (a
  * walk at the next mount, in slices, the hashes kept). A file overwritten in place by a computer does not: SYSTEM > SD CARD's
- * SAMPLES INDEX forces the walk. FAT16 has no FSINFO: always walked.
+ * SAMPLES INDEX forces the walk. FAT16 and exFAT have no FSINFO: always walked.
  *   sdx_find_hash(h, &rec)        the record of the sample with that hash: its number, or -1
  *   sdx_find_path(path, &rec)     the record of that path (from Optimist/, any case): its number, or -1
  *   sdx_read(no, &rec)            record no
