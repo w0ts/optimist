@@ -1,6 +1,6 @@
 {
  "base": {
-  "flash": 749980,
+  "flash": 749968,
   "ram": 99724,
   "pool": 358848,
   "ramtext": 58684
@@ -1092,7 +1092,7 @@
   },
   "USB_TRACE": {
    "1": {
-    "flash": 1428,
+    "flash": 1424,
     "ram": 816,
     "pool": 0,
     "ramtext": 0
@@ -1264,7 +1264,7 @@
   },
   "ED_MIRROR": {
    "1": {
-    "flash": 9816,
+    "flash": 9812,
     "ram": 1320,
     "pool": 0,
     "ramtext": 0
@@ -1472,7 +1472,7 @@
   },
   "BLE": {
    "1": {
-    "flash": 35840,
+    "flash": 35844,
     "ram": 8616,
     "pool": 0,
     "ramtext": 32
@@ -1480,7 +1480,7 @@
   },
   "BLE_BOND": {
    "1": {
-    "flash": 3076,
+    "flash": 3072,
     "ram": 440,
     "pool": 0,
     "ramtext": 0
@@ -1488,13 +1488,13 @@
   },
   "BLE_CENTRAL": {
    "1": {
-    "flash": 21992,
+    "flash": 21988,
     "ram": 3668,
     "pool": 0,
     "ramtext": 0
    },
    "3": {
-    "flash": 14640,
+    "flash": 14636,
     "ram": 2920,
     "pool": 0,
     "ramtext": 0
@@ -1832,15 +1832,15 @@
   },
   "WIFI_LINK": {
    "1": {
-    "flash": 42748,
-    "ram": 8040,
+    "flash": 43208,
+    "ram": 11112,
     "pool": 0,
     "ramtext": 4
    }
   },
   "WIFI_AP": {
    "1": {
-    "flash": 9080,
+    "flash": 9024,
     "ram": 0,
     "pool": 1776,
     "ramtext": 0
@@ -1848,7 +1848,7 @@
   },
   "WIFI_REMOTE": {
    "1": {
-    "flash": 2132,
+    "flash": 2104,
     "ram": 1016,
     "pool": 0,
     "ramtext": 0
@@ -1856,7 +1856,7 @@
   },
   "USB_NET": {
    "1": {
-    "flash": 5676,
+    "flash": 5624,
     "ram": 5432,
     "pool": 0,
     "ramtext": 4
@@ -1934,14 +1934,14 @@
   },
   "SD_EXFAT": {
    "1": {
-    "flash": 4044,
+    "flash": 4056,
     "ram": 608,
     "pool": 688,
     "ramtext": 0
    }
   }
  },
- "measured": "2026-12-28 10:54",
+ "measured": "2026-12-29 10:06",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
@@ -2385,8 +2385,8 @@
    },
    "built_hash": "440a2459",
    "sizes": {
-    "flash": 811828,
-    "ram": 116304,
+    "flash": 812216,
+    "ram": 119344,
     "pool": 63472,
     "ramtext": 54832
    },
@@ -2395,7 +2395,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 39788,
+      "flash": 39792,
       "ram": 2416,
       "pool": 13940,
       "ramtext": 0
@@ -2504,8 +2504,8 @@
    },
    "built_hash": "09c725ba",
    "sizes": {
-    "flash": 815164,
-    "ram": 145696,
+    "flash": 815596,
+    "ram": 148768,
     "pool": 108068,
     "ramtext": 55312
    },
@@ -2947,7 +2947,7 @@
    },
    "built_hash": "5c8acf64",
    "sizes": {
-    "flash": 630728,
+    "flash": 630732,
     "ram": 106312,
     "pool": 303200,
     "ramtext": 35224
@@ -2957,7 +2957,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4980,
+      "flash": 4976,
       "ram": 528,
       "pool": 556,
       "ramtext": 0
@@ -3488,8 +3488,8 @@
    },
    "built_hash": "2277ee7e",
    "sizes": {
-    "flash": 765260,
-    "ram": 107952,
+    "flash": 765648,
+    "ram": 110992,
     "pool": 58140,
     "ramtext": 54356
    },
@@ -3498,7 +3498,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 39644,
+      "flash": 39664,
       "ram": 2380,
       "pool": 13940,
       "ramtext": 0
@@ -3605,8 +3605,8 @@
    },
    "built_hash": "19576105",
    "sizes": {
-    "flash": 825724,
-    "ram": 147852,
+    "flash": 826152,
+    "ram": 150924,
     "pool": 108540,
     "ramtext": 55324
    },
@@ -4284,7 +4284,7 @@
    "ramtext": 0
   },
   "BLE=1,USB_CONSOLE=1": {
-   "flash": 40,
+   "flash": 36,
    "ram": 8,
    "pool": 0,
    "ramtext": 0
@@ -4326,31 +4326,31 @@
    "ramtext": 0
   },
   "BLE=1,BLE_BOND=1,BLE_CENTRAL=1": {
-   "flash": -3064,
+   "flash": -3060,
    "ram": -440,
    "pool": 0,
    "ramtext": 0
   },
   "BLE=1,BLE_BOND=1,BLE_CENTRAL=1,USB_CONSOLE=1": {
-   "flash": -24,
+   "flash": -20,
    "ram": 32,
    "pool": 0,
    "ramtext": 0
   },
   "BLE=1,BLE_BOND=1,BLE_CENTRAL=3": {
-   "flash": 64,
+   "flash": 68,
    "ram": 8,
    "pool": 0,
    "ramtext": 0
   },
   "BLE=1,BT_AUDIO=1": {
-   "flash": -31332,
+   "flash": -31336,
    "ram": -7656,
    "pool": 0,
    "ramtext": -32
   },
   "BLE=1,BLE_CENTRAL=1,BT_AUDIO=1": {
-   "flash": -1528,
+   "flash": -1524,
    "ram": 36,
    "pool": 0,
    "ramtext": 0
@@ -4362,7 +4362,7 @@
    "ramtext": 0
   },
   "BLE=1,BLE_CENTRAL=3,BT_AUDIO=1": {
-   "flash": -1552,
+   "flash": -1548,
    "ram": 68,
    "pool": 0,
    "ramtext": 0
