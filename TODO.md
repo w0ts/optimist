@@ -23,6 +23,7 @@ Open work, most pressing first in each part. Done: delete the line (git keeps it
 
 - [ ] **USB MIDI goes silent on one FM-1** while USB audio goes on; off and on clears it. Seen on several builds, cause not
       known. Next: install the build with the USB trace on that unit and wait for it.
+- [ ] **The USB trace (`USB_TRACE`) does not build without BLE:** its `log_dec()` sits inside fm1-base's `FM1B_BLE`.
 - [ ] **A click when switching the cue** between units on the USB host: the source is not known.
 - [ ] **A drive and a MIDI device on the same hub:** waits for the answer on felucca-bsp#56.
 
@@ -35,7 +36,5 @@ Open work, most pressing first in each part. Done: delete the line (git keeps it
 
 - [ ] The JANK test above.
 - [ ] Decide whether exFAT goes into 0.7; add it and the JANK fix to `docs/RELEASE-0.7.md`.
-- [ ] Measure all costs again (`make costs-all`), every profile must fit.
-- [ ] One full test run on `main`, then push: fm1-base first, then Optimist.
 - [ ] Green GitHub build, tag, check the draft, publish; then tell Fades.
 - [ ] `sd-card-mots`: 8-channel USB audio fails the classic build's checks. Decide before that profile is committed with it.
