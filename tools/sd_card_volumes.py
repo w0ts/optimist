@@ -18,8 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LAST_FILE = ROOT / "build" / "sdcard-last.json"
 LAST_MAX = 5
-FAT_TYPES = {"msdos", "vfat", "fat", "fat16", "fat32"}   # (what every firmware with the card reads, and m-bootloader)
-EXFAT = "exfat"                              # (a firmware built with SD_EXFAT only)
+FAT_TYPES = {"msdos", "vfat", "fat", "fat16", "fat32"}   # (the firmware's FatFs: FAT12/16/32, no exFAT: ffconf.h)
 
 
 @dataclass(frozen=True)
@@ -99,7 +98,7 @@ def _linux_volumes():
         return []
     for ln in lines:
         f = ln.split()
-        if len(f) >= 3 and f[2].lower() in FAT_TYPES | {EXFAT}:
+        if len(f) >= 3 and f[2].lower() in FAT_TYPES:
             mp = f[1].replace("\\040", " ")
             size, free = _usage(mp)
             out.append(Volume(mp, Path(mp).name, "", f[2].lower(), size, free, mp.startswith(("/media", "/run/media"))))
@@ -132,10 +131,10 @@ def platform_volumes():
     return _linux_volumes()
 
 
-def candidates(volumes=None, exfat=False):
-    """-> the mounted removable FAT volumes; exfat: the exFAT ones too"""
+def candidates(volumes=None):
+    """-> the mounted removable FAT volumes"""
     vols = platform_volumes() if volumes is None else volumes
-    return [v for v in vols if v.removable and (v.fs in FAT_TYPES or (exfat and v.fs == EXFAT))]
+    return [v for v in vols if v.fs in FAT_TYPES and v.removable]
 
 
 def volume_at(path, volumes=None):
@@ -165,9 +164,6 @@ def check_dest(path, volumes=None, folder_ok=False, home=None, repo=None):
     v = volume_at(p, volumes)
     if v and v.fs in FAT_TYPES:
         return True, f"{v.name} ({v.fs}, {human(v.size)}, {human(v.free)} free)"
-    if v and v.fs == EXFAT:
-        return True, (f"{v.name} (exFAT, {human(v.size)}, {human(v.free)} free). exFAT: only a firmware built with "
-                      "\"exFAT cards\" (SD_EXFAT) reads it, and M-Bootloader starts no firmware from it")
     if folder_ok:
         return True, f"warning: {path} is a plain folder, not a FAT card: copy its Optimist folder to a card later"
     if v:

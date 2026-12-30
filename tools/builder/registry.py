@@ -45,6 +45,7 @@ MERGED = {
 
 # Dropped items: a .config naming one still loads; the setting is ignored with a warning (configure.py parse)
 RETIRED = {
+    "SD_EXFAT": "exFAT cards were dropped before any release (retired 2026-12-30, bit 465, never reuse it): M-Bootloader and m-apps read FAT32 only, so an exFAT card starts no firmware and no app; any old SD_EXFAT value is ignored, format cards of 64 GB and up FAT32",
     "PLUGINS": "engines as plugin files loaded from the SD card into a flash region were dropped (retired 2026-11-07, bit 453; the user: \"writing in flash make everything slow. delete everything plugin in flash\"); any old PLUGINS value is ignored, every engine is built in or left out",
     "HEADS_FLASH": "the card samples' preload in the plugins' flash region went with the plugins (retired 2026-11-07, bit 454, never built); any old HEADS_FLASH value is ignored, the preload stays in the arena",
     "COMPILER": "pi32v2-llvm (Julius Vitkauskas's LLVM with a pi32v2 target) is the only compiler, run natively on the build host: JieLi's clang 4 and the Docker, image and WSL ways to run it are gone (retired 2026-11-03, bit 442; the user: \"remove all the docker and JieLi\"); any old COMPILER value is ignored",
@@ -144,7 +145,7 @@ WAS_COUNT = frozenset({"INS_DELAY", "INS_JCHORUS", "INS_FLANGER", "INS_XDLY",
                        "ARENA"})   # (ARENA: its KB until 2026-10-29, the free RAM since: on)
 
 ALWAYS_ON_TARGET = {"FELUCCA_DUAL": 2, "FELUCCA_STOCK_SUPPLY": 1}   # (target builds only, no item: system/dual.c, system/supply.c; 2026-10-29)
-HASH_AS = {"MIX_FINE": 1, "MIX_EXACT": 1, "BASSPLUS": 1, "KEYLIT": 1, "LIGHTS": 1, "BRIGHT": 0, "SIMD": 0, "KNOB_ONEREST": 1, "MONO_RELEASE": 1, "ST_STRICT": 1, "USB_FLOW": 1, "SHED_FADE": 1, "KEYS_FAST": 1, "TRS_NOISE": 1, "BK_CHECK": 1, "LAYER_QUIET": 1, "DLY_HALVE": 1, "LFO2": 1, "GLIDE": 1, "UI": 1, "ICONS": 0, "OVERVIEW": 0, "OV_ARP": 1, "DRUM_STEP": 1, "CHORD_NAMES": 1, "BPM_LOCK": 0, "MOTION_MARK": 1, "SEL_PAGES": 0, "BIGVALS": 0, "DRUM_ACCENT": 1, "PAGE_LINES": 1, "TAB_IN_POOL": 1, "VOICE_OWN": 1, "DLY_DOT": 1, "CHO_EXACT": 1, "JUNO_FINE": 1, "DUAL": 2, "STOCK_SUPPLY": 1, "REV_HALF": 0, "REV_HB_LONG": 0, "BT_AFH": 1, "LCD_DIRTY": 1, "BLE_DIAG": 0, "BT_DIAG": 0, "OVERLAY": 0, "COMPILER": 1}   # (each was its default in every profile)
+HASH_AS = {"SD_EXFAT": 0, "MIX_FINE": 1, "MIX_EXACT": 1, "BASSPLUS": 1, "KEYLIT": 1, "LIGHTS": 1, "BRIGHT": 0, "SIMD": 0, "KNOB_ONEREST": 1, "MONO_RELEASE": 1, "ST_STRICT": 1, "USB_FLOW": 1, "SHED_FADE": 1, "KEYS_FAST": 1, "TRS_NOISE": 1, "BK_CHECK": 1, "LAYER_QUIET": 1, "DLY_HALVE": 1, "LFO2": 1, "GLIDE": 1, "UI": 1, "ICONS": 0, "OVERVIEW": 0, "OV_ARP": 1, "DRUM_STEP": 1, "CHORD_NAMES": 1, "BPM_LOCK": 0, "MOTION_MARK": 1, "SEL_PAGES": 0, "BIGVALS": 0, "DRUM_ACCENT": 1, "PAGE_LINES": 1, "TAB_IN_POOL": 1, "VOICE_OWN": 1, "DLY_DOT": 1, "CHO_EXACT": 1, "JUNO_FINE": 1, "DUAL": 2, "STOCK_SUPPLY": 1, "REV_HALF": 0, "REV_HB_LONG": 0, "BT_AFH": 1, "LCD_DIRTY": 1, "BLE_DIAG": 0, "BT_DIAG": 0, "OVERLAY": 0, "COMPILER": 1}   # (each was its default in every profile)
 
 # Never offered: used by X0X only by permission of its author, no licence
 FORBIDDEN = {
@@ -1360,15 +1361,6 @@ _add("SD_REC", "FELUCCA_SD_REC_KB", "record the master output to the SD card: th
           "does nothing else: samples from the card wait, the card's lists and saves say the card is busy. "
           "Needs LAYOUT (full FatFs) and SDCARD. The buffer is RAM of the pool for as long as the build has it.",
      off_warning="no recording to the card")
-# bit 465 (2026-12-28): the next free one after USB_AUDIO_8's 464; FatFs' exFAT (storage/sd/fatfs/ffconf.h, fm1-base's sd_exfat)
-_add("SD_EXFAT", "FELUCCA_SD_EXFAT", "exFAT cards (64 GB and up as sold)", MEM, 465, default=0, parent="SDCARD",
-     shown_under="SD_MODE", experimental=True, target_only=True,
-     tested="host tests only (tests/sd_exfat_test.c, sd_fs_test.c, sd_layout_test.c, sd_index_pass_test.c: a card model, "
-     "an image from macOS's formatter, the power cut at every write)",
-     desc="Reads and writes exFAT cards as well as FAT16 and FAT32 ones: cards of 64 GB and up as they are sold, with no "
-          "reformatting. The samples are looked through at every start (as on a FAT16 card), only new ones are read. "
-          "M-Bootloader reads FAT32 only: it starts no firmware from an exFAT card. Needs SD card mode. About 4 KB of flash and 1.3 KB of RAM.",
-     off_warning="no exFAT cards (64 GB and up: format them FAT32)")
 # (bit 454, HEADS_FLASH, retired 2026-11-07 with PLUGINS: RETIRED; never reuse it)
 # (bit 412, OVERLAY, retired 2026-10-30: RETIRED; never reuse it)
 _add("CPU_GUARD", "FELUCCA_CPU_GUARD", "predictive CPU guard (ease back before shedding)", Y, 61, default=0,

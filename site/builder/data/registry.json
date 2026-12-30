@@ -5238,8 +5238,7 @@
     "provenance": null,
     "children": [
      "SD_RING",
-     "SD_REC",
-     "SD_EXFAT"
+     "SD_REC"
     ],
     "hidden": false,
     "shown_under": null,
@@ -5582,35 +5581,6 @@
     "shown_under": "SD_MODE",
     "dim_when": null,
     "tested": "host-tested only (tests/sd_wr_test.c, sd_rec_test.c: a card model with stalls, an interrupt-driven audio clock); no FM-1 has the card yet; for now started from the console (sd rec)",
-    "provenance_line": ""
-   },
-   {
-    "key": "SD_EXFAT",
-    "flag": "FELUCCA_SD_EXFAT",
-    "label": "exFAT cards (64 GB and up as sold)",
-    "group": "Memory management",
-    "bit": 465,
-    "default": 0,
-    "parent": "SDCARD",
-    "desc": "Reads and writes exFAT cards as well as FAT16 and FAT32 ones: cards of 64 GB and up as they are sold, with no reformatting. The samples are looked through at every start (as on a FAT16 card), only new ones are read. M-Bootloader reads FAT32 only: it starts no firmware from an exFAT card. Needs SD card mode. About 4 KB of flash and 1.3 KB of RAM.",
-    "experimental": true,
-    "notice": "",
-    "off_warning": "no exFAT cards (64 GB and up: format them FAT32)",
-    "env": "",
-    "target_only": true,
-    "symbols": [],
-    "no_image": false,
-    "fixed": false,
-    "head": false,
-    "choices": [],
-    "dim_choice": {},
-    "not_built": {},
-    "provenance": null,
-    "children": [],
-    "hidden": false,
-    "shown_under": "SD_MODE",
-    "dim_when": null,
-    "tested": "host tests only (tests/sd_exfat_test.c, sd_fs_test.c, sd_layout_test.c, sd_index_pass_test.c: a card model, an image from macOS's formatter, the power cut at every write)",
     "provenance_line": ""
    },
    {

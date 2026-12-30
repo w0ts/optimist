@@ -37,7 +37,7 @@
  *   sd_file_size()              the open file's size
  *   sd_opendir / sd_readdir     a directory's entries (fname: the long name under FatFs, the 8.3 one under Petit)
  *   sd_card_mb(), sd_card_type()  the card's capacity, MB (its CSD); its type (CT_*)
- *   sd_fat_bits(), sd_cluster_bytes(), sd_data_sector()   the volume: FAT 12 / 16 / 32, 64 exFAT, a cluster, its first data sector */
+ *   sd_fat_bits(), sd_cluster_bytes(), sd_data_sector()   the volume: FAT 12 / 16 / 32, a cluster, its first data sector */
 #ifndef SD_MMC_C
 #define SD_MMC_C "storage/sd/sd_mmc.c"            /* the card driver: ChaN's on the FM-1's bus; another in its place (an
                                                       * fm1-base app: the card on its plat_sd_*) defines SD_MMC_C first */
@@ -205,7 +205,7 @@ static uint32_t sd_card_mb(void) { return sd_sectors / 2048u; }
 static uint32_t sd_card_type(void) { return CardType; }
 
 #if FELUCCA_SD_FATFS
-static uint32_t sd_fat_bits(void) { return sd_fs.fs_type == FS_EXFAT ? 64u : sd_fs.fs_type == FS_FAT32 ? 32u : sd_fs.fs_type == FS_FAT16 ? 16u : 12u; }
+static uint32_t sd_fat_bits(void) { return sd_fs.fs_type == FS_FAT32 ? 32u : sd_fs.fs_type == FS_FAT16 ? 16u : 12u; }
 static uint32_t sd_cluster_bytes(void) { return (uint32_t)sd_fs.csize * 512u; }
 static uint32_t sd_data_sector(void) { return (uint32_t)sd_fs.database; }
 

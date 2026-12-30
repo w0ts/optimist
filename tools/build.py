@@ -427,9 +427,8 @@ def build_app():
         # in the big layout (LAYOUT 1: registry.h FELUCCA_SD_FATFS), else Petit FatFs (pff.c)
         sd = FW / "src" / "storage" / "sd"
         if layout() == 1:
-            exfat = ["-DFELUCCA_SD_EXFAT=1"] if CFG_VALUES.get("FELUCCA_SD_EXFAT") == 1 else []   # (ffconf.h; felucca.c's by its config)
-            units += [("cc", *flags, *exfat, "-Os", "-c", sd / "fatfs" / "ff.c", "-o", OUT / "ff.o"),
-                      ("cc", *flags, *exfat, "-Os", "-c", sd / "fatfs" / "ffunicode.c", "-o", OUT / "ffuni.o")]
+            units += [("cc", *flags, "-Os", "-c", sd / "fatfs" / "ff.c", "-o", OUT / "ff.o"),
+                      ("cc", *flags, "-Os", "-c", sd / "fatfs" / "ffunicode.c", "-o", OUT / "ffuni.o")]
             objs += [OUT / "ff.o", OUT / "ffuni.o"]
         else:
             units.append(("cc", *flags, "-Os", "-c", sd / "pff.c", "-o", OUT / "pff.o"))

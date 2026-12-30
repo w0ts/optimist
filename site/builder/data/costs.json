@@ -1931,14 +1931,6 @@
     "pool": 66480,
     "ramtext": 260
    }
-  },
-  "SD_EXFAT": {
-   "1": {
-    "flash": 4056,
-    "ram": 608,
-    "pool": 688,
-    "ramtext": 0
-   }
   }
  },
  "measured": "2026-12-29 10:06",
@@ -2404,7 +2396,7 @@
    }
   },
   "sd-card-mots": {
-   "hash": "250dec97",
+   "hash": "2a991d32",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -2475,7 +2467,6 @@
     "LAYOUT": 1,
     "ARENA": 1,
     "SD_RING": 4,
-    "SD_EXFAT": 1,
     "CPU_GUARD": 1,
     "CACHE_RAM": 2,
     "INS_RAM": 0,
@@ -2502,11 +2493,11 @@
     "COND": 1,
     "SEQTOOLS": 1
    },
-   "built_hash": "09c725ba",
+   "built_hash": "75796b97",
    "sizes": {
-    "flash": 815596,
-    "ram": 148768,
-    "pool": 108068,
+    "flash": 811520,
+    "ram": 148152,
+    "pool": 107352,
     "ramtext": 55312
    },
    "contexts": {}
@@ -3507,7 +3498,7 @@
    }
   },
   "sd-card-mots~": {
-   "hash": "0704b57a",
+   "hash": "11780f65",
    "cfg": {
     "A2_LADR": 1,
     "A2_OTA": 1,
@@ -3576,7 +3567,6 @@
     "LAYOUT": 1,
     "ARENA": 1,
     "SD_RING": 4,
-    "SD_EXFAT": 1,
     "CPU_GUARD": 1,
     "CACHE_RAM": 2,
     "INS_RAM": 0,
@@ -3603,11 +3593,11 @@
     "COND": 1,
     "SEQTOOLS": 1
    },
-   "built_hash": "19576105",
+   "built_hash": "5b7bb7b2",
    "sizes": {
-    "flash": 826152,
-    "ram": 150924,
-    "pool": 108540,
+    "flash": 822108,
+    "ram": 150308,
+    "pool": 107824,
     "ramtext": 55324
    },
    "contexts": {}

@@ -14,8 +14,7 @@
  *     a cut rename left it one chain with another file, the leftover deleted once the new project is safe;
  *   - every file the FM-1 wrote one contiguous run but the projects, on a card whose free room is in holes: a project
  *     fits in the holes, a recording is refused there.
- *   sd_layout_test FAT16.img FAT32.img, or sd_layout_test EXFAT.img PART (FELUCCA_SD_EXFAT=1; PART 0:
- *   as FAT; 1..4: the cuts at a quarter of the entry sets' 16 places in a sector) */
+ *   sd_layout_test FAT16.img FAT32.img */
 #define FELUCCA_SD_FATFS 1
 #include "sd_card_model.h"
 #include "storage/sd/sd_mmc.c"
@@ -653,7 +652,7 @@ static void save_tests(const char *what)
 
 /* a power cut at every block write of a save, from a card holding save A: the pick is A or B whole at the cut, and
  * the boot's finish makes it B; keep: the versions kept (0: the old project deleted, not moved) */
-static void save_cuts(const char *what, uint8_t *img, uint32_t sectors, const char *P, uint32_t keep, int notes)
+static void save_cuts(const char *what, uint8_t *img, uint32_t sectors, const char *P, uint32_t keep)
 {
     uint8_t *snap = malloc((size_t)sectors * 512u);
     long k, w0, total;
@@ -664,7 +663,7 @@ static void save_cuts(const char *what, uint8_t *img, uint32_t sectors, const ch
     sdp_keep = (uint8_t)keep;
     project(11, 30000);
     CHECK(sdp_save(P, 10, 30000, buf) == FR_OK, "%s: save A", what);
-    for (i = 0; i < notes; i++) {                    /* the folder over several sectors: a rename's new entry lands in
+    for (i = 0; i < 9; i++) {                        /* the folder over several sectors: a rename's new entry lands in
                                                       * another sector than the old one (two writes: a cut between) */
         snprintf(name, sizeof name, "Optimist/Projects/%s/a note the user left here %d.txt", P, i);
         put_file(name, "x", 1);
@@ -804,34 +803,16 @@ static void old_spare(const char *what, const char *name, uint32_t number, uint3
 static void half_move(const char *what, const char *name, const char *src, const char *dst)
 {
     char pad[128];
-    uint8_t *snap = malloc((size_t)C.sectors * 512u);
-    int i, more, half = 0;
+    int i;
     for (i = 0; i < 40; i++) {                       /* the folder's first sectors full: new entries go past them */
         sprintf(pad, "Optimist/Projects/%s/pad %02d.txt", name, i);
         put_file(pad, "x", 1);
     }
-    for (more = 0; more < 6 && !half; more++) {      /* (FAT: the first write; exFAT's folder may grow first, and an entry */
-        memcpy(snap, C.img, (size_t)C.sectors * 512u);   /* over two sectors is never half: a file more, then) */
-        for (i = 1; i < 9 && !half; i++) {
-            memcpy(C.img, snap, (size_t)C.sectors * 512u);
-            card_power_on();
-            CHECK(mount() == FR_OK, "%s: %s: mount before the cut", what, name);
-            C.cut_at = C.writes + i;
-            (void)f_rename(src, dst);
-            card_power_on();
-            CHECK(mount() == FR_OK, "%s: %s: mount after the cut", what, name);
-            half = sdl_chain(src) && sdl_chain(src) == sdl_chain(dst);
-        }
-        if (!half) {
-            memcpy(C.img, snap, (size_t)C.sectors * 512u);
-            card_power_on();
-            CHECK(mount() == FR_OK, "%s: %s: mount again", what, name);
-            sprintf(pad, "Optimist/Projects/%s/more %02d.txt", name, more);
-            put_file(pad, "x", 1);
-        }
-    }
-    free(snap);
-    CHECK(half, "%s: %s: %s and %s one chain", what, name, src, dst);
+    C.cut_at = C.writes + 1;
+    (void)f_rename(src, dst);
+    card_power_on();
+    CHECK(mount() == FR_OK, "%s: %s: mount after the cut", what, name);
+    CHECK(sdl_chain(src) && sdl_chain(src) == sdl_chain(dst), "%s: %s: %s and %s one chain", what, name, src, dst);
 }
 
 static void old_cards(const char *what)
@@ -1041,42 +1022,23 @@ static void alloc_tests(const char *what)
     }
 }
 
-static uint32_t part;                                 /* (exFAT: 1..4 a quarter of the 16 places, 0 the rest) */
-
 static void card_run(const char *what, uint8_t *img, uint32_t sectors, uint32_t base, int hc)
 {
     char path[256] = "";
-    uint32_t i;
     card(img, sectors, base, 1, hc, 0);
     CHECK(mount() == FR_OK, "%s: mount", what);
     CHECK(empty_dir(path, 0) == FR_OK, "%s: the card emptied (a fresh one)", what);
     hashes();
     layout();
-    holes(part ? 40 : 400);                                      /* from here the free room is in holes of one cluster */
+    holes(400);                                      /* from here the free room is in holes of one cluster */
     index_tests(what);
-    if (!part)
-        index_cuts(what, img, sectors, base);
+    index_cuts(what, img, sectors, base);
     browse_tests(what);
     save_tests(what);
     alloc_tests(what);
     fat_check(1, what);
-    if (!part) {
-        save_cuts(what, img, sectors, "Cut Me", 2, 9);
-        save_cuts(what, img, sectors, "Cut Zero", 0, 9);
-    }
-    if (fs.fs_type == FS_EXFAT) {                    /* an entry set of 3 records or more: every place it can start in a sector */
-        for (i = 0; part && i < 16u; i++) {
-            snprintf(path, sizeof path, "Optimist/System/pad%02u", (unsigned)i);
-            put_file(path, "x", 1);
-            if (i % 4u + 1u != part)
-                continue;
-            snprintf(path, sizeof path, "Cut %02u", (unsigned)i);
-            save_cuts(what, img, sectors, path, 1, (int)i);
-            index_cuts(what, img, sectors, base);
-        }
-    }
-    if (part)
-        return;
+    save_cuts(what, img, sectors, "Cut Me", 2);
+    save_cuts(what, img, sectors, "Cut Zero", 0);
     half_rename(what);
     old_cards(what);
     old_card_cuts(what, img, sectors, 1);
@@ -1090,16 +1052,7 @@ int main(int argc, char **argv)
 {
     uint32_t n16, n32;
     uint8_t *i16, *i32;
-    if (argc == 3 && argv[2][0] >= '0' && argv[2][0] <= '4' && !argv[2][1]) {
-        part = (uint32_t)(argv[2][0] - '0');
-        i32 = load(argv[1], &n32);
-        card_run("SDXC exFAT", i32, n32, 2048, 1);
-        CHECK(fs.fs_type == FS_EXFAT, "SDXC exFAT: type %u", fs.fs_type);
-        printf("sd_layout_test: %d checks, %d failed\n", checks, fails);
-        free(i32);
-        return fails ? 1 : 0;
-    }
-    if (argc < 3) { printf("usage: sd_layout_test FAT16.img FAT32.img | EXFAT.img 0..4\n"); return 2; }
+    if (argc < 3) { printf("usage: sd_layout_test FAT16.img FAT32.img\n"); return 2; }
     i16 = load(argv[1], &n16);
     i32 = load(argv[2], &n32);
     card_run("SDHC FAT32 + MBR", i32, n32, 2048, 1);

@@ -27,14 +27,9 @@ Open work, most pressing first in each part. Done: delete the line (git keeps it
 - [ ] **A click when switching the cue** between units on the USB host: the source is not known.
 - [ ] **A drive and a MIDI device on the same hub:** waits for the answer on felucca-bsp#56.
 
-## SD card
-
-- [ ] **exFAT: test on an FM-1**, with a card that holds nothing important (`SD_EXFAT`, host-tested only).
-- [ ] **Offer the two exFAT power-cut fixes to fm1-base** (`topic/sd-exfat`), after that test.
-
 ## Release 0.7
 
-- [ ] The JANK test above.
-- [ ] Decide whether exFAT goes into 0.7; add it and the JANK fix to `docs/RELEASE-0.7.md`.
+- [ ] On hold until the Wi-Fi and JANK test above passes.
+- [ ] Add the JANK fix to `docs/RELEASE-0.7.md`.
 - [ ] Green GitHub build, tag, check the draft, publish; then tell Fades.
 - [ ] `sd-card-mots`: 8-channel USB audio fails the classic build's checks. Decide before that profile is committed with it.

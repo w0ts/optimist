@@ -1428,10 +1428,9 @@ static FRESULT fill_last_frag (
 	FRESULT res;
 
 
-	while (obj->n_frag > 0) {	/* Create the chain of last fragment (Optimist (2026-12-28): from its end, a link never before what it leads to) */
-		res = put_fat(obj->fs, lcl, term);
+	while (obj->n_frag > 0) {	/* Create the chain of last fragment */
+		res = put_fat(obj->fs, lcl - obj->n_frag + 1, (obj->n_frag > 1) ? lcl - obj->n_frag + 2 : term);
 		if (res != FR_OK) return res;
-		term = lcl--;
 		obj->n_frag--;
 	}
 	return FR_OK;
@@ -1584,9 +1583,7 @@ static DWORD create_chain (	/* 0:No free cluster, 1:Internal error, 0xFFFFFFFF:D
 				obj->n_frag = obj->n_frag ? obj->n_frag + 1 : 2;	/* Increment size of last framgent */
 			} else {				/* New fragment */
 				if (obj->n_frag == 0) obj->n_frag = 1;
-				res = put_fat(fs, ncl, 0xFFFFFFFF);	/* Optimist (2026-12-28): the new cluster is EOC before anything links to it, as on FAT32:
-													   cut between, R0.16's chain ran on into whatever its entry held */
-				if (res == FR_OK) res = fill_last_frag(obj, clst, ncl);	/* Fill last fragment on the FAT and link it to new one */
+				res = fill_last_frag(obj, clst, ncl);	/* Fill last fragment on the FAT and link it to new one */
 				if (res == FR_OK) obj->n_frag = 1;
 			}
 		}
@@ -2368,11 +2365,7 @@ static FRESULT dir_read (
 					if (res == FR_OK) {
 						dp->obj.attr = fs->dirbuf[XDIR_Attr] & AM_MASK;	/* Get attribute */
 					}
-					if (res != FR_INT_ERR) break;
-					/* Optimist (2026-12-28): a broken entry block (a power loss between its two sectors) is passed over: R0.16
-					   stopped here, and every file after it in the directory was out of reach */
-					res = dir_sdi(dp, dp->blk_ofs);
-					if (res != FR_OK) break;
+					break;
 				}
 			}
 		} else

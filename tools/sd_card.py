@@ -269,7 +269,7 @@ def choose(args, ask, say, tty, volumes, last_file):
     if not tty:
         say("sdcard: no terminal to ask in: name the card (make sdcard CARD=/Volumes/<name>, or --card PATH)")
         return None
-    dest = V.pick(V.candidates(volumes, exfat=True), V.load_last(last_file), ask, say)
+    dest = V.pick(V.candidates(volumes), V.load_last(last_file), ask, say)
     if not dest:
         say("cancelled: nothing written")
         return None
