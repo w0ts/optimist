@@ -25,6 +25,7 @@ static struct {
     struct wifi_sta sta;                               /* the joined station (its keys are installed in the MAC) */
     struct wifi_ip ip;
     uint8_t own_playing;                                /* the FM-1's own transport, last pushed to Link */
+    uint8_t led;                                        /* Link was the clock followed at the last pass */
     int32_t own_mpb;                                    /* .. and its tempo, last pushed to Link (us a beat) */
     uint32_t tx_pn;                                     /* CCMP TX packet number (software encryption); first frame = 1 */
     uint32_t n_rx, n_data, n_uc, n_uc_snap, n_prot, n_kept, n_eapol, n_tx, n_tx_err, n_ticks, n_restart, n_catchup;
@@ -178,16 +179,17 @@ static uint32_t wl_wait_beats(void)
 
 static void wl_push_own(int64_t now)                   /* the FM-1's own PLAY/STOP and tempo, to the Link session */
 {
-    int32_t mpb;
+    int32_t mpb = 60000000 / (song.g[G_BPM] > 20 ? song.g[G_BPM] : 20);   /* (read before link_tempo_req goes: until then no tick writes G_BPM) */
+    int turned = link_tempo_req;
+    link_tempo_req = 0;
     if (!wl.ip.ip || !wl.lk_on || lk_peers(&wl_lk) == 0)
         return;                                        /* (no session to tell yet) */
-    mpb = 60000000 / (song.g[G_BPM] > 20 ? song.g[G_BPM] : 20);
-    if (sy.src == MSRC_LINK) {                         /* Link drives us: no echo, but a tempo the user turned goes to the session */
-        if (link_tempo_req) {
-            link_tempo_req = 0;
+    if (sy.src == MSRC_LINK || wl.led) {               /* Link drives us (or did until this pass: G_BPM may have followed it since): no echo, but a tempo the user turned goes to the session */
+        if (turned)
             lk_set_tempo(&wl_lk, mpb, now);
-            wl.own_mpb = mpb;
-        }
+        wl.own_mpb = mpb;                              /* (the session's: a jump of its tempo leaves us without a source for a few */
+        wl.led = sy.src == MSRC_LINK;
+        wl.own_playing = song.playing;                 /* ticks, which must not send the old tempo, or a stop, back to it) */
         return;
     }
     if (mpb != wl.own_mpb) {

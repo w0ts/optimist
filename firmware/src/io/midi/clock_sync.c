@@ -192,6 +192,10 @@ static void sy_period(uint32_t p)                         /* a new period estima
     sy.p = (uint32_t)clamp((int32_t)p, (int32_t)SY_PMIN << 8, (int32_t)(SY_PMAX << 8) - 1);
     sy.r = sy_div((uint64_t)SY_TICK_U << 32, sy.p);
     sy.bpm = (uint32_t)(((uint64_t)sy.r * SY_TPS_Q8) >> 16);
+#if FELUCCA_LINK
+    if (link_tempo_req && sy.src == MSRC_LINK)
+        return;                                            /* (a tempo just turned, not sent to the session yet: kept) */
+#endif
     b = (int32_t)((sy.bpm + 32768u) >> 16);               /* shown with 0.6 BPM of hysteresis */
     if ((int32_t)sy.bpm - song.g[G_BPM] * 65536 > 39322 || song.g[G_BPM] * 65536 - (int32_t)sy.bpm > 39322)
         song.g[G_BPM] = (int16_t)clamp(b, GP[G_BPM].min, GP[G_BPM].max);
