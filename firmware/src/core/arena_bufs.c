@@ -312,6 +312,10 @@ static void arb_poll(void)
             return;                                     /* (the parts' blocks moved together first: again after) */
 #if FMEM_ANY
         } else if (fmem_refused(ARB_K(c))) {
+            if (!fmem.ask && !fmem.packing)
+                arb_pk = 0;                             /* (FMEM_FITS, a move makes it: planned again next pass. The same
+                                                         * free room as at an earlier plan kept it waiting for good,
+                                                         * unasked: USB recordings silent, 2027-01-01) */
             continue;                                   /* (a feature's: the UI asks, core/feat_mem.c) */
 #endif
         } else {

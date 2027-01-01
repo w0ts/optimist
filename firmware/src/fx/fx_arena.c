@@ -169,11 +169,13 @@ static uint32_t fxm_hear_poll(void)                     /* (the main loop, a pas
     }
     return m;
 }
+static uint8_t fxm_mute;                                /* the send lines switched off for a feature's memory on a YES (a bit by
+                                                         * FXM_*; core/feat_mem.c FMEM_CUT), until it stops: no setting changed */
 static uint32_t fxm_want(uint32_t c)                    /* send line c is used now */
 {
     if (!fxm_bytes(c))
         return 0;
-    return (FXS_HAS(FXM_TY[c]) && fxm_used(c)) || (c < FXM_REV && fxm_lent(c));
+    return (FXS_HAS(FXM_TY[c]) && fxm_used(c) && !(fxm_mute >> c & 1u)) || (c < FXM_REV && fxm_lent(c));
 }
 /* send line c zeroed and its bus at rest (gated: the audio does not run it), then the gate cleared */
 static void fxm_open(uint32_t c)

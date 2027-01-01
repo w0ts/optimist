@@ -19,6 +19,11 @@
  *               the block placed, the transport started again if it ran; never compacted unasked while it plays
  *   FMEM_NOFIT  not even so: "BT AUDIO 18 KB, 6 KB FREE", and UNLOAD offered: the project saved (the PROJECT page's
  *               SAVE), a new one in its place, then the block placed; NO: the setting back off, nothing changed
+ *   FMEM_CUT    not even so, for a feature the computer switches on (FMEM_HOLD: USB audio, on while it streams): the
+ *               smallest send lines that make the room offered instead ("DELAY OFF?" / "USB AUDIO 32 KB"), and the
+ *               question stays until answered (the user, 2027-01-01: it went after 3 s, the recording silent for
+ *               good). YES: they are muted (fx_arena.c fxm_mute) while the feature is on, then back by themselves,
+ *               the project unchanged; NO: as it was. None frees enough: UNLOAD, as above
  * Switching off never pauses: the block given back (arb_poll, two audio blocks later), packed at the next load or
  * quiet moment as today.
  * A load or an edit that finds no room (model.c mem_offer): before any part is proposed for dropping, the features on
@@ -33,12 +38,16 @@
 #define FMEM_FADE_MS 30u                                /* (the wait for the parts to be quiet, at most: voice_kill fades a voice
                                                          * in 1.5 ms, a key still held is not waited for longer) */
 #endif
+#define FMEM_CUT_MS 500u                                /* (the wait for the muted lines' blocks, at most) */
 #define FMEM_HUSH_MS ((KILL_BLOCKS + 1u) * CTL * 1000u / FS + 1u)   /* (voice_kill's fade and a block: 2 ms) */
 #ifndef FMEM_US_PER_KB
 #define FMEM_US_PER_KB ((ARN_MV_US * 1024u + ARN_MV_CHUNK - 1u) / ARN_MV_CHUNK)   /* (the windows' rate: 20 us) */
 #endif
 #define FMEM_NO_K 0xFFu
-enum { FMEM_FITS, FMEM_PACK, FMEM_NOFIT };
+enum { FMEM_FITS, FMEM_PACK, FMEM_NOFIT, FMEM_CUT };
+#ifndef FMEM_HOLD
+#define FMEM_HOLD(f) 0                                  /* feature f is switched on from outside: its question stays */
+#endif
 typedef struct {
     const char *name, *where;
     uint8_t k;
@@ -49,7 +58,9 @@ _Static_assert(sizeof FMEM / sizeof FMEM[0] <= 8u, "feat_mem.c: a byte of featur
 
 static struct {
     uint8_t ask;                                        /* the feature whose switch-on waits for the question (+1, 0 none) */
-    uint8_t how;                                        /* .. FMEM_PACK or FMEM_NOFIT */
+    uint8_t how;                                        /* .. FMEM_PACK, FMEM_NOFIT or FMEM_CUT */
+    uint8_t cut;                                        /* .. FMEM_CUT: the send lines offered (a bit by FXM_*) */
+    uint8_t cut_f;                                      /* the feature the muted lines made room for (+1, 0 none) */
     uint8_t packing;                                    /* YES to PACK: the pack under way (+1), its transport to start */
     uint8_t was_playing;
     uint8_t stage;                                      /* .. 1 fading (what sounds, before any block moves), 2 packing */
@@ -145,6 +156,39 @@ static int fmem_refused(uint32_t k)
     }
     return 0;
 }
+/* the send lines to mute for n bytes (a bit by FXM_*), 0 none: the smallest one that is enough, else the delay, the
+ * reverb and the chorus together, in that order, as many as it takes. A line lent to the inserts is theirs */
+static uint32_t fmem_cut_of(uint32_t n)
+{
+    static const uint8_t ORD[3] = {FXM_DLY, FXM_REV, FXM_CHO};
+    uint32_t i, room = arn_room(), got = room, one = 0, best = 0, m = 0;
+    n = arn_round(n);
+    for (i = 0; i < 3u; i++) {
+        uint32_t c = ORD[i], b = arn_cur[FXM_K(c)].len;
+        if (fxm_st[c] != FXM_ON || !b || (c < FXM_REV && fxm_lent(c)))
+            continue;
+        if (room + b >= n && (!one || b < best))
+            one = 1u << c, best = b;
+        if (got < n)
+            got += b, m |= 1u << c;
+    }
+    return one ? one : got >= n ? m : 0u;
+}
+static void fmem_mute(uint32_t m)
+{
+    fxm_mute = (uint8_t)m;
+    fxm_seen = 0xFFFFFFFFu;                             /* (fxm_poll: a full pass, as after a change of the slots) */
+}
+/* (the UI) the question shown has nothing to ask any more: its feature stopped, or its block was placed: withdrawn, no
+ * answer. 1: the confirm is to go */
+static int fmem_gone(void)
+{
+    uint32_t f = fmem.ask - 1u;
+    if (!fmem.shown || !fmem.ask || (FMEM_ON(f) && !arn_ptr(FMEM[f].k)))
+        return 0;
+    fmem.ask = fmem.shown = 0;
+    return 1;
+}
 /* the UI (op_input.c mem_tick): the question waiting, 0 none -> its verb, text and red; *f its feature */
 static const char *fmem_question(char *a, uint32_t n, uint32_t *f, int *red)
 {
@@ -161,6 +205,11 @@ static const char *fmem_question(char *a, uint32_t n, uint32_t *f, int *red)
         fmem.ask = 0;
         return 0;
     }
+    if (fmem.how == FMEM_NOFIT && FMEM_HOLD(*f)) {
+        fmem.cut = (uint8_t)fmem_cut_of(FMEM_BYTES(*f));
+        if (fmem.cut)
+            fmem.how = FMEM_CUT;
+    }
     str_cpy(a, FMEM[*f].name, n);                      /* the confirm's two lines (op_state.c: 11 and 16 characters):
                                                          * "PAUSE 31MS?" / "BT AUDIO 18 KB", or "UNLOAD?" / the same
                                                          * with "6 KB FREE" on the message line */
@@ -176,6 +225,11 @@ static const char *fmem_question(char *a, uint32_t n, uint32_t *f, int *red)
         str_app(v, "MS", sizeof v);
         *red = 0;
         return v;
+    }
+    if (fmem.how == FMEM_CUT) {
+        *red = 0;
+        return fmem.cut == 1u << FXM_DLY ? "DELAY OFF" : fmem.cut == 1u << FXM_REV ? "REVERB OFF" :
+               fmem.cut == 1u << FXM_CHO ? "CHORUS OFF" : "FX OFF";
     }
     {
         char m[20];
@@ -246,6 +300,11 @@ static void fmem_answer(uint32_t f, int yes)
         fmem_hush();                                    /* (what sounds faded out, 1.5 ms: voice.c voice_kill) */
         fmem.packing = (uint8_t)(f + 1u);
         fmem.stage = 1, fmem.passes = 0, fmem.t0 = fm1_ms;
+    } else if (how == FMEM_CUT) {
+        fmem_mute(fxm_mute | fmem.cut);                    /* (gated and given back by fxm_poll; then as any switch-on: */
+        fmem.cut_f = (uint8_t)(f + 1u);                 /* placed, or a PAUSE asked when a part is in the way) */
+        fmem.packing = (uint8_t)(f + 1u), fmem.was_playing = 0;
+        fmem.stage = 3, fmem.passes = 0, fmem.t0 = fm1_ms;
     } else if (how == FMEM_NOFIT) {
         FMEM_UNLOAD(f);                                  /* (saved, then a new project: its blocks back as it switches) */
     }
@@ -256,7 +315,9 @@ static void fmem_answer(uint32_t f, int yes)
  * Still no room after the pack (something took it): the setting back off, MEM FULL said */
 static void fmem_poll(void)
 {
-    uint32_t f;
+    uint32_t f, c;
+    if (fmem.cut_f && !FMEM_ON(fmem.cut_f - 1u) && !arn_ptr(FMEM[fmem.cut_f - 1u].k))
+        fmem_mute(0), fmem.cut_f = 0;                   /* (the feature stopped, its block back: the lines again) */
     if (!fmem.packing)
         return;
     f = fmem.packing - 1u;
@@ -264,6 +325,13 @@ static void fmem_poll(void)
         fmem.packing = fmem.stage = 0;
         if (fmem.was_playing)
             FMEM_RESUME();
+        return;
+    }
+    if (fmem.stage == 3u) {                             /* (the muted lines on their way back: two audio blocks) */
+        for (c = 0; c < 3u; c++)
+            if ((fxm_mute >> c & 1u) && arn_ptr(FXM_K(c)) && fm1_ms - fmem.t0 < FMEM_CUT_MS)
+                return;
+        fmem.packing = fmem.stage = 0;
         return;
     }
     fmem.passes++;

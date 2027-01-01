@@ -90,6 +90,54 @@ static void fmem_ui_tests(void)
             fm_step();
         arn_give(K);
     }
+    /* a feature the computer switches on (FMEM_HOLD: USB audio) with no room: a send line offered, the question up until
+     * answered, gone by itself when it stops */
+    {
+        uint32_t t;
+        int up = 1;
+        for (i = 0; i < 40u; i++)
+            fm_step();
+        if (!arn_reserve(K, arn_free_bytes() - B / 2u))
+            (void)arn_take(K);
+        fm_step();
+        tf_hold = 1;
+        bta_set(1);
+        for (i = 0; i < 8u && !op_armed(); i++)
+            fm_step();
+        FMCHK(op_armed() && strstr(ui.arm_verb, " OFF?") && !strcmp(ui.arm_arg, "BT AUDIO 18 KB"),
+              "features: no room, switched on from outside: asked \"%s\" / \"%s\"", ui.arm_verb, ui.arm_arg);
+        for (t = 0; t < 30u; t++) {
+            fm1_ms += 1000u;
+            fm_step();
+            up &= op_armed() && ui.sig[4] != 0u;
+        }
+        FMCHK(up && rb.mode, "features: ... still on the screen after 30 s, nothing answered for you");
+        bta_set(0);
+        for (i = 0; i < 12u; i++)
+            fm_step();
+        FMCHK(!op_armed() && !fxm_mute, "features: it stopped: the question gone by itself");
+        bta_set(1);
+        for (i = 0; i < 8u && !op_armed(); i++)
+            fm_step();
+        op_no();
+        for (i = 0; i < 12u; i++)
+            fm_step();
+        FMCHK(!op_armed() && !rb.mode && !fxm_mute, "features: NO: no line muted, not asked again");
+        bta_set(1);
+        for (i = 0; i < 8u && !op_armed(); i++)
+            fm_step();
+        op_yes();
+        for (i = 0; i < 40u && !arn_ptr(ARB_K(ARB_BTA)); i++)
+            fm_step();
+        FMCHK(arn_ptr(ARB_K(ARB_BTA)) && fxm_mute && !op_armed() && !strcmp(ui.msg, "BACK AFTER BT AUDIO"),
+              "features: YES: the block placed, the line muted, \"%s\"", ui.msg);
+        bta_set(0);
+        for (i = 0; i < 40u; i++)
+            fm_step();
+        FMCHK(!fxm_mute && !fxm_full, "features: it stopped: the line back");
+        tf_hold = 0;
+        arn_give(K);
+    }
     FMCHK(!fm_bad_frames, "features: every frame of it drew the fill of its moment (%u frames off)", (unsigned)fm_bad_frames);
     reset_ui();
 }

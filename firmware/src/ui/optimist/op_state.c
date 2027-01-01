@@ -442,10 +442,18 @@ static void op_arm_hold(void)
 {
     ui.arm_ring = (uint8_t)(fm1_in.notes != 0u || fm1_in.buttons != 0u);
 }
+static int op_arm_stays(void)                           /* the MISSING popup, and the question of a feature the computer */
+{                                                       /* switches on (core/feat_mem.c FMEM_HOLD): until HOME or YES */
+#if FMEM_ANY
+    if (ui.arm_scr == ARM_OP && ui.arm_row == OA_FMEM)
+        return FMEM_HOLD(ui.arm_k);
+#endif
+    return ui.arm_scr == ARM_OP && ui.arm_row == OA_MISSING;
+}
 static int op_armed(void)
 {
-    if (ui.arm_scr != ARM_NONE && fm1_ms - ui.arm_ms > OP_ARM_MS && !(ui.arm_scr == ARM_OP && ui.arm_row == OA_MISSING))
-        op_disarm();                                    /* 3 s: let go (the MISSING popup stays until HOME or YES) */
+    if (ui.arm_scr != ARM_NONE && fm1_ms - ui.arm_ms > OP_ARM_MS && !op_arm_stays())
+        op_disarm();                                    /* 3 s: let go */
     return ui.arm_scr != ARM_NONE;
 }
 #if FELUCCA_MISSING_WARN

@@ -126,6 +126,8 @@ static void tf_off(uint32_t f)
 #define FMEM_ON(f) tf_on(f)
 #define FMEM_IDLE(f) tf_idle(f)
 #define FMEM_OFF(f) tf_off(f)
+static uint8_t tf_hold;                                 /* BT AUDIO as a feature switched on from outside (USB audio) */
+#define FMEM_HOLD(f) ((f) == TF_BTA && tf_hold)
 #if FMEM_TWO
 #define FMEM_FEATS                                                                                                      \
     {"BT AUDIO", "SYSTEM > BT", ARB_K(ARB_BTA)}, {"WI-FI", "SYSTEM > WI-FI", FMEM_NO_K}, {"MIRROR", "", ARB_K(ARB_LEND0 + 1)}

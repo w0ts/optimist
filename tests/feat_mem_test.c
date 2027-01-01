@@ -328,6 +328,46 @@ int main(void)
         bta_set(0);
         settle(16);
     }
+    /* 3b. fits once a quiet part moves, twice at the same free room: the second switch-on gets its move too (a pack was
+     *     planned once per amount of free room: the second time neither moved nor asked, silent for good) */
+    {
+        uint32_t n, got[3] = {0, 0, 0}, room[3] = {0, 0, 0}, how[3] = {9, 9, 9}, asked = 0;
+        for (n = 0; n < 3u; n++) {
+            for (i = 0; i < NPART; i++)
+                set_engine_of(&trk[i], eng_silent_slot());
+            fill(0);
+            blocks(64);
+            settle(40);
+            no_idle();
+            set_engine_of(t0, ENG_IX_FM6);
+            blocks(8);
+            settle(2);
+            set_engine_of(t1, ENG_IX_FM6);
+            blocks(8);
+            settle(2);
+            lo = arn_cur[0].off < arn_cur[1].off ? 0u : 1u;
+            fill(arn_free_bytes() - (B - 256u));
+            set_engine_of(&trk[lo], eng_silent_slot());
+            blocks(64);
+            settle(4);
+            no_idle();
+            room[n] = arn_room(), how[n] = (uint32_t)fmem_how(TF_BTA, &moved);
+            how[n] |= arn_fits(bta_k(), RB_BYTES, 0) ? 16u : 0u;   /* (16: no move needed, not this case) */
+            bta_set(1);
+            for (i = 0; i < 200u && !bta_ptr(); i++) {
+                settle(1);
+                asked |= fmem.ask;
+            }
+            got[n] = bta_ptr() != 0;
+            bta_set(0);
+            settle(16);
+        }
+        CHECK(how[0] == FMEM_FITS && how[1] == FMEM_FITS && how[2] == FMEM_FITS && room[0] == room[1] && room[1] == room[2],
+              "a quiet part in the way, three times alike: FITS after a move (%u %u %u), %u B free each time (%u %u)",
+              (unsigned)how[0], (unsigned)how[1], (unsigned)how[2], (unsigned)room[0], (unsigned)room[1], (unsigned)room[2]);
+        CHECK(got[0] && got[1] && got[2] && !asked, "... placed each time, nothing asked (%u %u %u)", (unsigned)got[0],
+              (unsigned)got[1], (unsigned)got[2]);
+    }
     /* 4. does not fit even packed */
     fill(0);
     settle(2);
@@ -353,6 +393,68 @@ int main(void)
         CHECK(bta_ptr() && rb.p == bta_ptr(), "... then placed");
         bta_set(0);
         settle(16);
+    }
+    /* 4b. a feature switched on from outside (FMEM_HOLD: USB audio): no room, a send line offered */
+    {
+        uint32_t c, m = 0, was, d0, lay;
+        fill(0);
+        settle(8);
+        for (c = 0; c < 3u; c++)
+            m |= (fxm_st[c] == FXM_ON ? 1u : 0u) << c;
+        fill(arn_room() > B / 2u ? arn_free_bytes() - B / 2u : 0u);
+        settle(2);
+        d0 = fxm_bytes(FXM_DLY);
+        CHECK((m >> FXM_DLY & 1u) && arn_room() < B && arn_room() + d0 >= B, "a send line placed (%u), %u B free: NOFIT, the delay's %u B enough",
+              (unsigned)m, (unsigned)arn_room(), (unsigned)d0);
+        tf_hold = 1;
+        lay = layout_sum();
+        bta_set(1);
+        v = ask(a, sizeof a, &f, &red);
+        was = fmem.cut;
+        CHECK(v && !red && fmem.how == FMEM_CUT && was && !(was & (was - 1u)) && strstr(v, " OFF") && strlen(v) <= 10u && !strcmp(a, "BT AUDIO 18 KB"),
+              "... asked: \"%s?\" / \"%s\"", v ? v : "-", a);
+        (void)fmem_ui(0, a, sizeof a, &f, &red);
+        settle(4);
+        CHECK(!rb.mode && !bta_ptr() && layout_sum() == lay && !fxm_mute, "NO: nothing changed, no line muted");
+        bta_set(1);
+        v = ask(a, sizeof a, &f, &red);
+        bta_set(0);
+        settle(8);
+        CHECK(v && fmem_gone() && !fmem.ask && !fmem.shown && !fxm_mute, "it stopped under the question: withdrawn");
+        bta_set(1);
+        v = ask(a, sizeof a, &f, &red);
+        fmem.shown = 0;
+        fmem_answer(f, 1);
+        for (i = 0; i < 40u && !bta_ptr(); i++)
+            settle(1);
+        CHECK(bta_ptr() && rb.p == bta_ptr() && fxm_mute == was && !fmem.ask && !fmem.packing && unloads == 1u && !(fxm_full & was),
+              "YES: the line muted, the block placed after %u passes, no MEMORY FULL", (unsigned)i);
+        settle(100);
+        CHECK(bta_ptr() && fxm_mute == was, "... kept while it runs");
+        bta_set(0);
+        for (i = 0; i < 60u && (fxm_mute || !arn_ptr(FXM_K(__builtin_ctz(was)))); i++)
+            settle(1);
+        CHECK(!bta_ptr() && !fxm_mute && fxm_st[__builtin_ctz(was)] == FXM_ON, "stopped: the line back by itself (%u passes)", (unsigned)i);
+        /* the other way round: it runs first (a recording started, then PLAY), a send line wanted after finds no room:
+         * said (MEMORY FULL: .. OFF), no question, and back by itself once it stops */
+        c = (uint32_t)__builtin_ctz(was);
+        fmem_mute(1u << c);
+        settle(8);
+        bta_set(1);
+        for (i = 0; i < 40u && !bta_ptr(); i++)
+            settle(1);
+        fxm_news = 0;
+        fmem_mute(0);
+        settle(8);
+        CHECK(bta_ptr() && fxm_st[c] == FXM_NONE && (fxm_full >> c & 1u) && (fxm_news >> c & 1u) && !fmem.ask,
+              "it runs, then a send line is wanted: refused and said, the feature's block kept");
+        bta_set(0);
+        for (i = 0; i < 60u && fxm_st[c] != FXM_ON; i++)
+            settle(1);
+        CHECK(fxm_st[c] == FXM_ON && !(fxm_full >> c & 1u), "... stopped: the line placed by itself (%u passes)", (unsigned)i);
+        fill(0);
+        settle(2);
+        tf_hold = 0;
     }
     /* 5. a part's change refused: the idle features offered first */
     for (i = 0; i < NPART; i++)

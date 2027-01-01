@@ -837,6 +837,8 @@ static void op_act(uint32_t a, uint32_t k)
 #if FMEM_ANY
     case OA_FMEM:                                       /* a feature's switch-on: YES to the pause, or to UNLOAD */
         fmem.shown = 0;
+        if (fmem.how == FMEM_CUT)
+            ui_say("BACK AFTER ", FMEM[k].name);      /* (the line muted only while it streams) */
         fmem_answer(k, 1);
         return;
     case OA_FMOFF:                                      /* memory short: the idle features off (kept), the change again */

@@ -276,7 +276,10 @@ static void mem_tick(void)
     {                                                   /* a feature switched on with no room: its question (feat_mem.c) */
         uint32_t f;
         int red = 0;
-        const char *v = fmem_ui(op_armed(), a, sizeof a, &f, &red);
+        const char *v;
+        if (fmem_gone() && ui.arm_scr == ARM_OP && ui.arm_row == OA_FMEM)
+            op_disarm();                                /* (it stopped, or there is room now: nothing to ask) */
+        v = fmem_ui(op_armed(), a, sizeof a, &f, &red);
         if (v) {
             op_arm(ARM_OP, OA_FMEM, f, v, a, red);
             return;
