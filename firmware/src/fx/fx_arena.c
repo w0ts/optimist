@@ -169,6 +169,7 @@ static uint32_t fxm_hear_poll(void)                     /* (the main loop, a pas
     }
     return m;
 }
+static uint8_t fxm_keep;                                /* 1: the free room is a feature's after its YES, nothing placed here (core/feat_mem.c) */
 static uint8_t fxm_mute;                                /* the send lines switched off for a feature's memory on a YES (a bit by
                                                          * FXM_*; core/feat_mem.c FMEM_CUT), until it stops: no setting changed */
 static uint32_t fxm_want(uint32_t c)                    /* send line c is used now */
@@ -496,9 +497,9 @@ static void fxm_poll(void)
             fxm_send(c);
     if (!fxm_ins_want())
         fxm_full &= (uint8_t)~(1u << FXM_INS);          /* (refused, then let go) */
-    if (PART_MEM_SHORT()) {
+    if (PART_MEM_SHORT() || fxm_keep) {
         fxm_seen = 0xFFFFFFFFu;                         /* (a full pass again after it: a line it held back placed) */
-        return;                                         /* (a part's refused change first, a load's too) */
+        return;                                         /* (a part's refused change first, a load's too; fxm_keep) */
     }
     fxm_ord(o);
     for (i = 0; i < FXM_NC; i++)

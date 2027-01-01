@@ -30,6 +30,8 @@ Open work, most pressing first in each part. Done: delete the line (git keeps it
       fm1-base's queue (the computer then waits), with a time limit so that SysEx never blocks.
 - [ ] **USB MIDI goes silent on one FM-1** while USB audio goes on; off and on clears it. Seen on several builds, cause not
       known. Next: install the build with the USB trace on that unit and wait for it.
+- [ ] **Turning the tempo cuts card hits short** (SD STREAM's DRY; 2027-01-01, pink, one card drum): two turns 3, 16 s of plain
+      playing 1, 16 s of playing and recording 0. Not compared with 0.6.2.
 - [ ] **The USB trace (`USB_TRACE`) does not build without BLE:** its `log_dec()` sits inside fm1-base's `FM1B_BLE`.
 - [ ] **A click when switching the Launchpad** between the FM-1 and the Digitone II on the USB host: the source is not
       known. Read 2026-12-31: the switch does not touch the audio stream (bsp #57). A guess, not measured: all the

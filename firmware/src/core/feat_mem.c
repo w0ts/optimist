@@ -302,6 +302,7 @@ static void fmem_answer(uint32_t f, int yes)
         fmem.stage = 1, fmem.passes = 0, fmem.t0 = fm1_ms;
     } else if (how == FMEM_CUT) {
         fmem_mute(fxm_mute | fmem.cut);                    /* (gated and given back by fxm_poll; then as any switch-on: */
+        fxm_keep = 1;
         fmem.cut_f = (uint8_t)(f + 1u);                 /* placed, or a PAUSE asked when a part is in the way) */
         fmem.packing = (uint8_t)(f + 1u), fmem.was_playing = 0;
         fmem.stage = 3, fmem.passes = 0, fmem.t0 = fm1_ms;
@@ -318,6 +319,9 @@ static void fmem_poll(void)
     uint32_t f, c;
     if (fmem.cut_f && !FMEM_ON(fmem.cut_f - 1u) && !arn_ptr(FMEM[fmem.cut_f - 1u].k))
         fmem_mute(0), fmem.cut_f = 0;                   /* (the feature stopped, its block back: the lines again) */
+    /* after the YES, until its block is placed: no effect takes the room made for it (a refused line or the inserts' room
+     * did, tried again every pass: a second question, the recording silent meanwhile; the FM-1, 2027-01-01) */
+    fxm_keep = (uint8_t)(fmem.cut_f && !arn_ptr(FMEM[fmem.cut_f - 1u].k));
     if (!fmem.packing)
         return;
     f = fmem.packing - 1u;

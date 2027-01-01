@@ -452,6 +452,34 @@ int main(void)
         for (i = 0; i < 60u && fxm_st[c] != FXM_ON; i++)
             settle(1);
         CHECK(fxm_st[c] == FXM_ON && !(fxm_full >> c & 1u), "... stopped: the line placed by itself (%u passes)", (unsigned)i);
+#if !FMEM_TWO                                           /* (7. counts on the layout as it was) */
+        /* another line already refused (no room, silent): the line muted makes the room, and the refused one does not take
+         * it before the feature (the FM-1 asked a second time, the recording silent meanwhile, 2027-01-01) */
+        c = m & ~(1u << FXM_DLY) ? (uint32_t)__builtin_ctz(m & ~(1u << FXM_DLY)) : 3u;
+        CHECK(c < 3u, "a second send line to refuse");
+        fill(0);
+        settle(8);
+        fmem_mute(1u << c);
+        settle(8);
+        fill(arn_free_bytes() > 1024u ? arn_free_bytes() - 1024u : 0u);
+        settle(2);
+        fmem_mute(0);
+        settle(8);
+        CHECK((fxm_full >> c & 1u) && fxm_st[c] != FXM_ON && fxm_st[FXM_DLY] == FXM_ON && arn_room() < B, "line %u refused, %u B free", (unsigned)c, (unsigned)arn_room());
+        bta_set(1);
+        v = ask(a, sizeof a, &f, &red);
+        CHECK(v && fmem.how == FMEM_CUT, "... asked: \"%s?\"", v ? v : "-");
+        fmem.shown = 0;
+        fmem_answer(f, 1);
+        for (i = 0; i < 60u && !bta_ptr(); i++)
+            settle(1);
+        CHECK(bta_ptr() && !fmem.ask, "YES once: placed after %u passes, not asked again", (unsigned)i);
+        bta_set(0);
+        fill(0);
+        for (i = 0; i < 60u && (fxm_mute || fxm_st[c] != FXM_ON || fxm_st[FXM_DLY] != FXM_ON); i++)
+            settle(1);
+        CHECK(!fxm_mute && fxm_st[c] == FXM_ON && fxm_st[FXM_DLY] == FXM_ON, "stopped, with room: both lines back (%u passes)", (unsigned)i);
+#endif
         fill(0);
         settle(2);
         tf_hold = 0;
