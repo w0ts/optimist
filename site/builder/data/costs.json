@@ -1933,7 +1933,7 @@
    }
   }
  },
- "measured": "2027-01-01 20:16",
+ "measured": "2027-01-01 21:27",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
@@ -2377,7 +2377,7 @@
    },
    "built_hash": "440a2459",
    "sizes": {
-    "flash": 813540,
+    "flash": 813600,
     "ram": 119392,
     "pool": 63472,
     "ramtext": 54832
@@ -2387,7 +2387,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 39808,
+      "flash": 39804,
       "ram": 2416,
       "pool": 13940,
       "ramtext": 0
@@ -2495,7 +2495,7 @@
    },
    "built_hash": "75796b97",
    "sizes": {
-    "flash": 812844,
+    "flash": 812904,
     "ram": 148204,
     "pool": 107352,
     "ramtext": 55312
@@ -3479,8 +3479,8 @@
    },
    "built_hash": "2277ee7e",
    "sizes": {
-    "flash": 766936,
-    "ram": 111040,
+    "flash": 767008,
+    "ram": 111044,
     "pool": 58140,
     "ramtext": 54356
    },
@@ -3489,7 +3489,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 39660,
+      "flash": 39656,
       "ram": 2380,
       "pool": 13940,
       "ramtext": 0
@@ -3595,8 +3595,8 @@
    },
    "built_hash": "5b7bb7b2",
    "sizes": {
-    "flash": 823400,
-    "ram": 150360,
+    "flash": 823460,
+    "ram": 150364,
     "pool": 107824,
     "ramtext": 55324
    },
@@ -4322,7 +4322,7 @@
    "ramtext": 0
   },
   "BLE=1,BLE_BOND=1,BLE_CENTRAL=1,USB_CONSOLE=1": {
-   "flash": -24,
+   "flash": -20,
    "ram": 32,
    "pool": 0,
    "ramtext": 0
@@ -4358,8 +4358,8 @@
    "ramtext": 0
   },
   "ARENA=1,BT_AUDIO=1": {
-   "flash": 3084,
-   "ram": -13260,
+   "flash": 3116,
+   "ram": -13256,
    "pool": -4368,
    "ramtext": 52
   },
