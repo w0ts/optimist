@@ -1092,7 +1092,7 @@
   },
   "USB_TRACE": {
    "1": {
-    "flash": 1424,
+    "flash": 1744,
     "ram": 816,
     "pool": 0,
     "ramtext": 0
@@ -1264,8 +1264,8 @@
   },
   "ED_MIRROR": {
    "1": {
-    "flash": 9812,
-    "ram": 1320,
+    "flash": 9884,
+    "ram": 1324,
     "pool": 0,
     "ramtext": 0
    }
@@ -1832,15 +1832,15 @@
   },
   "WIFI_LINK": {
    "1": {
-    "flash": 43208,
-    "ram": 11112,
+    "flash": 43724,
+    "ram": 11148,
     "pool": 0,
     "ramtext": 4
    }
   },
   "WIFI_AP": {
    "1": {
-    "flash": 9024,
+    "flash": 8980,
     "ram": 0,
     "pool": 1776,
     "ramtext": 0
@@ -1848,7 +1848,7 @@
   },
   "WIFI_REMOTE": {
    "1": {
-    "flash": 2104,
+    "flash": 2124,
     "ram": 1016,
     "pool": 0,
     "ramtext": 0
@@ -1856,7 +1856,7 @@
   },
   "USB_NET": {
    "1": {
-    "flash": 5624,
+    "flash": 5628,
     "ram": 5432,
     "pool": 0,
     "ramtext": 4
@@ -1933,7 +1933,7 @@
    }
   }
  },
- "measured": "2026-12-29 10:06",
+ "measured": "2027-01-01 20:16",
  "cpu": {
   "scale_pct": 104,
   "calibrated": "2026-10-06, emulator at 96 MHz, bench.c scenarios 1 2 3 7 8 (docs/CPU-GUARD.md); X0X: 2026-10-07, scenario 8 on the X0X 909 and 808 kits (x0x-drums)",
@@ -2047,8 +2047,8 @@
    },
    "built_hash": "08e46067",
    "sizes": {
-    "flash": 630508,
-    "ram": 118660,
+    "flash": 630592,
+    "ram": 118664,
     "pool": 278496,
     "ramtext": 56504
    },
@@ -2057,7 +2057,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 8012,
+      "flash": 8004,
       "ram": 5216,
       "pool": 556,
       "ramtext": 0
@@ -2161,8 +2161,8 @@
    },
    "built_hash": "131dbdf0",
    "sizes": {
-    "flash": 668940,
-    "ram": 128484,
+    "flash": 669016,
+    "ram": 128488,
     "pool": 298412,
     "ramtext": 55732
    },
@@ -2171,7 +2171,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4964,
+      "flash": 4956,
       "ram": 532,
       "pool": 556,
       "ramtext": 0
@@ -2377,8 +2377,8 @@
    },
    "built_hash": "440a2459",
    "sizes": {
-    "flash": 812216,
-    "ram": 119344,
+    "flash": 813540,
+    "ram": 119392,
     "pool": 63472,
     "ramtext": 54832
    },
@@ -2387,7 +2387,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 39792,
+      "flash": 39808,
       "ram": 2416,
       "pool": 13940,
       "ramtext": 0
@@ -2495,8 +2495,8 @@
    },
    "built_hash": "75796b97",
    "sizes": {
-    "flash": 811520,
-    "ram": 148152,
+    "flash": 812844,
+    "ram": 148204,
     "pool": 107352,
     "ramtext": 55312
    },
@@ -2599,8 +2599,8 @@
    },
    "built_hash": "5e4eb393",
    "sizes": {
-    "flash": 707608,
-    "ram": 123648,
+    "flash": 707668,
+    "ram": 123652,
     "pool": 296284,
     "ramtext": 56164
    },
@@ -2609,7 +2609,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -44340,
+      "flash": -44336,
       "ram": -7088,
       "pool": -14220,
       "ramtext": 0
@@ -2716,8 +2716,8 @@
    },
    "built_hash": "48832f27",
    "sizes": {
-    "flash": 671396,
-    "ram": 128924,
+    "flash": 671460,
+    "ram": 128928,
     "pool": 298412,
     "ramtext": 57776
    },
@@ -2726,7 +2726,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4964,
+      "flash": 4976,
       "ram": 532,
       "pool": 556,
       "ramtext": 0
@@ -2833,8 +2833,8 @@
    },
    "built_hash": "076ad05b",
    "sizes": {
-    "flash": 663096,
-    "ram": 116560,
+    "flash": 663160,
+    "ram": 116564,
     "pool": 282064,
     "ramtext": 56164
    },
@@ -2843,7 +2843,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 44352,
+      "flash": 44340,
       "ram": 7088,
       "pool": 14220,
       "ramtext": 0
@@ -2938,8 +2938,8 @@
    },
    "built_hash": "5c8acf64",
    "sizes": {
-    "flash": 630732,
-    "ram": 106312,
+    "flash": 630808,
+    "ram": 106316,
     "pool": 303200,
     "ramtext": 35224
    },
@@ -2948,7 +2948,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4976,
+      "flash": 4980,
       "ram": 528,
       "pool": 556,
       "ramtext": 0
@@ -3046,8 +3046,8 @@
    },
    "built_hash": "10f19b1c",
    "sizes": {
-    "flash": 603024,
-    "ram": 115116,
+    "flash": 603100,
+    "ram": 115120,
     "pool": 241264,
     "ramtext": 52592
    },
@@ -3056,7 +3056,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4964,
+      "flash": 4960,
       "ram": 560,
       "pool": 556,
       "ramtext": 0
@@ -3156,8 +3156,8 @@
    },
    "built_hash": "335736b2",
    "sizes": {
-    "flash": 632196,
-    "ram": 136188,
+    "flash": 632260,
+    "ram": 136192,
     "pool": 245728,
     "ramtext": 56776
    },
@@ -3166,7 +3166,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 8004,
+      "flash": 8008,
       "ram": 5216,
       "pool": 556,
       "ramtext": 0
@@ -3270,8 +3270,8 @@
    },
    "built_hash": "270f53a7",
    "sizes": {
-    "flash": 642580,
-    "ram": 128300,
+    "flash": 642668,
+    "ram": 128304,
     "pool": 295036,
     "ramtext": 64240
    },
@@ -3280,7 +3280,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 5000,
+      "flash": 4976,
       "ram": 532,
       "pool": 556,
       "ramtext": 0
@@ -3479,8 +3479,8 @@
    },
    "built_hash": "2277ee7e",
    "sizes": {
-    "flash": 765648,
-    "ram": 110992,
+    "flash": 766936,
+    "ram": 111040,
     "pool": 58140,
     "ramtext": 54356
    },
@@ -3489,7 +3489,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 39664,
+      "flash": 39660,
       "ram": 2380,
       "pool": 13940,
       "ramtext": 0
@@ -3595,8 +3595,8 @@
    },
    "built_hash": "5b7bb7b2",
    "sizes": {
-    "flash": 822108,
-    "ram": 150308,
+    "flash": 823400,
+    "ram": 150360,
     "pool": 107824,
     "ramtext": 55324
    },
@@ -3699,8 +3699,8 @@
    },
    "built_hash": "6e6f7cc1",
    "sizes": {
-    "flash": 706700,
-    "ram": 123628,
+    "flash": 706756,
+    "ram": 123632,
     "pool": 294512,
     "ramtext": 55248
    },
@@ -3709,7 +3709,7 @@
      "from": 1,
      "to": 0,
      "delta": {
-      "flash": -44336,
+      "flash": -44344,
       "ram": -7056,
       "pool": -14220,
       "ramtext": 0
@@ -3815,8 +3815,8 @@
    },
    "built_hash": "28d7592c",
    "sizes": {
-    "flash": 662960,
-    "ram": 127944,
+    "flash": 663028,
+    "ram": 127948,
     "pool": 265392,
     "ramtext": 55712
    },
@@ -3825,7 +3825,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4984,
+      "flash": 4976,
       "ram": 532,
       "pool": 556,
       "ramtext": 0
@@ -3933,8 +3933,8 @@
    },
    "built_hash": "6f1d2ca6",
    "sizes": {
-    "flash": 662508,
-    "ram": 115808,
+    "flash": 662576,
+    "ram": 115812,
     "pool": 282200,
     "ramtext": 54008
    },
@@ -3943,7 +3943,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 42804,
+      "flash": 42820,
       "ram": 7060,
       "pool": 14084,
       "ramtext": 0
@@ -4034,8 +4034,8 @@
    },
    "built_hash": "4b859b58",
    "sizes": {
-    "flash": 625624,
-    "ram": 105652,
+    "flash": 625696,
+    "ram": 105656,
     "pool": 305196,
     "ramtext": 36492
    },
@@ -4044,7 +4044,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 4964,
+      "flash": 4960,
       "ram": 528,
       "pool": 556,
       "ramtext": 0
@@ -4145,8 +4145,8 @@
    },
    "built_hash": "5ab2ecbf",
    "sizes": {
-    "flash": 613192,
-    "ram": 124272,
+    "flash": 613296,
+    "ram": 124276,
     "pool": 243104,
     "ramtext": 55820
    },
@@ -4155,7 +4155,7 @@
      "from": 0,
      "to": 1,
      "delta": {
-      "flash": 5020,
+      "flash": 4988,
       "ram": 528,
       "pool": 556,
       "ramtext": 0
@@ -4322,7 +4322,7 @@
    "ramtext": 0
   },
   "BLE=1,BLE_BOND=1,BLE_CENTRAL=1,USB_CONSOLE=1": {
-   "flash": -20,
+   "flash": -24,
    "ram": 32,
    "pool": 0,
    "ramtext": 0
@@ -4358,8 +4358,8 @@
    "ramtext": 0
   },
   "ARENA=1,BT_AUDIO=1": {
-   "flash": 2480,
-   "ram": -13264,
+   "flash": 3084,
+   "ram": -13260,
    "pool": -4368,
    "ramtext": 52
   },
@@ -4490,7 +4490,7 @@
    "ramtext": 28
   },
   "BLE=1,ED_MIRROR=1": {
-   "flash": 5552,
+   "flash": 5532,
    "ram": 2416,
    "pool": 16728,
    "ramtext": 0
