@@ -43,7 +43,6 @@ Open work, most pressing first in each part. Done: delete the line (git keeps it
 
 ## Release 0.7
 
-- [ ] On hold until the Wi-Fi and JANK test above passes.
-- [ ] Add the JANK fix to `docs/RELEASE-0.7.md`.
-- [ ] Green GitHub build, tag, check the draft, publish; then tell Fades.
+- [ ] The full tests on `release/0.7`, green GitHub build, tag, check the draft, publish (the User's yes); then tell Fades.
+- [ ] After it: the test in a busy place (`docs/0.7-testing.md`, 4).
 - [ ] `sd-card-mots`: 8-channel USB audio fails the classic build's checks. Decide before that profile is committed with it.

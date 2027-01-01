@@ -17,11 +17,12 @@
 - Wi-Fi gets its address from slow routers (a Freebox) at once, not after minutes.
 - Wi-Fi joins faster, also among many networks. AUTO moves on when the network used last is gone.
 - JANK and Link: a jank on a router joins the FM-1s, and a tempo turned on one FM-1 no longer jumps back.
-- A USB recording stayed silent when the project left no memory for it (builds with USB audio and the shared memory). The FM-1 now asks DELAY OFF? or REVERB OFF? until answered; the effect comes back after the recording.
+- A USB recording stayed silent when the project left no memory for it (builds with USB audio and the shared memory). The FM-1 now asks DELAY OFF?, REVERB OFF? or CHORUS OFF? until answered; the effect comes back after the recording.
 - The mirrored screen is no longer empty while such a question is up.
 
 ## Known
 
+- Wi-Fi and JANK were tested on two FM-1s at home, not in a place with many networks. If yours fails there, tell us.
 - With 8 channels, USB MIDI went silent once on one FM-1 while the audio went on (cause not found). Turning the FM-1 off and on brings it back.
 - Two FM-1s on one small USB hub: record one at a time. The hub itself can hang, both FM-1s then go silent: replug it.
 - A click when the Launchpad switches between the FM-1 and the Digitone.
