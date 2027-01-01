@@ -72,6 +72,10 @@ enum { MIR_WHY_NONE, MIR_WHY_LAG, MIR_WHY_ASK, MIR_WHY_FIX,
                                          * (2026-11-01: SYSTEM > INFO's last line at the foot of HOME on the client, for good) */
        MIR_WHY_N };
 static uint8_t mir_why;
+static uint8_t mir_asked;                               /* the panel was sent under a question still up (mir_poll) */
+#ifndef MIR_ASK_STAYS
+#define MIR_ASK_STAYS() op_arm_stays()                  /* (op_state.c; the tests' own) */
+#endif
 static void mir_behind(uint32_t why)
 {
     mir.behind = 1;
@@ -1138,13 +1142,17 @@ static void mir_poll(void)
     if (mst.fix_open && fm1_ms - mst.fix_ms >= 100u)
         mst.fix_open = 0, mst.fix_bytes += mst.bytes - mst.fix_b0;   /* (a repair's bytes: those within 100 ms of it) */
     mir_mark();
-    if (!mir.on || !mir.behind || ui.overlay == 5u || ui.overlay == 1u || ui.overlay == 3u || ui.overlay == 4u || ui.overlay == 6u || ui.overlay == 7u ||   /* (a question, the REC
+    if (mir_asked && ui.overlay != 1u)
+        mir_asked = 0, mir_behind(MIR_WHY_PAGE);    /* (the question closed: the panel whole, what it covered too) */
+    if (!mir.on || !mir.behind || ui.overlay == 5u || (ui.overlay == 1u && !MIR_ASK_STAYS()) || ui.overlay == 3u || ui.overlay == 4u || ui.overlay == 6u || ui.overlay == 7u ||   /* (a question, the REC
         ring, a Bluetooth code draw themselves alone: the panel above them, a full screen's band, is not drawn again under them;
         the catch-up once they close, as under PRESETS' popup list. Under a question on SONG the client's table stayed black, 2026-11-04) */
         (mir.link == MIR_BT ? (MBA_ON() ? !mba_ready() : !mir_bt_clear()) : so_w != so_r) ||
         fm1_ms - mir.catch_ms < (MBA_ON() ? (uint32_t)MBA_CATCH_MS : (uint32_t)MIR_CATCH_MS))
         return;
     mir.behind = 0;
+    mir_asked = ui.overlay == 1u;       /* (a question that stays until answered: sent under it, a client that comes now saw
+                                         * nothing until the answer, 2027-01-01) */
     mir.catch_ms = fm1_ms;
 #if MIR_BLE
     mbr_wait_ms = 0;

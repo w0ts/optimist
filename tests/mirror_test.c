@@ -43,6 +43,8 @@ static uint16_t ble_att_mtu(void) { return 185; }
 static uint16_t ble_ll_interval(void) { return MT_INTERVAL; }
 static uint16_t ble_ll_peer_len(uint32_t i) { static const uint16_t V[4] = {251, 2120, 50, 512}; return V[i & 3u]; }
 static struct { uint8_t overlay, scr; } ui;
+static uint8_t ask_stays;                               /* (op_state.c op_arm_stays) */
+#define MIR_ASK_STAYS() ask_stays
 static uint8_t mir_mute;
 /* the Optimist UI's navigation, stood in (ui/optimist/op_nav.c, op_gldraw.c, op_global.c, op_mixer.c: their logic is
  * tests/ui_optimist_nav.h's; here 109 NAV's reply is what is checked): three rows, the cursor on the second, the walk on T2,
@@ -509,6 +511,27 @@ static void usb_tests(void)
     fm1_ms += MIR_CATCH_MS;
     mir_poll();
     check(!mir.behind && same(), "the popup closed: caught up");
+    /* a question: none under one that goes by itself (3 s); under one that stays, the panel at once, live, and whole again
+     * once it closes */
+    MIR_SEEN();
+    mir.behind = 1;
+    ui.overlay = 1;
+    fm1_ms += MIR_CATCH_MS;
+    mir_poll();
+    check(mir.behind, "no catch-up under a short question");
+    ask_stays = 1;
+    mir_poll();
+    check(!mir.behind && same(), "a question that stays: the panel sent under it");
+    lcd_fill(5, 5, 20, 20, 7);
+    check(same(), "... and what is drawn then, live");
+    fm1_ms += MIR_CATCH_MS;
+    MIR_SEEN();
+    k = mst.whole[MIR_WHY_PAGE];
+    mir_poll();
+    check(mst.whole[MIR_WHY_PAGE] == k, "... sent once, not over and over");
+    ui.overlay = 0, ask_stays = 0;
+    mir_poll();
+    check(!mir.behind && same() && mst.whole[MIR_WHY_PAGE] == k + 1u, "the question closed: the panel whole again");
     /* the keep-alive: no request for 3 s ends it; a USB reset ends it */
     fm1_ms += MIR_ALIVE_MS + 1u;
     k = so_w;
